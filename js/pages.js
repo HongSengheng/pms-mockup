@@ -188,11 +188,16 @@ function startBa(id) {
 const timeSection = (title, entries) =>
   exportPanel(title, sampleRows([["Date", "Officer", "Task", "Hours", "Status"], ...entries.map((t) => [t[0], esc(t[4]), esc(t[1]), t[2], status(t[3])])]));
 
+// Drops the heading that head() puts at the start of a screen.
+const withoutHead = (html) => html.slice(html.indexOf("</div></div>") + "</div></div>".length);
+
 function workPage(unit) {
   const mine = db.tasks.filter((t) => t.unit === unit);
-  const [tab, bar] = tabs(unit, ["Project List", "Task List", "Label List", "Timesheet"]);
+  const extra = { Development: ["Build & Deploy", jenkinsPage], "Quality Assurance": ["QA Request & UAT", qaPage] }[unit];
+  const [tab, bar] = tabs(unit, ["Project List", "Task List", "Label List", "Timesheet", ...(extra ? [extra[0]] : [])]);
   let body;
-  if (tab === "Task List") body = register("tasks", { filter: (t) => t.unit === unit, preset: { unit }, title: unit + " tasks" });
+  if (extra && tab === extra[0]) body = withoutHead(extra[1]()); // the unit page already has a heading
+  else if (tab === "Task List") body = register("tasks", { filter: (t) => t.unit === unit, preset: { unit }, title: unit + " tasks" });
   else if (tab === "Label List") body = register("labels", { filter: (l) => l.unit === unit, preset: { unit }, title: unit + " labels" });
   else if (tab === "Timesheet") body = timeSection(unit + " timesheet", timesheet.filter((t) => mine.some((m) => `${m.version} · ${m.title}` === t[1])));
   else {
@@ -229,7 +234,7 @@ function versionPage() {
     Overview: () => `<div class="cards">${metric("Status", show("status", v.status), "Version lifecycle")}${metric("Progress", Number(v.progress) + "%", "Recorded value")}${metric("Target", esc(v.target), "Started " + esc(v.start))}${metric("Open tasks", db.tasks.filter((t) => mine(t) && t.status !== "Completed").length, "All work units")}</div>` + register("charters", { filter: mine, preset: { version: name } }),
     Tasks: () => register("tasks", { filter: mine, preset: { version: name } }),
     Timesheets: () => timeSection("Time recorded", timesheet.filter((t) => t[1].startsWith(name + " "))),
-    Delivery: () => panel("Delivery screens", `<p>${link("sdlc", "SDLC Workflow")} and ${link("assignment", "Member Assignment")} use the GRS v1.3.3 sample. ${link("qarequest", "QA Request &amp; UAT")} and ${link("jenkins", "Jenkins Build &amp; Deploy")} use the ABC sample.</p>`),
+    Delivery: () => panel("Delivery screens", `<p>${link("sdlc", "SDLC Workflow")} covers every version. ${link("qarequest", "QA Request &amp; UAT")} and ${link("jenkins", "Jenkins Build &amp; Deploy")} use the ABC sample.</p>`),
     "Risks & Documents": () => register("risks", { filter: mine, preset: { version: name } }) + register("documents", { filter: mine, preset: { version: name } }),
     "Audit History": () => panel("Audit history (all records)", auditTable()),
   };
@@ -264,7 +269,7 @@ function timeReport(title, label, column) {
     const hours = (s) => timesheet.filter((t) => t[column] === group && t[3] === s).reduce((sum, t) => sum + t[2], 0);
     return [esc(group), hours("Approved") + "h", hours("Submitted") + "h"];
   });
-  return head(title, "Calculated from timesheet entries.") + exportPanel(title, searchBox + sampleRows([[label, "Approved", "Pending"], ...rows]));
+  return exportPanel(title, searchBox + sampleRows([[label, "Approved", "Pending"], ...rows]));
 }
 
 function adminReport() {
@@ -290,13 +295,9 @@ const pages = {
   workspace: workspacePage,
   versiondetail: versionPage,
   documents: () => head("Document Tracking", "Required documents, reviews and due dates.") + register("documents"),
-  closure: () => head("Project Closure", "Versions awaiting acceptance and formal closure.") + register("signoffs"),
   signoff: () => head("Project Sign-off", "Record acceptance. Fields are pending confirmation against the DICT template.") + register("signoffs"),
-  memberreport: () => timeReport("Member Timesheet", "Officer", 4),
-  projectreport: () => timeReport("Project Timesheet", "Project / Task", 1),
   adminreport: adminReport,
   managementreport: managementPage,
-  versionreport: () => head("Project Version Report", "Schedule, status and progress of every version.") + register("versions", { extra: versionLink }),
   systemsettings: settingsForm,
   ...Object.fromEntries(Object.entries(UNITS).map(([key, unit]) => [key, () => workPage(unit)])),
 };

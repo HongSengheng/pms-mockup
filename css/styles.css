@@ -32,3 +32,7 @@ dialog{width:min(640px,94vw);border:1px solid var(--line);border-radius:11px;pad
 dialog::backdrop{background:#14243a80}
 dialog h3{margin-top:0}
 .panelhead{gap:10px;flex-wrap:wrap}
+
+/* SDLC dependency picker */
+.dep{display:block;padding:2px 0}
+summary{cursor:pointer}

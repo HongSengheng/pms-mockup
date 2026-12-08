@@ -173,45 +173,6 @@ function qaPage() {
     panel("Audit history", qa.log.length ? sampleRows([["Time", "User role", "Action"], ...qa.log]) : `<div class="empty">No activity yet.</div>`);
 }
 
-/* ---------- Configurable SDLC workflow (section 7) ---------- */
-const STATUSES = ["Not Required", "Not Started", "In Progress", "Completed", "Delayed", "Blocked"];
-const activities = [
-  ["BA requirements / UI-UX", "R&DB", "Completed"], ["DB design", "DMB", "Completed"], ["Development", "R&DB", "In Progress"],
-  ["DEV rollout", "R&DB Developer Leader", "In Progress"], ["QA testing", "QAB", "Not Started"], ["Security review", "ITIB", "Not Started"],
-  ["Training", "TRNB", "Not Started"], ["Training video", "MMB", "Not Required"], ["User instructions", "ITSB", "Not Started"],
-  ["Production deployment", "ITIB", "Not Started"],
-];
-function setActivity(index, value) {
-  activities[index][2] = value;
-  go("sdlc");
-}
-function sdlcPage() {
-  const applicable = activities.filter((a) => a[2] !== "Not Required");
-  const done = applicable.filter((a) => a[2] === "Completed").length;
-  const percent = applicable.length ? Math.round((done / applicable.length) * 100) : 0;
-  const canEdit = role === "pm" || role === "admin";
-  return head("SDLC Workflow · GRS v1.3.3", "The PM selects the activities that apply to this version. Not Required activities do not count towards progress.") +
-    `<div class="cards">${metric("Progress", percent + "%", `${done} of ${applicable.length} applicable`)}${metric("Not Required", activities.length - applicable.length, "Excluded")}${metric("Blocked", applicable.filter((a) => a[2] === "Blocked").length, "Needs action")}${metric("Delayed", applicable.filter((a) => a[2] === "Delayed").length, "Needs follow-up")}</div>` +
-    panel("Activities", (canEdit ? "" : `<div class="notice">Read only. Switch to Project Manager to configure.</div>`) +
-      sampleRows([["Activity", "Responsible", "Status"], ...activities.map((a, i) => [a[0], a[1], canEdit ? `<select onchange="setActivity(${i},this.value)">${options(STATUSES, a[2])}</select>` : status(a[2])])]));
-}
-
-/* ---------- Bureau member assignment (section 6) ---------- */
-const BUREAUS = ["R&DB", "DMB", "QAB", "TRNB", "MMB", "ITSB", "ITIB"];
-const assignments = [["R&DB", "Officer A", "Developer Leader", "Chief A"], ["QAB", "QA Tester A", "Tester", "Chief B"], ["DMB", "Officer C", "DB Officer", "Chief C"]];
-let myBureau = "R&DB";
-function addAssignment() {
-  const name = val("memberName");
-  if (!name) return alert("Enter the member name.");
-  assignments.push([role === "chief" ? myBureau : val("memberBureau"), esc(name), esc(val("memberDuty")) || "—", ROLES[role]]);
-  go("assignment");
-}
-function assignmentPage() {
-  return head("Member Assignment · GRS v1.3.3", "Bureau Chiefs assign members of their own bureau. The PM can assist.") +
-    panel("Assigned members", sampleRows([["Bureau", "Member", "Responsibility", "Assigned by"], ...assignments])) +
-    panel("Assign a member", only(["chief", "pm"], `<div class="formgrid"><div class="field"><label>Bureau</label><select id="memberBureau" ${role === "chief" ? "disabled" : ""}>${options(BUREAUS, myBureau)}</select></div><div class="field"><label>Member</label><input id="memberName"></div><div class="field"><label>Responsibility</label><input id="memberDuty"></div></div>${button("Assign", "addAssignment()", true)}`));
-}
-
 /* ---------- Jenkins Build & Deploy to DEV (section 11) ---------- */
 const builds = [["#245", "v1.0.0", "release/1.0.0", status("Success"), status("Success"), "06 Dec 2026, 16:30"]];
 function runBuild() {
@@ -264,24 +225,26 @@ const managementSummary = pages.managementreport;
 
 /* ---------- Role-based workspace (section 13.2) ---------- */
 const FOCUS = {
-  pm: ["Cross-bureau dependencies, approvals and exceptions.", ["sdlc", "qarequest", "assignment"]],
+  pm: ["Cross-bureau dependencies, approvals and exceptions.", ["sdlc", "qarequest"]],
   devlead: ["DEV rollout, UAT rollout and QA requests.", ["jenkins", "qarequest"]],
   qalead: ["Incoming QA requests, tester assignment and verification.", ["qarequest"]],
   tester: ["Features assigned to you for UAT.", ["qarequest"]],
   deploy: ["Production handovers waiting for approval or deployment.", ["qarequest"]],
-  chief: ["Your bureau's assignments and blocked work.", ["assignment", "timesheet"]],
+  chief: ["Your bureau's assignments and blocked work.", ["sdlc", "timesheet"]],
   member: ["Your tasks and time.", ["timesheet"]],
   director: ["Portfolio delivery, critical risks and decisions required.", ["managementreport"]],
 };
-const LINKS = { sdlc: "SDLC Workflow", qarequest: "QA Request & UAT", assignment: "Member Assignment", jenkins: "Jenkins Build & Deploy", timesheet: "Timesheet", managementreport: "Management Reports" };
+const LINKS = { sdlc: "SDLC Workflow", qarequest: "QA Request & UAT", jenkins: "Jenkins Build & Deploy", timesheet: "Timesheet", managementreport: "Management Reports" };
 const departmentDashboard = pages.dashboard;
 
 Object.assign(pages, {
   qarequest: qaPage,
-  sdlc: sdlcPage,
-  assignment: assignmentPage,
   jenkins: jenkinsPage,
-  timesheet: timesheetPage,
+  timesheet: () => {
+    const [tab, bar] = tabs("timesheet", ["My Entries", "By Member", "By Project"]);
+    const content = { "My Entries": timesheetPage, "By Member": () => timeReport("Hours by member", "Officer", 4), "By Project": () => timeReport("Hours by project and task", "Project / Task", 1) };
+    return tab === "My Entries" ? bar + content[tab]() : head("Timesheet", "Totals from all time entries.") + bar + content[tab]();
+  },
   dashboard: () => `<div class="continuity"><b>${ROLES[role]} workspace:</b> ${FOCUS[role][0]} ${FOCUS[role][1].map((k) => `<a class="link" onclick="go('${k}')">${LINKS[k]}</a>`).join(" · ")}</div>` + departmentDashboard(),
   managementreport: () => managementSummary() +
     `<div class="tabs">${Object.keys(REPORTS).map((name, i) => `<button class="${name === report ? "active" : ""}" onclick="showReport(${i})">${name}</button>`).join("")}</div>` +
