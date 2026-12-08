@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DICT IT-PMS – Menu-by-Menu Mockup</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar"><div class="brand"><b>DICT IT-PMS</b><small>Project Management System</small></div>
+<nav class="nav" id="nav">
+<div class="navlabel">Workspace</div>
+<button data-page="dashboard" class="active"><span class="txt">I. Dashboard</span></button>
+<div class="navlabel">Project Lifecycle</div>
+<button data-page="action" class="menu-toggle" data-target="queuenav" aria-expanded="true"><span class="txt">II. Queue Project</span><span class="chevron">▾</span></button>
+<div id="queuenav" class="submenu">
+<button data-page="action" class="child"><span class="txt">Action Plan</span></button>
+<button data-page="unplanned" class="child"><span class="txt">Unplanned</span></button>
+</div>
+<button data-page="charter" class="menu-toggle" data-target="planningnav" aria-expanded="true"><span class="txt">III. Planning</span><span class="chevron">▾</span></button>
+<div id="planningnav" class="submenu">
+<button data-page="projectversion" class="child"><span class="txt">Project &amp; Version</span></button>
+<button data-page="charter" class="child"><span class="txt">Project Charter</span></button>
+<button data-page="sdlc" class="child"><span class="txt">SDLC Workflow</span></button>
+<button data-page="assignment" class="child"><span class="txt">Member Assignment</span></button>
+</div>
+<button data-page="ba" class="menu-toggle" data-target="worknav" aria-expanded="true"><span class="txt">IV. Running Project</span><span class="chevron">▾</span></button>
+<div id="worknav" class="submenu">
+<button data-page="workspace" class="child"><span class="txt">Project Detail</span></button>
+<button data-page="ba" class="child"><span class="txt">Business Analyst</span></button>
+<button data-page="db" class="child"><span class="txt">Database Management</span></button>
+<button data-page="dev" class="child"><span class="txt">Development</span></button>
+<button data-page="jenkins" class="child"><span class="txt">Jenkins Build &amp; Deploy</span></button>
+<button data-page="timesheet" class="child"><span class="txt">Timesheet</span></button>
+<button data-page="qa" class="child"><span class="txt">Quality Assurance</span></button>
+<button data-page="qarequest" class="child"><span class="txt">QA Request &amp; UAT</span></button>
+<button data-page="security" class="child"><span class="txt">Security Assurance</span></button>
+<button data-page="training" class="child"><span class="txt">Training</span></button>
+<button data-page="media" class="child"><span class="txt">Media</span></button>
+<button data-page="instruction" class="child"><span class="txt">Instruction</span></button>
+<button data-page="deployment" class="child"><span class="txt">Deployment</span></button>
+<button data-page="pm" class="child"><span class="txt">Project Management</span></button>
+<button data-page="documents" class="child"><span class="txt">Document Tracking</span></button>
+</div>
+<button data-page="closure" class="menu-toggle" data-target="closurenav" aria-expanded="true"><span class="txt">V. Project Closure</span><span class="chevron">▾</span></button>
+<div id="closurenav" class="submenu">
+<button data-page="signoff" class="child"><span class="txt">Project Sign-off</span></button>
+</div>
+<div class="navlabel">Insights & Administration</div>
+<button data-page="reports" class="menu-toggle" data-target="reportnav" aria-expanded="true"><span class="txt">VI. Report</span><span class="chevron">▾</span></button>
+<div id="reportnav" class="submenu">
+<button data-page="memberreport" class="child"><span class="txt">Member Timesheet</span></button>
+<button data-page="projectreport" class="child"><span class="txt">Project Timesheet</span></button>
+<button data-page="adminreport" class="child"><span class="txt">Report for Admin</span></button>
+<button data-page="managementreport" class="child"><span class="txt">Report for Management</span></button>
+<button data-page="versionreport" class="child"><span class="txt">Project Version</span></button>
+</div>
+<button data-page="settings" class="menu-toggle" data-target="settingsnav" aria-expanded="true"><span class="txt">VII. Setting</span><span class="chevron">▾</span></button>
+<div id="settingsnav" class="submenu">
+<button data-page="bureaus" class="child"><span class="txt">Bureau List</span></button>
+<button data-page="officers" class="child"><span class="txt">Officer List</span></button>
+<button data-page="systemsettings" class="child"><span class="txt">System Settings</span></button>
+</div>
+</nav><div class="sidefoot">DICT · IT Department<br>UI concept · Sample data only</div></aside>
+<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><span>♧</span><span class="avatar">PA</span><select id="role" aria-label="View as role"></select></div></header><div class="content" id="view"></div></main>
+</div>
+<dialog id="dialog"></dialog>
+<script src="js/components.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/workflows.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
