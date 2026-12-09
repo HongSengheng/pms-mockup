@@ -36,3 +36,63 @@ dialog h3{margin-top:0}
 /* SDLC dependency picker */
 .dep{display:block;padding:2px 0}
 summary{cursor:pointer}
+
+
+/* Record dialog (redesigned) */
+dialog{width:min(680px,94vw);padding:0;overflow:hidden}
+.recform header{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px 14px;border-bottom:1px solid var(--line);background:#fafbfd}
+.recform h3{margin:0 0 2px;font-size:17px}.recform header small{color:var(--muted)}
+.recform .x{border:0;background:none;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}
+.recform .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;padding:18px 22px;max-height:62vh;overflow:auto}
+.recform .field{display:flex;flex-direction:column;gap:5px;min-width:0}.recform .field.wide{grid-column:1/-1}
+.recform .field>label{font-size:12px;font-weight:600;color:var(--navy2)}
+.recform em{font-style:normal;font-weight:400;color:var(--muted);margin-left:4px}.recform .req{color:var(--red)}
+.recform input:not([type=checkbox]):not([type=radio]),.recform select,.recform textarea{width:100%;padding:8px 10px;border:1px solid #cfd8e3;border-radius:7px;background:#fff}
+.recform input:focus,.recform select:focus,.recform textarea:focus{outline:2px solid #3268d633;border-color:var(--blue)}
+.recform footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line);background:#fafbfd}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip input,.pbtn input,.ddclear input{position:absolute;opacity:0;pointer-events:none}
+.chip,.pbtn{position:relative;cursor:pointer}
+.chip span{display:inline-block;padding:5px 13px;border:1px solid #cfd8e3;border-radius:999px;background:#fff;font-size:13px}
+.chip:has(input:checked) span{background:#e8effc;border-color:var(--blue);color:var(--blue);font-weight:600}
+.chip.all span{border-style:dashed}.chip input:focus-visible+span,.pbtn input:focus-visible+span{outline:2px solid var(--blue)}
+.dd{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ddrow{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.ddname{display:flex;align-items:center;gap:9px;flex:1;cursor:pointer}
+.pbtn span{display:inline-grid;place-items:center;width:30px;height:26px;border:1px solid #cfd8e3;border-radius:6px;font-weight:700;font-size:12px;color:var(--muted);background:#fff}
+.pbtn:has(input:checked) span{background:var(--blue);border-color:var(--blue);color:#fff}
+.ddclear{position:relative;display:block;padding:7px 12px;font-size:12px;color:var(--muted);cursor:pointer;background:#fafbfd}
+.ddclear input{position:static;opacity:1;margin-right:6px;pointer-events:auto}
+@media(max-width:560px){.recform .formgrid{grid-template-columns:1fr}}
+.recform .field input[type=checkbox],.recform .field input[type=radio]{width:auto;padding:0;margin:0}
+.recform .field .ddname,.recform .field .chip,.recform .field .pbtn,.recform .field .ddclear{font-size:13px;font-weight:400;color:var(--ink)}
+.recform .field .ddclear{font-size:12px;color:var(--muted)}
+.recform .field .ddclear input{margin-right:6px}
+.recform .ddname span{font-weight:500}
+.recform .x:focus:not(:focus-visible){outline:none}
+
+.toast{position:fixed;right:22px;bottom:22px;z-index:99;background:var(--navy);color:#fff;padding:11px 16px;border-radius:9px;box-shadow:0 8px 24px #0004;max-width:360px}
+.trace{padding:16px 22px;max-height:62vh;overflow:auto}.trace dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0 0 14px}.trace dt{color:var(--muted);font-size:12px;font-weight:600}.trace dd{margin:0}.trace h4{margin:6px 0 8px}
+
+.nowat{background:#e8effc;border:1px solid #c7d7f6;border-radius:8px;padding:9px 13px;margin-bottom:14px}
+.steps{display:flex;list-style:none;margin:0 0 16px;padding:0}.steps li{flex:1;position:relative;text-align:center;padding-top:26px;font-size:12px}
+.steps li i{position:absolute;top:4px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;border:2px solid #cfd8e3;z-index:1}
+.steps li:not(:first-child)::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:2px;background:#cfd8e3}
+.steps li b{display:block;font-size:12px}.steps li small{display:block;color:var(--muted);font-size:11px;padding:0 4px}
+.steps li.done i{background:var(--green);border-color:var(--green)}.steps li.done::before{background:var(--green)}
+.steps li.active i{background:#fff;border-color:var(--blue);box-shadow:0 0 0 4px #3268d62e}.steps li.active b{color:var(--blue)}
+.steps li.stop i{background:var(--red);border-color:var(--red)}.steps li.stop b{color:var(--red)}
+.steps li.skip i,.steps li.off i{background:#e5eaf1}.steps li.skip,.steps li.off{opacity:.55}
+.timeline{list-style:none;margin:0 0 14px;padding:0 0 0 14px;border-left:2px solid var(--line)}.timeline li{position:relative;padding:0 0 11px 12px}
+.timeline li::before{content:"";position:absolute;left:-21px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.timeline small{display:block;color:var(--muted);font-size:11px}.timeline b{display:block}.timeline span{color:#4a586b;font-size:13px}
+
+.respline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}.respline>span:not(.tag){font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-right:2px}.respline>span:not(.tag):not(:first-child){margin-left:12px}
+.tag{padding:3px 11px;border-radius:999px;background:#e8effc;color:var(--blue);font-weight:600;font-size:12px}.tag.dd{background:#f1ecfb;color:#6b46b8}.tag.main{outline:2px solid currentColor}
+/* Ticket flow */
+.tag.st-Waiting{background:#eef1f5;color:#6b7788}.tag.st-Open{background:#fdf1dc;color:var(--amber)}.tag.st-Assigned,.tag.st-InProgress{background:#e8effc;color:var(--blue)}.tag.st-InReview{background:#f1ecfb;color:#6b46b8}.tag.st-Done{background:#e1f4ec;color:var(--green)}
+.pbtn.wide span{width:auto;padding:0 10px;font-weight:600}
+.recform .field .pbtn.wide{font-size:12px}
+.initblock{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:12px;background:#fbfcfe}
+.recform .trace .dd{margin-bottom:6px}.ddrow .tag{margin:0 10px 0 auto}
+#initBlocks .initblock:only-child>a.link{display:none}

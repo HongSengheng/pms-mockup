@@ -203,7 +203,7 @@ function timesheetPage() {
   const approver = ["admin", "pm", "chief"].includes(role);
   return head("Timesheet", "Members confirm their own hours. GitLab activity is a reference only and never counts as hours worked.") +
     `<div class="cards">${metric("Approved", sum("Approved") + "h", "Sample entries")}${metric("Awaiting approval", sum("Submitted") + "h", "PM / leader review")}</div>` +
-    panel("Record time", only("member", `<div class="formgrid"><div class="field"><label>Officer</label><select id="timeOfficer">${options(officerNames().map(esc))}</select></div><div class="field"><label>Assigned task</label><select id="timeTask">${options(db.tasks.map((t) => esc(`${t.version} · ${t.title}`)))}</select></div><div class="field"><label>Hours</label><input id="timeHours" type="number" min="0.5" max="24" step="0.5"></div></div>${button("Submit entry", "addTime()", true)}`)) +
+    panel("Record time", only("member", `<div class="formgrid"><div class="field"><label>Officer</label><select id="timeOfficer">${options(officerNames().map(esc))}</select></div><div class="field"><label>Assigned task</label><select id="timeTask">${options(db.tasks.map((t) => esc(`${taskScope(t)} · ${t.title}`)))}</select></div><div class="field"><label>Hours</label><input id="timeHours" type="number" min="0.5" max="24" step="0.5"></div></div>${button("Submit entry", "addTime()", true)}`)) +
     panel("Entries", sampleRows([["Date", "Task", "Hours", "Status", ""], ...timesheet.map((t, i) => [t[0], esc(t[1]), t[2], status(t[3]), approver && t[3] === "Submitted" ? button("Approve", `approveTime(${i})`) : ""])]));
 }
 

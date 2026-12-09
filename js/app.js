@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s), view = $("#view"), crumb = $("#crumb");
 const LABELS = {
   dashboard: "Dashboard", action: "Work Queue / Action Plan", unplanned: "Work Queue / Unplanned Requests",
-  ba: "Initiation & Planning / Business Analyst", projectversion: "Initiation & Planning / Projects & Versions", charter: "Initiation & Planning / Project Charter", sdlc: "Initiation & Planning / SDLC Workflow",
+  projectinit: "Initiation & Planning / Project Initialization", ba: "Initiation & Planning / Business Analyst", projectversion: "Initiation & Planning / Projects & Versions", charter: "Initiation & Planning / Project Charter", sdlc: "Initiation & Planning / SDLC Workflow",
   workspace: "Initiation & Planning / Project Detail", versiondetail: "Initiation & Planning / Version Detail",
   db: "Execution / Database", dev: "Execution / Development", qa: "Execution / Quality Assurance", security: "Execution / Security Assurance",
   instruction: "Release & Handover / Instruction", media: "Release & Handover / Media", training: "Release & Handover / Training", deployment: "Release & Handover / Deployment", signoff: "Release & Handover / Project Sign-off",
@@ -17,7 +17,7 @@ const MENU_PARENT = { workspace: "projectversion", versiondetail: "projectversio
 let currentPage = "dashboard";
 
 /* ---------- Saved data ---------- */
-const STORE_KEY = "dict-pms-mockup-v1";
+const STORE_KEY = "dict-pms-mockup-v3";
 const state = { db, qa, workflows, builds, timesheet, officers, bureaus, BUREAUS, adminLog };
 function save() {
   try {

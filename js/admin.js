@@ -6,6 +6,8 @@ const bureaus = [["R&DB", "Research & Development"], ["DMB", "Database Managemen
 const officers = [
   { name: "Officer A", email: "officer.a@example.com", bureau: "R&DB", access: "Team Leader", active: true },
   { name: "QA Tester A", email: "tester.a@example.com", bureau: "QAB", access: "Team Member / Officer", active: true },
+  { name: "Officer B", email: "officer.b@example.com", bureau: "R&DB", access: "Team Member / Officer", active: true },
+  { name: "Officer D", email: "officer.d@example.com", bureau: "R&DB", access: "Team Member / Officer", active: true },
   { name: "Officer C", email: "officer.c@example.com", bureau: "DMB", access: "Team Member / Officer", active: true },
 ];
 const adminLog = [];
