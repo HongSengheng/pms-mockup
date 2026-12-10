@@ -1,0 +1,45 @@
+@startuml project-version
+' Projects, versions, documents and risks.
+' Evidence: js/pages.js (REG, register, workspacePage, versionPage, problem, removeRecord).
+
+title Projects & Versions · Project and version management
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "Project Manager" as PM
+actor "Any officer" as Officer
+
+rectangle "Projects & Versions" {
+  usecase "UC-16 Manage projects\n(add, edit, delete)" as UC16
+  usecase "Check unique name;\nblock rename or delete\nwhile versions exist" as PCHK
+  usecase "UC-17 View project detail" as UC17
+  usecase "UC-18 Manage versions\n(add, edit, delete)" as UC18
+  usecase "Check unique per project;\nblock rename or delete\nwhile in use" as VCHK
+  usecase "UC-19 View version detail\n(Overview, Tasks, Timesheets,\nDelivery, Risks & Documents, Audit)" as UC19
+  usecase "UC-20 Manage documents\nand review status" as UC20
+  usecase "UC-21 Manage risks" as UC21
+  usecase "Manage version tasks" as VTASK
+  usecase "Manage project members\nand participating bureaus" as MEMB <<not implemented>>
+}
+
+PM --> UC16
+PM --> UC18
+PM --> UC20
+PM --> UC21
+PM --> VTASK
+Officer --> UC17
+Officer --> UC19
+PM ..> MEMB
+
+UC16 .> PCHK : <<include>>
+UC18 .> VCHK : <<include>>
+UC18 .> UC17 : <<extend>>\nadd from project detail
+VTASK .> UC19 : <<extend>>
+@enduml

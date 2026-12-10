@@ -1,0 +1,48 @@
+@startuml development-jenkins
+' Development team, Jenkins build and DEV deployment, GitLab.
+' Evidence: js/workflows.js (jenkinsPage, runBuild, REPORTS), js/admin.js (integration health), js/tickets.js (Development flow).
+
+title Development & Integration · Jenkins and GitLab
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+  BackgroundColor<<simulated>> #FFF8E1
+}
+
+actor "Team Leader\n(Developer Leader)" as TL
+actor "Team Member\n(developer)" as TM
+actor "PMS Administrator" as ADM
+actor "Any officer" as Officer
+
+rectangle "Development" {
+  usecase "Work Development ticket\n(start, send for review)" as WORK
+  usecase "Complete leader review" as REVIEW
+  usecase "UC-27 Build and deploy to DEV" as UC27 <<simulated>>
+  usecase "Choose version and\nGitLab branch or tag" as BRANCH
+  usecase "View build history" as HIST
+  usecase "View GitLab and Jenkins\nreports" as RPT <<simulated>>
+  usecase "Turn GitLab / Jenkins\nintegration on or off" as TOGGLE <<simulated>>
+  usecase "Link repository and branches\nto a project version" as LINK <<not implemented>>
+}
+
+TM --> WORK
+TL --> WORK
+TL --> REVIEW
+TL --> UC27
+Officer --> HIST
+Officer --> RPT
+ADM --> TOGGLE
+TL ..> LINK
+
+UC27 .> BRANCH : <<include>>
+
+note bottom of UC27
+  ABC project only; DEV environment only;
+  result is chosen by the user (mockup).
+end note
+@enduml

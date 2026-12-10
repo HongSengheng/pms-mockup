@@ -18,7 +18,13 @@ const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const val = (id) => document.getElementById(id).value.trim();
 const now = () => new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-const head = (title, desc) => `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div></div>`;
+const PHASE_OF_GROUP = { "Work Queue": "queue", "Initiation & Planning": "plan", Execution: "exec", "Release & Handover": "release" };
+// The page title sits under a folder tab naming its menu group (e.g. "Execution").
+const fileTab = () => {
+  const group = (LABELS[currentPage] || "").split(" / ");
+  return group.length > 1 ? `<span class="filetab ph-${PHASE_OF_GROUP[group[0]] || "control"}">${group[0]}</span>` : "";
+};
+const head = (title, desc) => `<div class="head"><div>${fileTab()}<h1>${title}</h1><p>${desc}</p></div></div>`;
 const panel = (title, body) => `<section class="panel"><h3>${title}</h3>${body}</section>`;
 const options = (list, selected) => list.map((x) => `<option ${x === selected ? "selected" : ""}>${x}</option>`).join("");
 const button = (label, call, primary) => `<button class="btn ${primary ? "primary" : ""}" onclick="${call}">${label}</button>`;
@@ -31,7 +37,8 @@ const tone = (s) =>
   /Pass|Success|Released|Closed|Approved|Completed|Verified|Forwarded/.test(s) ? "green"
   : /Fail|Blocked|Rejected/.test(s) ? "red"
   : /Pending|Returned|Retest|Delayed|Awaiting|Unstable/.test(s) ? "amber"
-  : /Not |Draft/.test(s) ? "gray" : "";
+  : /Not |Draft/.test(s) ? "gray"
+  : /Progress|Testing|Deploying|Submitted|Running/.test(s) ? "blue" : "";
 const status = (s) => pill(s, tone(s));
 
 /* ---------- QA Request, UAT and production release (section 9) ---------- */

@@ -1,9 +1,14 @@
 // Reusable HTML builders shared by all pages.
-const sampleRows = (rows) =>
-  `<div class="tablewrap"><table><thead><tr>${rows[0].map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${
-    rows.length > 1
-      ? rows.slice(1).map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")
+const isNumber = (x) => typeof x === "number" || /^-?\d+(\.\d+)?[h%]?$/.test(String(x).trim());
+const sampleRows = (rows) => {
+  const body = rows.slice(1);
+  const numeric = rows[0].map((_, i) => body.length > 0 && body.every((r) => isNumber(r[i])));
+  const cls = (i) => (numeric[i] ? ' class="num"' : "");
+  return `<div class="tablewrap"><table><thead><tr>${rows[0].map((x, i) => `<th${cls(i)}>${x}</th>`).join("")}</tr></thead><tbody>${
+    body.length
+      ? body.map((r) => `<tr>${r.map((x, i) => `<td${cls(i)}>${x}</td>`).join("")}</tr>`).join("")
       : `<tr><td class="empty" colspan="${rows[0].length}">No records.</td></tr>`
   }</tbody></table></div>`;
+};
 const pill = (s, t = "") => `<span class="pill ${t}">${s}</span>`;
 const metric = (label, val, note) => `<div class="metric"><small>${label}</small><strong>${val}</strong><small>${note}</small></div>`;

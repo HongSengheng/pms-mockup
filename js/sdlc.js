@@ -46,14 +46,13 @@ const canUpdate = () => ["admin", "pm", "chief", "member"].includes(role);
 const canAssign = (bureau) => canSetup() || (role === "chief" && bureau === "R&DB");
 
 // For ABC v1.0.0, QA and production follow the QA Request screen.
-function fromQaRequest(a) {
-  const v = sdlcVersion();
+function fromQaRequest(a, v = sdlcVersion()) {
   if (`${v.project} ${v.version}` !== "ABC v1.0.0") return null;
   if (a.key === "qa") return ["testing", "verify", "fix"].includes(qa.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(qa.step) ? "Completed" : "Not Started";
   if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[qa.step] || "Not Started";
   return null;
 }
-const statusOf = (a) => fromQaRequest(a) || a.status;
+const statusOf = (a, v) => fromQaRequest(a, v) || a.status;
 // Unfinished activities this one waits for. A dependency that is not required passes on its own dependencies.
 function waitingFor(a) {
   return [...new Set(a.after.flatMap((key) => {

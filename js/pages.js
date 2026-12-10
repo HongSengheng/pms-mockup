@@ -112,11 +112,26 @@ const REG = {
 const canManage = () => role === "admin" || role === "pm";
 const today = () => new Date().toISOString().slice(0, 10);
 const isOverdue = (t) => t.status !== "Completed" && !!t.due && t.due < today();
-const show = (key, value) => {
+// One colour scale for every status: grey not started, blue in progress, amber needs attention, red blocked, green done.
+const statusColor = (value) =>
+  /Critical|Blocked|Rejected|Missing|^High$/.test(value) ? "red"
+  : /Risk|Pending|Delayed|Returned|^Open$|^Medium$/.test(value) ? "amber"
+  : /On Track|Approved|Completed|Reviewed|Signed|Closed/.test(value) ? "green"
+  : /In Progress|Submitted|Monitoring|Planning/.test(value) ? "blue"
+  : "gray";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "2026-12-18" reads as "18 Dec"; the year shows only when it is not this year.
+const shortDate = (iso) => {
+  const [y, m, d] = iso.split("-");
+  return `${Number(d)} ${MONTHS[m - 1]}${y === today().slice(0, 4) ? "" : " " + y}`;
+};
+const FINISHED = /Completed|Closed|Signed Off|Reviewed/;
+const show = (key, value, record = {}) => {
   if (value === "" || value === undefined) return "—";
-  if (["status", "health", "lifecycle", "decision"].includes(key)) {
-    const color = /Critical|Blocked|Rejected|Missing/.test(value) ? "red" : /Risk|Pending|Delayed|Returned/.test(value) ? "amber" : /On Track|Approved|Completed|Reviewed|Signed/.test(value) ? "green" : "";
-    return pill(esc(value), color);
+  if (["status", "health", "lifecycle", "decision", "severity"].includes(key)) return pill(esc(value), statusColor(value));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const late = ["due", "target"].includes(key) && value < today() && !FINISHED.test(record.status || "");
+    return `<time datetime="${value}"${late ? ' class="late" title="Past the date and not finished"' : ""}>${shortDate(value)}${late ? " <small>late</small>" : ""}</time>`;
   }
   return key === "progress" ? `<div class="bar"><i style="width:${Number(value)}%"></i></div>${Number(value)}%` : esc(value);
 };
@@ -131,7 +146,7 @@ function register(name, { filter, preset = {}, title, extra, derived } = {}) {
   const columns = reg.fields.filter((f) => f[2] !== "textarea");
   const rows = db[name].filter(filter || (() => true)).map((r) => [
     r.id,
-    ...columns.map((f) => show(f[0], r[f[0]])),
+    ...columns.map((f) => show(f[0], r[f[0]], r)),
     ...(derived ? [derived[1](r)] : []),
     (extra ? extra(r) + " " : "") + (canManage() ? `<a class="link" onclick="openForm('${name}','${r.id}')">Edit</a> · <a class="link" onclick="removeRecord('${name}','${r.id}')">Delete</a>` : ""),
   ]);
@@ -358,13 +373,79 @@ function versionPage() {
   return head("Version Detail · " + esc(name), "Parent project: " + esc(v.project)) + bar + content[tab]();
 }
 
+/* ---------- Dashboard: what is waiting on me, then where each version stands, then totals ---------- */
+// Lifecycle phases a version moves through, matching the menu groups. Each SDLC activity belongs to one.
+const PHASES = [
+  { key: "plan", name: "Planning", full: "Initiation & Planning", activities: ["ba"] },
+  { key: "exec", name: "Execution", full: "Execution", activities: ["dbd", "dev", "roll", "qa", "sec"] },
+  { key: "release", name: "Release", full: "Release & Handover", activities: ["ins", "media", "train", "prod"] },
+  { key: "release", name: "Sign-off", full: "Project sign-off", activities: [] },
+];
+const versionId = (name) => db.versions.find((v) => `${v.project} ${v.version}` === name)?.id;
+const unitPage = (unit) => Object.keys(UNITS).find((k) => UNITS[k] === unit) || "pm";
+
+// Where a version is: the phase index it has reached and what is happening there. Null once it is signed off.
+function whereIs(v) {
+  const signoff = db.signoffs.find((s) => s.version === `${v.project} ${v.version}`);
+  if (v.status === "Closed") return signoff?.status === "Signed Off" ? null : { at: 3, note: "Waiting for sign-off" };
+  const flow = workflows[v.id];
+  if (!flow) return { at: -1, note: `<a class="link" onclick="pickSdlcVersion('${v.id}')">Set up the SDLC workflow</a>` };
+  const open = flow.filter((a) => a.on && statusOf(a, v) !== "Completed");
+  if (!open.length) return { at: 3, note: "All activities completed" };
+  const busy = open.filter((a) => statusOf(a, v) !== "Not Started");
+  return {
+    at: PHASES.findIndex((p) => p.activities.includes(open[0].key)),
+    stuck: open.some((a) => /Blocked|Delayed/.test(statusOf(a, v))),
+    note: (busy.length ? busy : [open[0]]).map((a) => `${info(a.key)[1]}: ${statusOf(a, v).toLowerCase()}`).join(", "),
+  };
+}
+const phaseStrip = (w) =>
+  `<ol class="phasebar" aria-label="Lifecycle stage">${PHASES.map((p, i) => {
+    const state = i < w.at ? "done" : i === w.at ? "now" + (w.stuck ? " stuck" : "") : "";
+    return `<li class="ph-${p.key} ${state}" title="${p.full}${i === w.at ? " (current)" : ""}">${p.name}</li>`;
+  }).join("")}</ol><span class="stagenote">${w.note}</span>`;
+
+// Records that need an action from the selected role. The administrator sees all of them.
+const QA_TURN = {
+  draft: ["devlead", "Submit the QA request"], returned: ["devlead", "Revise the returned QA request"], review: ["pm", "Review the QA request"],
+  forwarded: ["qalead", "Assign testers to the QA request"], testing: ["tester", "Test the features in scope"], verify: ["qalead", "Verify the test results"],
+  fix: ["devlead", "Fix defects and request a retest"], closed: ["pm", "Record management approval"], approved: ["deploy", "Deploy to production"],
+  deploying: ["deploy", "Confirm the production deployment"], failed: ["deploy", "Retry the failed deployment"],
+};
+function waitingOnYou() {
+  const items = [];
+  const add = (roles, ref, task, state, open) => { if (role === "admin" || roles.includes(role)) items.push([esc(ref), task, state, `<a class="link" onclick="${open}">Open</a>`]); };
+  db.unplanned.filter((u) => u.decision === "Pending Director").forEach((u) => add(["director"], u.id, `Decide on ${esc(u.title)}`, show("decision", u.decision), "go('unplanned')"));
+  db.charters.filter((c) => /Pending|Submitted/.test(c.status)).forEach((c) => add(["director"], c.id, `Approve the charter for ${esc(c.version)}`, show("status", c.status), "go('charter')"));
+  db.signoffs.filter((x) => x.status === "Pending Sign-off").forEach((x) => add(["director"], x.id, `Sign off ${esc(x.version)}`, show("status", x.status), "go('signoff')"));
+  db.documents.filter((d) => d.status === "Pending Review").forEach((d) => add(["pm"], d.id, `Review the ${esc(d.type.toLowerCase())} for ${esc(d.version)}`, show("due", d.due, d), "go('documents')"));
+  db.risks.filter((r) => r.status === "Open" && r.severity === "High").forEach((r) => add(["pm", "director"], r.id, `Resolve risk: ${esc(r.title)}`, show("severity", r.severity), `openVersion('${versionId(r.version)}')`));
+  [...db.actions, ...db.unplanned].forEach((t) => (t.assign || []).filter((a) => a.status === "Open").forEach((a) =>
+    add([a.team === "Quality Assurance" ? "qalead" : "chief"], t.id, `Pick up ${esc(t.title)} for ${esc(a.team)}`, `<span class="tag st-Open">Open</span>`, `go('${t.id.startsWith("AP") ? "action" : "unplanned"}')`)));
+  db.tasks.filter(isOverdue).forEach((t) => add(["pm", "chief", "devlead", "qalead", "member", "tester"], t.id, `${esc(t.title)} (${esc(t.owner)})`, show("due", t.due, t), `go('${unitPage(t.unit)}')`));
+  const turn = QA_TURN[qa.step];
+  if (turn) add([turn[0]], qa.ref || "QA request", `${turn[1]} for ABC v1.0.0`, status(turn[0] === "deploy" ? "Awaiting deployment" : "Pending"), "go('qarequest')");
+  const body = items.length
+    ? sampleRows([["Reference", "Action needed", "Status or date", ""], ...items])
+    : `<div class="empty">Nothing is waiting on you. Switch role at the top right to see another officer's work.</div>`;
+  return `<section class="panel"><div class="panelhead"><h3>Waiting on you</h3><span class="muted">${items.length} ${items.length === 1 ? "item" : "items"}</span></div>${body}</section>`;
+}
+
 function dashboardPage() {
   const count = (list, test) => list.filter(test).length;
-  const open = db.versions.filter((v) => v.status !== "Closed");
-  return head("Department Dashboard", "Calculated from the records in this mockup.") +
-    `<div class="cards">${metric("Projects", db.projects.length, "Counted once")}${metric("Queue items", db.actions.length + db.unplanned.length, `${db.actions.length} planned · ${db.unplanned.length} unplanned`)}${metric("Open versions", open.length, "Not closed")}${metric("At risk / critical", count(db.projects, (p) => /Risk|Critical/.test(p.health)), "Needs attention")}</div>` +
-    `<div class="grid2">${panel("Delivery watchlist", sampleRows([["Project / Version", "Progress", "Health", ""], ...open.map((v) => [esc(`${v.project} ${v.version}`), show("progress", v.progress), show("health", db.projects.find((p) => p.name === v.project)?.health), `<a class="link" onclick="openVersion('${v.id}')">Open</a>`])]))}` +
-    panel("Decisions and exceptions", sampleRows([["Item", "Count"], ["Charters awaiting approval", count(db.charters, (c) => /Pending|Submitted/.test(c.status))], ["Unplanned requests awaiting decision", count(db.unplanned, (u) => u.decision === "Pending Director")], ["Overdue tasks", count(db.tasks, isOverdue)], ["Open risks", count(db.risks, (r) => r.status !== "Closed")], ["Sign-offs pending", count(db.signoffs, (s) => s.status === "Pending Sign-off")]])) + `</div>`;
+  const healthOf = (v) => db.projects.find((p) => p.name === v.project)?.health;
+  const live = db.versions.map((v) => [v, whereIs(v)]).filter(([, w]) => w);
+  const rows = live.map(([v, w]) => [
+    `<a class="link" onclick="openVersion('${v.id}')">${esc(`${v.project} ${v.version}`)}</a>`,
+    phaseStrip(w),
+    show("progress", v.progress),
+    show("health", healthOf(v)),
+    show("target", v.target, v),
+  ]);
+  return head("Department Dashboard", "What needs action, and where each project version stands.") +
+    waitingOnYou() +
+    panel("Project versions in progress", sampleRows([["Project / version", "Stage", "Progress", "Health", "Target"], ...rows])) +
+    `<div class="cards">${metric("Projects", db.projects.length, "Counted once")}${metric("Queue items", db.actions.length + db.unplanned.length, `${db.actions.length} planned, ${db.unplanned.length} unplanned`)}${metric("Open versions", count(db.versions, (v) => v.status !== "Closed"), "Not closed")}${metric("At risk or critical", count(db.projects, (p) => /Risk|Critical/.test(p.health)), "Projects needing attention")}</div>`;
 }
 
 const GROUPS = { bureau: "Bureau", unit: "Work unit", version: "Project / Version", owner: "Officer" };

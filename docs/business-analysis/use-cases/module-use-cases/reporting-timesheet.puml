@@ -1,0 +1,51 @@
+@startuml reporting-timesheet
+' Dashboard, reports and timesheet.
+' Evidence: js/pages.js (dashboardPage, waitingOnYou, managementPage, adminReport, exportCsv), js/workflows.js (REPORTS, timesheet).
+
+title Reports & Timesheet · Management information
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+  BackgroundColor<<sample data>> #FFF8E1
+}
+
+actor "Any officer" as Officer
+actor "Team Member" as TM
+actor "Project Manager" as PM
+actor "Chief" as CH
+
+rectangle "Dashboard, Reports and Timesheet" {
+  usecase "UC-36 View dashboard" as UC36
+  usecase "See items waiting on my role" as WAIT
+  usecase "See where each version stands" as STAGE
+  usecase "UC-37 View management summary\n(group by bureau, unit, version, officer)" as UC37
+  usecase "View report tabs\n(portfolio, backlog, SDLC, risks,\nGitLab, Jenkins)" as TABS <<sample data>>
+  usecase "UC-38 View data-quality report" as UC38
+  usecase "UC-41 Export CSV" as UC41
+  usecase "UC-39 Record time" as UC39
+  usecase "UC-40 Approve time" as UC40
+  usecase "View hours by member\nor by project" as HOURS
+  usecase "Return a time entry" as TRET <<not implemented>>
+  usecase "View team workload" as LOAD <<not implemented>>
+}
+
+Officer --> UC36
+Officer --> UC37
+Officer --> UC38
+Officer --> HOURS
+Officer --> UC41
+TM --> UC39
+PM --> UC40
+CH --> UC40
+PM ..> TRET
+PM ..> LOAD
+
+UC36 .> WAIT : <<include>>
+UC36 .> STAGE : <<include>>
+TABS .> UC37 : <<extend>>
+@enduml

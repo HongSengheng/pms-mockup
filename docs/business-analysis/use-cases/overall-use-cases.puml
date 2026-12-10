@@ -1,0 +1,155 @@
+@startuml overall-use-cases
+' DICT IT-PMS: overall use case diagram, from the frontend mockup.
+' Grey use cases marked <<not implemented>> are intended steps with no control in the code.
+' Detailed diagrams per module are in module-use-cases/.
+
+title DICT IT-PMS · Overall use cases (current frontend)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+skinparam actor {
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "Any officer" as Officer
+actor "IT Director" as ITD
+actor "Deputy Director" as DD <<not implemented>>
+actor "Project Manager" as PM
+actor "Project Coordinator" as PC <<not implemented>>
+actor "Chief" as CH
+actor "Deputy Chief" as DC <<not implemented>>
+actor "Team Leader" as TL
+actor "Team Member" as TM
+actor "PMS Administrator" as ADM
+
+ITD -|> Officer
+DD -|> Officer
+PM -|> Officer
+PC -|> Officer
+CH -|> Officer
+DC -|> Officer
+TL -|> Officer
+TM -|> Officer
+ADM -|> Officer
+
+rectangle "DICT IT-PMS" {
+
+  package "Work Queue" {
+    usecase "Register Action Plan item\nor Unplanned Request" as UC_REG
+    usecase "Approve action /\nrecord Director decision" as UC_APR
+    usecase "Assign SDLC teams\nto a ticket" as UC_ASG
+    usecase "Pick up ticket and\nassign people" as UC_PICK
+    usecase "Work a ticket\nassignment" as UC_WORK
+    usecase "Trace a ticket" as UC_TRACE
+  }
+
+  package "Initiation & Planning" {
+    usecase "Draft project\ninitialization" as UC_DRAFT
+    usecase "Finalize or return\nproject initialization" as UC_FIN
+    usecase "Manage project charter" as UC_CHR
+    usecase "Manage projects\nand versions" as UC_PV
+    usecase "Set up version\nSDLC workflow" as UC_SETUP
+  }
+
+  package "Execution" {
+    usecase "Update SDLC activity\nand staff it" as UC_ACT
+    usecase "Build and deploy\nto DEV" as UC_JEN
+    usecase "Run QA request\nand UAT" as UC_QA
+  }
+
+  package "Release & Handover" {
+    usecase "Deploy to production" as UC_PROD
+    usecase "Record project sign-off" as UC_SO
+  }
+
+  package "Project Control & Reports" {
+    usecase "Manage documents\nand risks" as UC_DOC
+    usecase "Record time" as UC_TIME
+    usecase "Approve time" as UC_TAPR
+    usecase "View dashboard\n(Waiting on you)" as UC_DASH
+    usecase "View reports\nand export CSV" as UC_RPT
+  }
+
+  package "Administration" {
+    usecase "Manage officers\nand bureaus" as UC_OFF
+    usecase "Change system settings\nand view audit" as UC_SET
+  }
+
+  package "Not implemented" {
+    usecase "Approve charter,\ndecide request,\nsign off, approve release" as UC_DIRAPR <<not implemented>>
+    usecase "Coordinate project" as UC_COORD <<not implemented>>
+    usecase "Follow focus items (P)" as UC_DDFOCUS <<not implemented>>
+    usecase "Act for the Chief" as UC_DEPCH <<not implemented>>
+  }
+}
+
+Officer --> UC_DASH
+Officer --> UC_RPT
+Officer --> UC_TRACE
+
+PM --> UC_REG
+PM --> UC_APR
+PM --> UC_ASG
+PM --> UC_FIN
+PM --> UC_CHR
+PM --> UC_PV
+PM --> UC_SETUP
+PM --> UC_ACT
+PM --> UC_QA
+PM --> UC_SO
+PM --> UC_DOC
+PM --> UC_TAPR
+
+CH --> UC_PICK
+CH --> UC_WORK
+CH --> UC_ACT
+CH --> UC_QA
+CH --> UC_TAPR
+
+TL --> UC_WORK
+TL --> UC_DRAFT
+TL --> UC_JEN
+TL --> UC_QA
+
+TM --> UC_WORK
+TM --> UC_ACT
+TM --> UC_QA
+TM --> UC_PROD
+TM --> UC_TIME
+
+ADM --> UC_OFF
+ADM --> UC_SET
+
+ITD ..> UC_DIRAPR
+PC ..> UC_COORD
+DD ..> UC_DDFOCUS
+DC ..> UC_DEPCH
+
+UC_ASG .> UC_REG : <<include>>\nrequires approved item
+UC_FIN .> UC_PV : <<include>>\ncreates project, version, tasks
+UC_CHR .> UC_FIN : <<extend>>\nif charter required
+UC_PROD .> UC_QA : <<include>>\nafter UAT closed and approval
+
+note right of UC_APR
+  The IT Director is shown these items
+  on the dashboard, but only the PM
+  (or administrator) can change them.
+end note
+
+note bottom of UC_QA
+  One hardcoded request: ABC v1.0.0
+end note
+
+note bottom of ADM
+  Supporting system actor.
+  Passes every role check.
+end note
+@enduml

@@ -1,0 +1,56 @@
+@startuml initiation-planning
+' Project initialization and project charter.
+' Evidence: js/tickets.js (draftDialog, approveInit, returnInit, setVersion, createCharter, initPage), js/pages.js (charter register).
+
+title Initiation & Planning · Project initialization and charter
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "Team Leader\n(Developer Leader)" as TL
+actor "Project Manager" as PM
+actor "IT Director" as ITD
+
+rectangle "Project Initialization and Charter" {
+  usecase "UC-10 Draft project initialization\n(one block per project)" as UC10
+  usecase "Add task lines with\nmember and dates" as TASKS
+  usecase "Revise returned draft" as REVISE
+  usecase "UC-11 Finalize project initialization" as UC11
+  usecase "Create project and version\nif new" as CREATE
+  usecase "Add related teams\nto the ticket (Waiting)" as TEAMS
+  usecase "Create tasks" as MKTASK
+  usecase "UC-12 Return project initialization" as UC12
+  usecase "UC-13 Set version" as UC13
+  usecase "UC-14 Create project charter" as UC14
+  usecase "UC-15 Maintain charter and\napproval status" as UC15
+  usecase "Approve or return charter" as APPROVE <<not implemented>>
+}
+
+TL --> UC10
+TL --> REVISE
+PM --> UC11
+PM --> UC12
+PM --> UC13
+PM --> UC14
+PM --> UC15
+ITD ..> APPROVE
+
+TASKS .> UC10 : <<extend>>
+REVISE .> UC10 : <<extend>>\nafter return
+UC11 .> CREATE : <<include>>
+UC11 .> TEAMS : <<include>>
+UC11 .> MKTASK : <<include>>
+UC13 .> CREATE : <<include>>
+UC14 .> UC11 : <<extend>>\ncharter = Required
+
+note right of UC11
+  Development cannot start
+  until this is done.
+end note
+@enduml

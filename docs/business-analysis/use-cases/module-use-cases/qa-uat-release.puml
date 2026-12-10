@@ -1,0 +1,70 @@
+@startuml qa-uat-release
+' QA Request, UAT and production deployment.
+' Evidence: js/workflows.js (qa, qaActions, qaPage).
+
+title QA / UAT · QA request to production release (ABC v1.0.0)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "Team Leader\n(Developer Leader)" as TL
+actor "Project Manager" as PM
+actor "Chief\n(QA Chief / Leader)" as QAC
+actor "Team Member\n(QA Tester)" as TS
+actor "Team Member\n(ITIB Deployment)" as DP
+actor "IT Director" as ITD
+
+rectangle "QA Request & UAT" {
+  usecase "UC-28 Submit QA request\n(items, UAT reference)" as UC28
+  usecase "Resubmit returned request" as RESUB
+  usecase "UC-29 Review QA request" as UC29
+  usecase "Forward to QA" as FWD
+  usecase "Return with comment" as RET
+  usecase "UC-30 Assign testers\nand start UAT" as UC30
+  usecase "UC-31 Record Pass / Fail" as UC31
+  usecase "Send for verification" as SEND
+  usecase "UC-32 Verify results" as UC32
+  usecase "UC-33 Record fix rollout\nand request retest" as UC33
+  usecase "UC-34 Record management approval" as UC34
+  usecase "Upload approval document" as UPLOAD
+  usecase "UC-35 Deploy to production\n(start, released, failed, retry)" as UC35
+  usecase "View audit history" as AUDIT
+  usecase "Approve production release" as DIRAPR <<not implemented>>
+  usecase "Manage defects" as DEFECT <<not implemented>>
+}
+
+TL --> UC28
+TL --> UC33
+PM --> UC29
+PM --> UC34
+QAC --> UC30
+QAC --> UC32
+TS --> UC31
+DP --> UC35
+ITD ..> DIRAPR
+TS ..> DEFECT
+
+RESUB .> UC28 : <<extend>>\nafter return
+UC29 .> FWD : <<include>>
+RET .> UC29 : <<extend>>
+SEND .> UC31 : <<include>>
+UC33 .> UC32 : <<extend>>\nany Fail
+UPLOAD .> UC34 : <<extend>>
+
+note right of UC31
+  Fail needs a remark or defect ref.
+  Unverified results are visible
+  to QA roles only.
+end note
+
+note bottom of DIRAPR
+  Granted outside the system
+  (Telegram); the PM records it.
+end note
+@enduml

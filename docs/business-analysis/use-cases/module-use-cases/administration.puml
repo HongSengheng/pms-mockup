@@ -1,0 +1,52 @@
+@startuml administration
+' Officers, bureaus, system settings and audit.
+' Evidence: js/admin.js, js/pages.js (settingsForm), js/app.js (resetData).
+
+title Administration · Accounts, bureaus and settings
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "PMS Administrator" as ADM
+actor "Any officer" as Officer
+
+rectangle "Administration" {
+  usecase "UC-42 Manage officers\n(add, change bureau or role,\nactivate, deactivate)" as UC42
+  usecase "Validate email\nand uniqueness" as VAL
+  usecase "UC-43 Manage bureaus (add)" as UC43
+  usecase "UC-44 Change system settings" as UC44
+  usecase "View integration health" as HEALTH
+  usecase "UC-45 View audit history" as UC45
+  usecase "Record audit entry" as LOG
+  usecase "UC-46 Reset demo data" as UC46
+  usecase "View officer and bureau lists" as VIEW
+  usecase "Configure roles and permissions" as ROLES <<not implemented>>
+  usecase "Edit workflow templates\nand teams" as WF <<not implemented>>
+}
+
+ADM --> UC42
+ADM --> UC43
+ADM --> UC44
+ADM --> UC46
+ADM ..> ROLES
+ADM ..> WF
+Officer --> VIEW
+Officer --> HEALTH
+Officer --> UC45
+
+UC42 .> VAL : <<include>>
+UC42 .> LOG : <<include>>
+UC43 .> LOG : <<include>>
+UC44 .> LOG : <<include>>
+
+note bottom of UC42
+  An officer's PMS role is stored
+  but does not control access.
+end note
+@enduml

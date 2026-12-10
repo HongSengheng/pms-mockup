@@ -1,0 +1,54 @@
+@startuml business-analysis
+' Business Analyst: the generic team page plus the Requirements & Analysis SDLC activity.
+' Evidence: js/pages.js workPage, js/tickets.js ticketQueue, js/sdlc.js ACTIVITIES.
+
+title Business Analysis · current and missing use cases
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "Project Manager" as PM
+actor "Chief (R&DB)" as CH
+actor "Team Member\n(BA officer)" as TM
+
+rectangle "Business Analyst team page" {
+  usecase "Pick up BA ticket\nand assign officers" as PICK
+  usecase "Work BA ticket\n(start, mark done)" as WORK
+  usecase "Manage BA tasks and labels" as TASKS
+  usecase "Update Requirements &\nAnalysis activity" as ACT
+  usecase "Register Business Requirement\ndocument and review status" as DOC
+
+  package "Not implemented" {
+    usecase "Gather requirements" as GATHER <<not implemented>>
+    usecase "Model business process flow" as BPF <<not implemented>>
+    usecase "Design UI/UX" as UX <<not implemented>>
+    usecase "Approve or return requirements" as APPROVE <<not implemented>>
+  }
+}
+
+CH --> PICK
+CH --> WORK
+TM --> WORK
+CH --> ACT
+TM --> ACT
+PM --> TASKS
+PM --> ACT
+PM --> DOC
+
+TM ..> GATHER
+TM ..> BPF
+TM ..> UX
+PM ..> APPROVE
+
+note bottom of DOC
+  Document review status is a field
+  (Missing / Pending Review / Reviewed),
+  not linked to the BA ticket.
+end note
+@enduml

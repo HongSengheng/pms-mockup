@@ -1,0 +1,81 @@
+@startuml work-queue
+' Work Queue: Action Plan and Unplanned Requests.
+' Evidence: js/pages.js (registers), js/tickets.js (assignment, pick-up, trace).
+
+title Work Queue · Action Plan and Unplanned Requests
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<not implemented>> #EEEEEE
+  BorderColor<<not implemented>> #999999
+  FontColor<<not implemented>> #777777
+}
+
+actor "Project Manager" as PM
+actor "IT Director" as ITD
+actor "Chief\n(chief: BA, DEV, DB, SEC\nqalead: QA)" as CH
+actor "Team Leader" as TL
+actor "Team Member" as TM
+actor "Any officer" as Officer
+
+rectangle "Work Queue" {
+  usecase "UC-01 Register Action Plan item" as UC01
+  usecase "UC-02 Approve Action Plan item\n(set status)" as UC02
+  usecase "UC-03 Register Unplanned Request" as UC03
+  usecase "UC-04 Record Director decision" as UC04
+  usecase "Generate reference code\n(AP-nnn / UP-nnn)" as REF
+  usecase "Record history" as HIST
+  usecase "UC-05 Assign SDLC teams" as UC05
+  usecase "Start a waiting team" as START
+  usecase "Reopen a Done team" as REOPEN
+  usecase "UC-06 Pick up ticket\nand assign people" as UC06
+  usecase "UC-07 Work a ticket assignment\n(start, mark done, send for review)" as UC07
+  usecase "UC-08 Complete leader review" as UC08
+  usecase "UC-09 Trace a ticket" as UC09
+  usecase "Edit, delete, search,\nexport CSV" as REGOPS
+  usecase "Decide on unplanned request" as DIRDEC <<not implemented>>
+}
+
+PM --> UC01
+PM --> UC02
+PM --> UC03
+PM --> UC04
+PM --> UC05
+PM --> REGOPS
+CH --> UC06
+CH --> UC07
+TL --> UC07
+TM --> UC07
+TL --> UC08
+Officer --> UC09
+ITD ..> DIRDEC
+
+UC01 .> REF : <<include>>
+UC03 .> REF : <<include>>
+UC01 .> HIST : <<include>>
+UC03 .> HIST : <<include>>
+UC02 .> HIST : <<include>>
+UC04 .> HIST : <<include>>
+START .> UC05 : <<extend>>
+REOPEN .> UC05 : <<extend>>
+UC08 .> UC07 : <<extend>>\nDevelopment only
+
+note right of UC05
+  Only for an approved ticket:
+  Action not Draft / On Hold,
+  Request decision = Approved.
+end note
+
+note right of UC07
+  Development waits until the PM
+  finalizes project initialization.
+end note
+
+note bottom of DIRDEC
+  Shown to the IT Director in
+  "Waiting on you"; the PM edits
+  the decision field.
+end note
+@enduml
