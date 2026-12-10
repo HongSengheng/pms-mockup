@@ -10,16 +10,34 @@ const TEAMS = {
   "Database Management": { label: "DB", bureau: "DMB", leader: false, review: false },
   "Quality Assurance": { label: "QA", bureau: "QAB", leader: false, review: false },
   "Security Assurance": { label: "SEC", bureau: "ITIB", leader: false, review: false },
+  Instruction: { label: "INS", bureau: "ITSB", leader: false, review: false },
+  Media: { label: "MED", bureau: "MMB", leader: false, review: false },
+  Training: { label: "TRN", bureau: "TRNB", leader: false, review: false },
+  Deployment: { label: "DEP", bureau: "ITIB", leader: false, review: false },
 };
 // One chief can control several teams (the R&D chief controls both BA and Development).
-const CHIEF_TEAMS = { chief: ["Business Analyst", "Development", "Database Management", "Security Assurance"], qalead: ["Quality Assurance"] };
+const CHIEF_TEAMS = { chief: ["Business Analyst", "Development", "Database Management", "Security Assurance", "Instruction", "Media", "Training", "Deployment"], qalead: ["Quality Assurance"] };
 const STATE_NOTE = { Waiting: "Waiting for the PM to start it", Open: "Waiting for the chief to pick it up", Assigned: "Assigned, not started", "In Progress": "Work in progress", "In Review": "Waiting for the leader's review", Done: "Done" };
 
 const findTicket = (id) => [...db.actions, ...db.unplanned].find((r) => r.id === id);
 const isApproved = (r) => (r.decision !== undefined ? r.decision === "Approved" : !["Draft", "On Hold"].includes(r.status));
 const stateClass = (status) => "st-" + status.replace(" ", "");
 const teamTag = (a) => `<span class="tag ${stateClass(a.status)}" title="${esc(a.team)}: ${esc(a.status)}">${TEAMS[a.team].label} · ${a.status}</span>`;
-const teamsCell = (r) => (r.assign || []).map(teamTag).join(" ") || '<span class="muted">Not assigned</span>';
+// Teams column: the teams needing attention first, at most three, then "+N more" to show the rest.
+const TEAM_ORDER = ["Open", "In Review", "In Progress", "Assigned", "Waiting", "Done"];
+const teamsCell = (r) => {
+  const list = [...(r.assign || [])].sort((x, y) => TEAM_ORDER.indexOf(x.status) - TEAM_ORDER.indexOf(y.status));
+  if (!list.length) return '<span class="muted">Not assigned</span>';
+  const shown = list.slice(0, 3).map(teamTag).join(" "), rest = list.slice(3);
+  if (!rest.length) return `<span class="teams">${shown}</span>`;
+  return `<span class="teams">${shown} <span class="more" hidden>${rest.map(teamTag).join(" ")}</span> <button type="button" class="moretoggle" aria-expanded="false" onclick="toggleTeams(this,${rest.length})">+${rest.length} more</button></span>`;
+};
+function toggleTeams(btn, n) {
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.previousElementSibling.hidden = !open;
+  btn.setAttribute("aria-expanded", open);
+  btn.textContent = open ? "Show less" : `+${n} more`;
+}
 const peopleOf = (a) => [a.leader && `Leader: ${a.leader}`, a.members && a.members.length && `Members: ${a.members.join(", ")}`].filter(Boolean).join(" · ") || "—";
 const canPick = (team) => role === "admin" || (CHIEF_TEAMS[role] || []).includes(team);
 const canWork = () => ["admin", "chief", "devlead", "qalead", "member", "tester"].includes(role);
@@ -39,11 +57,18 @@ function assignDialog(id) {
     let right = "";
     if (locked && a.status === "Done") right = `<label class="pbtn wide" title="Send it back to the team's chief"><input type="checkbox" name="reopen" value="${esc(team)}"><span>Reopen</span></label>`;
     else if (!locked) right = `<label class="pbtn wide"><input type="checkbox" name="start" value="${esc(team)}" ${a && a.status === "Open" ? "checked disabled" : ""}><span>Start now</span></label>`;
-    return `<div class="ddrow"><label class="ddname"><input type="checkbox" name="team" value="${esc(team)}" ${a ? "checked" : ""} ${locked ? "disabled" : ""}><span>${esc(team)}</span><small class="muted">${cfg.bureau}</small></label>${a ? teamTag(a) : ""}${right}</div>`;
+    return `<div class="ddrow"><label class="ddname"><input type="checkbox" name="team" value="${esc(team)}" ${a ? "checked" : ""} ${locked ? "disabled" : ""} onchange="syncSdlc(this)"><span>${esc(team)}</span><small class="muted">${cfg.bureau}</small></label>${a ? teamTag(a) : ""}${right}</div>`;
   }).join("");
+  const everyTeam = Object.keys(TEAMS).every((team) => (t.assign || []).some((x) => x.team === team));
+  const sdlc = `<div class="ddrow allrow"><label class="ddname"><input type="checkbox" class="sdlc" ${everyTeam ? "checked" : ""} onchange="this.closest('.dd').querySelectorAll('input[name=team]:not(:disabled)').forEach((c) => (c.checked = this.checked))"><span>SDLC</span><small class="muted">All teams</small></label></div>`;
   const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform" onsubmit="confirmAssign(event,'${id}')"><header><div><h3>Assign teams · ${esc(id)}</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace"><p class="muted">Tick the teams that should work on this ticket. <b>Start now</b> sends it to that team's chief; teams that are not started wait until you start them. You do not need to know the project or version yet. Teams can run in parallel.</p><div class="dd">${rows}</div></div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
+  dialog.innerHTML = `<form class="recform" onsubmit="confirmAssign(event,'${id}')"><header><div><h3>Assign teams · ${esc(id)}</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace"><p class="muted">Tick the teams that should work on this ticket. <b>Start now</b> sends it to that team's chief; teams that are not started wait until you start them. You do not need to know the project or version yet. Teams can run in parallel.</p><div class="dd">${sdlc}${rows}</div></div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
   dialog.showModal();
+}
+// Keep the SDLC box ticked only while every team is ticked.
+function syncSdlc(box) {
+  const dd = box.closest(".dd");
+  dd.querySelector(".sdlc").checked = [...dd.querySelectorAll("input[name=team]")].every((c) => c.checked);
 }
 function confirmAssign(event, id) {
   event.preventDefault();
@@ -67,7 +92,7 @@ function confirmAssign(event, id) {
       addHistory(id, `${team} reopened`, "Sent back to the team's chief");
     }
   }
-  if (t.status === "Approved" && t.assign.some((a) => a.status !== "Waiting")) t.status = "In Progress";
+  if (["Approved", "Not started"].includes(t.status) && t.assign.some((a) => a.status !== "Waiting")) t.status = "In Progress";
   finish(`Updated team assignment for ${id}`);
 }
 
@@ -100,7 +125,7 @@ function advance(id, team, step) {
   if (step === "begin") { a.status = "In Progress"; addHistory(id, `${team}: work started`); }
   if (step === "finish") {
     if (TEAMS[team].review) { a.status = "In Review"; addHistory(id, `${team}: sent for leader review`); }
-    else { a.status = "Done"; addHistory(id, `${team}: completed`, "The PM can now start the next team"); }
+    else { a.status = "Done"; a.doneOn = today(); addHistory(id, `${team}: completed`, "The PM can now start the next team"); }
   }
   logAdmin(`${team}: ${step} ${id}`, currentPage);
 }
@@ -178,34 +203,71 @@ function confirmDraft(event, id, team) {
   finish(`Project initialization drafted for ${id}`);
 }
 function completeReview(id, team) {
-  findTicket(id).assign.find((x) => x.team === team).status = "Done";
+  Object.assign(findTicket(id).assign.find((x) => x.team === team), { status: "Done", doneOn: today() });
   addHistory(id, `${team}: leader review completed`);
   logAdmin(`${team}: review ${id}`, currentPage);
 }
 
-/* ---------- Team task list: tickets waiting for a team ---------- */
-function ticketQueue(unit) {
-  const waiting = [], rows = [];
+/* ---------- Team board: one card per ticket, one column per assignment state ---------- */
+// The one thing that can happen next for a team on a ticket: { label, fn, to } when this role can do it, otherwise { note }.
+function nextStep(t, unit, a) {
+  const go = (label, fn, to) => ({ label, fn: `${fn}('${t.id}','${unit}'${fn === "advance" ? `,'${to === "In Progress" ? "begin" : "finish"}'` : ""})`, to });
+  // Development cannot start or continue until the PM has finalized project initialization.
+  if (TEAMS[unit].review && ["Assigned", "In Progress", "In Review"].includes(a.status) && !initReady(t, unit))
+    return !needsDraft(t, unit) ? { note: "Waiting for the PM to finalize project initialization" }
+      : canReview() ? { label: "Draft project initialization", fn: `draftDialog('${t.id}','${unit}')` } : { note: "Waiting for the leader's project initialization" };
+  if (a.status === "Open") return canPick(unit) ? go("Pick up", "pickDialog", "Assigned") : { note: STATE_NOTE.Open };
+  if (a.status === "Assigned") return canWork() ? go("Start work", "advance", "In Progress") : { note: STATE_NOTE.Assigned };
+  if (a.status === "In Progress") return canWork() ? go(TEAMS[unit].review ? "Send for review" : "Mark done", "advance", TEAMS[unit].review ? "In Review" : "Done") : { note: STATE_NOTE["In Progress"] };
+  if (a.status === "In Review") return canReview() ? go("Complete review", "completeReview", "Done") : { note: STATE_NOTE["In Review"] };
+  return { note: "" };
+}
+const BOARD_FILTERS = ["All", "Waiting on me", "Late", "High priority"];
+const isLate = (t, a) => a.status !== "Done" && !!t.target && t.target < today();
+function teamBoard(unit) {
+  const filter = BOARD_FILTERS.includes(ui.boardFilter) ? ui.boardFilter : "All";
+  const items = [], waiting = [];
   for (const t of [...db.actions, ...db.unplanned]) {
     const a = (t.assign || []).find((x) => x.team === unit);
     if (!a) continue;
     if (a.status === "Waiting") { waiting.push(t.id); continue; }
-    let act = `<span class="muted">${STATE_NOTE[a.status]}</span>`;
-    const link = (fn, text) => `<a class="link" onclick="${fn}">${text}</a>`;
-    if (a.status === "Open" && canPick(unit)) act = link(`pickDialog('${t.id}','${unit}')`, "Pick up &amp; assign");
-    if (a.status === "Assigned" && canWork()) act = link(`advance('${t.id}','${unit}','begin')`, "Start work");
-    if (a.status === "In Progress" && canWork()) act = link(`advance('${t.id}','${unit}','finish')`, TEAMS[unit].review ? "Send for review" : "Mark done");
-    if (a.status === "In Review" && canReview()) act = link(`completeReview('${t.id}','${unit}')`, "Complete review");
-    if (a.status === "Done") act = "—";
-    // Development cannot start or continue until the PM has finalized project initialization.
-    if (TEAMS[unit].review && ["Assigned", "In Progress", "In Review"].includes(a.status) && !initReady(t, unit))
-      act = !needsDraft(t, unit) ? '<span class="muted">Waiting for the PM to finalize project initialization</span>'
-        : canReview() ? link(`draftDialog('${t.id}','${unit}')`, "Draft project initialization")
-        : '<span class="muted">Waiting for the leader\'s project initialization</span>';
-    rows.push([`<b>${t.id}</b> <a class="link" onclick="traceReference('${t.id}')">Trace</a><br>${esc(t.title)}`, t.id.startsWith("AP") ? "Planned" : "Unplanned", esc(t.priority || t.reason), (t.projects || []).length ? esc(t.projects.join(", ")) : "Not known yet", pill(a.status, a.status === "Done" ? "green" : /Open|Review/.test(a.status) ? "amber" : ""), esc(peopleOf(a)), act]);
+    if (a.status === "Done" && a.doneOn && daysBetween(a.doneOn, today()) > 30) continue; // keep Done short
+    items.push({ t, a, step: nextStep(t, unit, a) });
   }
-  const note = canManage() && waiting.length ? `<p class="muted">${waiting.join(", ")} assigned to ${unit} but not started yet. Start ${waiting.length > 1 ? "them" : "it"} from the Action Plan or Unplanned Requests.</p>` : "";
-  return exportPanel(`Tickets for ${unit}`, searchBox + sampleRows([["Ticket", "Type", "Priority / Reason", "Project / Version", "State", "People", ""], ...rows]) + note);
+  const keep = { All: () => true, "Waiting on me": (x) => !!x.step.fn, Late: (x) => isLate(x.t, x.a), "High priority": (x) => x.t.priority === "High" }[filter];
+  const cols = [["Open", "Waiting for pick-up"], ["Assigned", "Assigned"], ["In Progress", "In progress"], ...(TEAMS[unit].review ? [["In Review", "In review"]] : []), ["Done", "Done in the last 30 days"]];
+  const card = ({ t, a, step }) => {
+    const tasks = db.tasks.filter((k) => k.ticket === t.id && k.unit === unit), tasksDone = tasks.filter((k) => k.status === "Completed").length;
+    const docs = db.documents.filter((d) => d.ticket === t.id && d.unit === unit), signed = docs.filter((d) => d.status === "Signed Off").length;
+    const people = [a.leader, ...(a.members || [])].filter(Boolean).join(", ");
+    const due = a.status === "Done" ? `Done${a.doneOn ? " " + shortDate(a.doneOn) : ""}` : t.target ? `Due ${show("target", t.target, t)}` : '<span class="muted">No due date</span>';
+    return `<article class="bcard${isLate(t, a) ? " late" : ""}" ${step.to ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')"` : ""}>
+      <div class="bctop"><a class="link" onclick="traceReference('${t.id}')" title="Open Trace">${t.id}</a>${t.id.startsWith("UP") ? '<small class="kind">Unplanned</small>' : ""}${t.priority ? `<small class="prio p${t.priority}">${esc(t.priority)}</small>` : ""}</div>
+      <b class="kh">${esc(t.title)}</b>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}
+      <ul class="bcmeta"><li>${due}</li>${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li>Tasks ${tasksDone}/${tasks.length} done</li>` : ""}${docs.length ? `<li>Deliverables ${signed}/${docs.length} signed off</li>` : ""}</ul>
+      ${step.fn ? `<button type="button" class="btn small" onclick="${step.fn}">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}
+    </article>`;
+  };
+  const shown = items.filter(keep);
+  const board = cols.map(([state, label]) => {
+    const list = shown.filter((x) => x.a.status === state);
+    return `<section class="bcol" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropCard(event,'${unit}','${state}')" aria-label="${label}">
+      <h4>${label} <span class="count">${list.length}</span></h4>${list.map(card).join("") || '<p class="muted bcempty">Nothing here</p>'}</section>`;
+  }).join("");
+  const filters = `<div class="seg" role="group" aria-label="Show">${BOARD_FILTERS.map((f) => `<button type="button" aria-pressed="${f === filter}" onclick="ui.boardFilter='${f}';go(currentPage)">${f}</button>`).join("")}</div>`;
+  const note = canManage() && waiting.length ? `<p class="muted">Not started yet: ${waiting.join(", ")}. Start ${waiting.length > 1 ? "them" : "it"} from Assign teams on the Action Plan or Unplanned Requests.</p>` : "";
+  const hint = items.length ? '<p class="muted boardhint">Drag a card to the next column, or use its button. Cards move one step at a time.</p>' : "";
+  return `<section class="panel"><div class="panelhead"><h3>${unit} board</h3>${filters}</div>${items.length ? `<div class="board" style="--cols:${cols.length}">${board}</div>` : `<p class="muted">No tickets for ${unit} yet. The PM assigns tickets from the Action Plan or Unplanned Requests.</p>`}${hint}${note}</section>`;
+}
+// A drop runs the same step as the card's button, so drag and click follow the same rules.
+function dropCard(event, unit, state) {
+  event.preventDefault();
+  event.currentTarget.classList.remove("over");
+  const t = findTicket(event.dataTransfer.getData("text/plain")), a = t && (t.assign || []).find((x) => x.team === unit);
+  if (!a || a.status === state) return;
+  const step = nextStep(t, unit, a);
+  if (step.to === state) return Function(step.fn)();
+  alert(step.to ? `${t.id} can only move to "${step.to}" next. Cards move one step at a time.` : step.note || `${t.id} cannot move from here.`);
 }
 
 /* ---------- Step 5: the PM finalizes project initialization and compiles charters ---------- */
@@ -217,7 +279,7 @@ function ensureProject(t, ini) {
     db.projects.push(p);
   }
   if (ini.version && !db.versions.some((v) => v.project === p.name && v.version === ini.version))
-    db.versions.push({ id: newReference("versions"), project: p.name, version: ini.version, start: today(), target: t.target || today(), status: "Planning", progress: 0 });
+    db.versions.push({ id: newReference("versions"), project: p.name, version: ini.version, start: t.start || today(), target: t.target || today(), status: "Planning", progress: 0 });
   return p;
 }
 function approveInit(id, i) {
@@ -304,47 +366,86 @@ function initPage() {
 }
 
 /* ---------- Trace: the whole journey of one ticket ---------- */
+// The ticket's steps, left to right: Registered → Approval → Teams → Project initialization → Charter → Completed.
+// All teams are one step ("2/9 done") so the strip stays readable even when every SDLC team is assigned.
 function journey(item) {
-  const assign = item.assign || [], inits = item.inits || [];
+  const assign = item.assign || [], inits = item.inits || [], request = item.decision !== undefined;
   const steps = [{ label: "Registered", state: "done", note: item.id }];
-  let approval;
-  if (item.decision !== undefined) approval = item.decision === "Approved" ? { state: "done", note: "Approved by Director" } : item.decision === "Pending Director" ? { state: "active", note: "Waiting for Director decision" } : { state: "stop", note: item.decision };
-  else approval = item.status === "Draft" ? { state: "active", note: "Waiting for approval" } : item.status === "On Hold" ? { state: "stop", note: "On hold" } : { state: "done", note: "Approved" };
-  steps.push({ label: "Approved", ...approval });
-  if (!assign.length) steps.push({ label: "Team assignment", state: approval.state === "done" ? "active" : "todo", note: approval.state === "done" ? "Waiting for the PM to assign teams" : "After approval" });
+  // Approval: named for what is waiting until it has happened.
+  if (request) steps.push(item.decision === "Approved" ? { label: "Approved", state: "done", note: "By the Director" }
+    : item.decision === "Pending Director" ? { label: "Director decision", state: "active", note: "Waiting for the Director" }
+    : { label: item.decision, state: "stop", note: "Director decision" });
+  else steps.push(item.status === "Draft" ? { label: "Approval", state: "active", note: "Waiting for approval" } : { label: "Approved", state: "done", note: "By the PM" });
+  const approved = steps[1].state === "done";
+  // Teams
   const blocked = (a) => TEAMS[a.team].review && a.status === "Assigned" && !initReady(item, a.team);
-  for (const a of assign) steps.push({ label: a.team, state: a.status === "Done" ? "done" : a.status === "Waiting" || blocked(a) ? "todo" : "active", note: a.status === "Done" ? "Done" : blocked(a) ? "After project initialization" : STATE_NOTE[a.status] });
-  const dev = assign.find((a) => TEAMS[a.team].review), before = steps.length;
-  const submitted = inits.filter((x) => x.status !== "Approved").length;
-  steps.push(!inits.length ? { label: "Project initialization", state: dev && dev.status === "Assigned" ? "active" : "todo", note: "Waiting for the leader's draft" }
-    : submitted ? { label: "Project initialization", state: "active", note: `${submitted} waiting for the PM to finalize` } : { label: "Project initialization", state: "done", note: `${inits.length} finalized` });
+  const done = assign.filter((a) => a.status === "Done").length;
+  const working = assign.filter((a) => a.status !== "Waiting" && a.status !== "Done" && !blocked(a));
+  steps.push(!assign.length ? { label: "Teams", state: approved ? "active" : "todo", note: approved ? "Waiting for the PM to assign teams" : "After approval" }
+    : done === assign.length ? { label: "Teams", state: "done", note: assign.length === 1 ? "Done" : `All ${assign.length} done` }
+    : { label: "Teams", state: working.length ? "active" : "todo", note: `${done}/${assign.length} done` + (working.length ? `, ${working.map((a) => TEAMS[a.team].label).join(", ")} working` : "") });
+  // Project initialization and charter: only needed once Development is involved.
+  const dev = assign.find((a) => TEAMS[a.team].review), waiting = inits.filter((x) => x.status !== "Approved").length;
+  steps.push(!inits.length ? { label: "Project initialization", state: dev && dev.status === "Assigned" ? "active" : dev ? "todo" : "skip", note: dev ? "Waiting for the leader's draft" : "Only when Development is assigned" }
+    : waiting ? { label: "Project initialization", state: "active", note: `${waiting} waiting for the PM to finalize` } : { label: "Project initialization", state: "done", note: `${inits.length} finalized` });
   const need = inits.filter((x) => x.charter === "Required"), made = need.filter((x) => x.charterId).length;
-  steps.push(!inits.length ? { label: "Charter", state: "todo", note: "After project initialization" }
-    : !need.length ? { label: "Charter", state: submitted ? "todo" : "skip", note: "Not required" }
-    : made === need.length ? { label: "Charter", state: "done", note: `${made} created` } : { label: "Charter", state: submitted ? "todo" : "active", note: `${made}/${need.length} created` });
-  if (dev) steps.splice(steps.findIndex((x) => x.label === dev.team), 0, ...steps.splice(before));
+  steps.push(!inits.length ? { label: "Charter", state: dev ? "todo" : "skip", note: dev ? "After project initialization" : "Only when Development is assigned" }
+    : !need.length ? { label: "Charter", state: waiting ? "todo" : "skip", note: "Not required" }
+    : made === need.length ? { label: "Charter", state: "done", note: `${made} created` } : { label: "Charter", state: waiting ? "todo" : "active", note: `${made}/${need.length} created` });
+  // Completed follows the ticket's own status, so the strip and the status never disagree.
+  const allDone = assign.length && done === assign.length;
+  steps.push(item.status === "Completed" ? { label: "Completed", state: "done", note: item.actualFinish ? shortDate(item.actualFinish) : "Done" }
+    : item.status === "On Hold" ? { label: "On hold", state: "stop", note: "Status is On Hold" }
+    : allDone ? { label: "Completed", state: "active", note: "All teams done; waiting for the PM to mark Completed" }
+    : { label: "Completed", state: "todo", note: "When every team is done" });
   if (steps.some((x) => x.state === "stop")) steps.forEach((x) => { if (x.state === "todo") x.state = "off"; });
   return steps;
+}
+const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// One line comparing plan with reality, e.g. "Finished 2 days late" or "On track".
+function variance(item) {
+  const { start, target, actualStart, actualFinish } = item;
+  if (actualFinish && target) {
+    const d = daysBetween(target, actualFinish);
+    return d > 0 ? ["late", `Finished ${plural(d, "day")} late`] : d < 0 ? ["ok", `Finished ${plural(-d, "day")} early`] : ["ok", "Finished on time"];
+  }
+  if (actualFinish) return ["", "Finished"];
+  if (target && today() > target) return ["late", `${plural(daysBetween(target, today()), "day")} past the planned finish`];
+  if (actualStart) return ["ok", target ? `On track, ${plural(daysBetween(today(), target), "day")} left` : "In progress, no planned finish"];
+  if (start && today() > start) return ["late", `Start is ${plural(daysBetween(start, today()), "day")} late`];
+  if (start && start > today()) return ["", `Starts in ${plural(daysBetween(today(), start), "day")}`];
+  return ["", start || target ? "" : "No plan set"];
 }
 function traceReference(id) {
   const item = findTicket(id);
   if (!item) return;
-  const planned = id.startsWith("AP"), steps = journey(item), active = steps.filter((x) => x.state === "active" || x.state === "stop");
+  const request = item.decision !== undefined, steps = journey(item), now = steps.filter((x) => x.state === "active" || x.state === "stop");
   const chips = (text, cls = "") => String(text || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => `<span class="tag ${cls}${x.endsWith("(P)") ? " main" : ""}">${esc(x)}</span>`).join("");
-  const owners = `<div class="respline">${planned ? "" : `<span>Requesting unit</span>${chips(item.requester) || "—"}`}<span>Responsible bureau(s)</span>${chips(item.bureau) || "—"}${item.dd ? `<span>Deputy Directors</span>${chips(item.dd, "dd")}` : ""}</div>`;
-  const facts = planned
-    ? [["Priority", item.priority], ["Responsible bureau(s)", item.bureau], ...(item.dd ? [["Deputy Directors", item.dd]] : []), ["Target date", item.target], ["Status", item.status], ["Expected outcome", item.outcome], ["Projects", (item.projects || []).join(", ")]]
-    : [...(item.dt ? [["Document Tracker Number", item.dt]] : []), ["Requester", item.requester],["Responsible bureau(s)", item.bureau], ...(item.dd ? [["Deputy Directors", item.dd]] : []), ["Reason", item.reason],["Decision", item.decision], ["Impact", item.impact], ["Projects", (item.projects || []).join(", ")]];
-  const hist = item.history || [], assign = item.assign || [], inits = item.inits || [];
+  const owners = request ? `<div class="respline"><span>Requested by</span>${chips(item.requester) || "—"}<span>Responsible</span>${chips(item.bureau) || "—"}${item.dd ? `<span>Deputy Directors</span>${chips(item.dd, "dd")}` : ""}</div>` : "";
+  const stamps = request ? show("decision", item.decision) + (item.decision === "Approved" ? " " + show("status", item.status) : "") : show("status", item.status);
+  const date = (key) => show(key, item[key], item);
+  const [vClass, vText] = variance(item);
+  const timing = `<div class="timing"><span class="tl">Plan</span><span>${item.start || item.target ? `${date("start")} <span class="to">→</span> ${date("target")}` : '<span class="muted">Not set</span>'}</span>
+    <span class="tl">Actual</span><span>${item.actualStart || item.actualFinish ? `${date("actualStart")} <span class="to">→</span> ${date("actualFinish")}` : '<span class="muted">Not started</span>'}</span>
+    ${vText ? `<span></span><span class="variance ${vClass}">${vText}</span>` : ""}</div>`;
+  const about = (request
+    ? [["DT number", item.dt], ["Reason", item.reason], ["Priority", item.priority], ["Impact", item.impact], ["Remark", item.remark], ["Projects", (item.projects || []).join(", ")]]
+    : [["Priority", item.priority], ["Expected outcome", item.outcome], ["Remark", item.remark], ["Projects", (item.projects || []).join(", ")]]).filter(([, v]) => v);
+  const hist = [...(item.history || [])].reverse(), assign = item.assign || [], inits = item.inits || [];
+  const tasksOf = db.tasks.filter((k) => k.ticket === id), docsOf = db.documents.filter((d) => d.ticket === id);
   const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform" method="dialog"><header><div><h3>${esc(id)} · ${esc(item.title)}</h3><small>Reference code — search for it in any list to find related records</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">
-    <div class="nowat">${active.length ? "Now at: " + active.map((x) => `<b>${esc(x.label)}</b> — ${esc(x.note)}`).join(" &nbsp;·&nbsp; ") : "<b>Completed</b> — all steps finished"}</div>
+  dialog.innerHTML = `<form class="recform" method="dialog"><header><div><h3>${esc(id)} · ${esc(item.title)} <span class="stamps">${stamps}</span></h3>${item.titleEn ? `<p class="entitle">${esc(item.titleEn)}</p>` : ""}<small>Search for ${esc(id)} in any list to find related records.</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">
+    <div class="nowat">${now.length ? "Now at: " + now.map((x) => `<b>${esc(x.label)}</b>, ${esc(x.note.charAt(0).toLowerCase() + x.note.slice(1))}`).join("; ") : `<b>Completed</b>${item.actualFinish ? " on " + shortDate(item.actualFinish) : ""}`}</div>
     ${owners}
     <ol class="steps">${steps.map((x) => `<li class="${x.state}"><i></i><b>${esc(x.label)}</b><small>${esc(x.note)}</small></li>`).join("")}</ol>
-    <h4>Details</h4><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl>
-    <h4>Teams (${assign.length})</h4>${sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a))])])}
-    <h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Dimension", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version), esc(x.scope), esc(x.dimension), esc(x.deliverable), esc((x.projects || []).join(", ")) || "—", esc(x.charterId || x.charter), pill(x.status, x.status === "Approved" ? "green" : x.status === "Returned" ? "red" : "amber")])])}
-    <h4>Timeline</h4>${hist.length ? `<ul class="timeline">${hist.map((h) => `<li><small>${esc(h.at)} · ${esc(h.by)}</small><b>${esc(h.event)}</b>${h.detail ? `<span>${esc(h.detail)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted">No events recorded yet for this item.</p>'}
+    <h4>Timing</h4>${timing}
+    ${about.length ? `<h4>About</h4><dl>${about.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    <h4>Teams (${assign.length})</h4>${assign.length ? sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a))])]) : '<p class="muted">No teams assigned yet.</p>'}
+    ${tasksOf.length ? `<h4>Tasks (${tasksOf.length})</h4>${sampleRows([["Team", "Task", "Owner", "Due", "Status"], ...tasksOf.map((k) => [TEAMS[k.unit] ? TEAMS[k.unit].label : esc(k.unit), esc(k.title), esc(k.owner) || "—", show("due", k.due, k), show("status", k.status)])])}` : ""}
+    ${docsOf.length ? `<h4>Deliverables (${docsOf.length})</h4>${sampleRows([["Team", "Document", "Owner", "Due", "Status"], ...docsOf.map((d) => [TEAMS[d.unit] ? TEAMS[d.unit].label : esc(d.unit || "—"), esc(d.type), esc(d.owner), show("due", d.due, d), show("status", d.status) + (d.signedOn ? ` <small class="muted">${shortDate(d.signedOn)}</small>` : "")])])}` : ""}
+    ${inits.length ? `<h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Dimension", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version), esc(x.scope), esc(x.dimension), esc(x.deliverable), esc((x.projects || []).join(", ")) || "—", esc(x.charterId || x.charter), pill(x.status, x.status === "Approved" ? "green" : x.status === "Returned" ? "red" : "amber")])])}` : ""}
+    <h4>Timeline <small class="muted">newest first</small></h4>${hist.length ? `<ul class="timeline">${hist.map((h) => `<li><small>${esc(h.at)}, ${esc(h.by)}</small><b>${esc(h.event)}</b>${h.detail ? `<span>${esc(h.detail)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted">No events recorded yet for this item.</p>'}
     </div><footer><button class="btn primary">Close</button></footer></form>`;
   dialog.showModal();
 }

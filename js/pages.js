@@ -22,11 +22,11 @@ const db = {
     { id: "VER-005", project: "GRS", version: "v1.3.4", start: "2026-12-06", target: "2026-12-31", status: "In Progress", progress: 40 },
   ],
   actions: [
-    { id: "AP-026", title: "Improve GRS reporting", priority: "High", bureau: "R&DB, QAB", dd: "DD. Sout Saret (P), DD. Vanrin", target: "2027-01-20", status: "In Progress", outcome: "Accurate reports", projects: ["GRS v1.3.3"],
+    { id: "AP-026", title: "កែលម្អរបាយការណ៍ GRS", titleEn: "Improve GRS reporting", priority: "High", start: "2026-11-05", target: "2027-01-20", actualStart: "2026-11-06", status: "In Progress", outcome: "Accurate reports", projects: ["GRS v1.3.3"],
       inits: [{ id: "AP-026-1", team: "Development", project: "GRS", version: "v1.3.3", scope: "Improve the accuracy of GRS reports", dimension: "Medium · about 3 weeks", deliverable: "Updated reports and test note", charter: "Required", charterId: "CH-014", status: "Approved", by: "Developer Leader" }],
-      assign: [{ team: "Business Analyst", status: "Done", leader: "", members: ["Officer B"] }, { team: "Development", status: "In Progress", leader: "Officer A", members: ["Officer D"] }],
+      assign: [{ team: "Business Analyst", status: "Done", leader: "", members: ["Officer B"], doneOn: "2026-11-25" }, { team: "Development", status: "In Progress", leader: "Officer A", members: ["Officer D"] }],
       history: [
-        { at: "2 Nov 2026, 09:10", by: "Project Manager", event: "Registered", detail: "Responsible: R&DB, QAB" },
+        { at: "2 Nov 2026, 09:10", by: "Project Manager", event: "Registered", detail: "" },
         { at: "4 Nov 2026, 14:00", by: "Project Manager", event: "Status changed", detail: "Draft → Approved" },
         { at: "5 Nov 2026, 08:45", by: "Project Manager", event: "Assigned to Business Analyst", detail: "Starts now — waiting for chief pick-up" },
         { at: "5 Nov 2026, 08:45", by: "Project Manager", event: "Assigned to Development", detail: "Waits until the PM starts it" },
@@ -38,21 +38,21 @@ const db = {
         { at: "28 Nov 2026, 11:00", by: "Project Manager", event: "PM finalized project initialization", detail: "GRS v1.3.3" },
         { at: "30 Nov 2026, 09:00", by: "Developer Leader", event: "Development: work started", detail: "" },
       ] },
-    { id: "AP-027", title: "Review tax service workflow", priority: "Medium", bureau: "R&DB", dd: "DD. Hak Pagna", target: "2027-02-05", status: "In Progress", outcome: "Agreed e-Tax workflow",
+    { id: "AP-027", title: "ពិនិត្យលំហូរការងារសេវាពន្ធ", titleEn: "Review tax service workflow", priority: "Medium", start: "2026-12-03", target: "2027-02-05", status: "In Progress", outcome: "Agreed e-Tax workflow", remark: "Waiting for e-Tax team to confirm meeting date",
       assign: [{ team: "Business Analyst", status: "Open", leader: "", members: [] }, { team: "Development", status: "Waiting", leader: "", members: [] }],
       history: [
-        { at: "10 Nov 2026, 11:30", by: "Project Manager", event: "Registered", detail: "Responsible: R&DB" },
+        { at: "10 Nov 2026, 11:30", by: "Project Manager", event: "Registered", detail: "" },
         { at: "12 Nov 2026, 09:00", by: "Project Manager", event: "Status changed", detail: "Draft → Approved" },
         { at: "3 Dec 2026, 10:15", by: "Project Manager", event: "Assigned to Business Analyst", detail: "Starts now — waiting for chief pick-up" },
         { at: "3 Dec 2026, 10:15", by: "Project Manager", event: "Assigned to Development", detail: "Waits until the PM starts it" },
       ] },
   ],
   unplanned: [
-    { id: "UP-011", title: "Urgent security patch", requester: "ITIB", bureau: "ITIB", dd: "", reason: "Security issue", decision: "Pending Director", impact: "Reported security exposure", history: [
+    { id: "UP-011", title: "បំណះសុវត្ថិភាពបន្ទាន់", titleEn: "Urgent security patch", requester: "ITIB", bureau: "ITIB", dd: "", reason: "Security issue", priority: "High", start: "2026-12-11", target: "2026-12-15", decision: "Pending Director", status: "Not started", impact: "Reported security exposure", history: [
       { at: "8 Dec 2026, 15:40", by: "Project Manager", event: "Registered", detail: "Request from ITIB" },
     ] },
-    { id: "UP-012", title: "Fix login failure on GRS", requester: "R&DB", bureau: "R&DB", dd: "DD. Sout Saret (P)", reason: "Production incident", decision: "Approved", impact: "Officers cannot sign in",
-      assign: [{ team: "Development", status: "Done", leader: "Officer A", members: ["Officer D"] }],
+    { id: "UP-012", title: "ជួសជុលបញ្ហាចូលប្រព័ន្ធ GRS", titleEn: "Fix login failure on GRS", requester: "R&DB", bureau: "R&DB", dd: "DD. Sout Saret (P)", reason: "Production incident", priority: "High", start: "2026-12-06", target: "2026-12-09", actualStart: "2026-12-06", actualFinish: "2026-12-09", decision: "Approved", status: "Completed", impact: "Officers cannot sign in", remark: "Hotfix released in GRS v1.3.4",
+      assign: [{ team: "Development", status: "Done", leader: "Officer A", members: ["Officer D"], doneOn: "2026-12-09" }],
       inits: [{ id: "UP-012-1", team: "Development", project: "GRS", version: "v1.3.4", scope: "Fix the session timeout that blocks officer sign-in", dimension: "Small · about 3 working days", deliverable: "Hotfix release and test note", charter: "Not required", status: "Approved", by: "Developer Leader" }], projects: ["GRS v1.3.4"],
       history: [
         { at: "6 Dec 2026, 08:20", by: "Project Manager", event: "Registered", detail: "Request from R&DB" },
@@ -68,8 +68,8 @@ const db = {
   ],
   charters: [{ id: "CH-014", version: "GRS v1.3.3", pm: "PM A", objective: "Tax reporting enhancements", target: "2026-12-31", status: "Pending Approval", file: "" }],
   documents: [
-    { id: "DOC-101", version: "GRS v1.3.3", type: "Business Requirement", owner: "Officer C", due: "2026-12-12", status: "Reviewed", link: "" },
-    { id: "DOC-102", version: "GRS v1.3.3", type: "Test Report", owner: "QA Tester A", due: "2026-12-20", status: "Pending Review", link: "" },
+    { id: "DOC-101", type: "Business Requirement (BRD)", unit: "Business Analyst", ticket: "AP-026", version: "GRS v1.3.3", owner: "Officer B", due: "2026-11-24", status: "Signed Off", signedOn: "2026-11-25", link: "" },
+    { id: "DOC-102", type: "Test Report", unit: "Quality Assurance", ticket: "", version: "GRS v1.3.3", owner: "QA Tester A", due: "2026-12-20", status: "Pending Review", signedOn: "", link: "" },
   ],
   risks: [{ id: "RSK-001", version: "GRS v1.3.3", title: "Open regression defects", severity: "High", owner: "R&DB Lead", status: "Open" }],
   signoffs: [{ id: "SO-026", version: "CTAS v1.7", preparedBy: "PM C", approver: "IT Director", date: "", openItems: 1, status: "Pending Sign-off" }],
@@ -77,9 +77,31 @@ const db = {
     { id: "TSK-001", unit: "Development", version: "GRS v1.3.3", title: "API implementation", owner: "Officer A", due: "2026-12-18", status: "In Progress", label: "Feature" },
     { id: "TSK-002", unit: "Development", version: "GRS v1.3.3", title: "Code review", owner: "Officer A", due: "2026-12-05", status: "Delayed", label: "" },
     { id: "TSK-003", unit: "Quality Assurance", version: "GRS v1.3.3", title: "Regression testing", owner: "QA Tester A", due: "2026-12-20", status: "Not Started", label: "" },
-    { id: "TSK-004", unit: "Business Analyst", version: "ABC v1.0.0", title: "User profile requirements", owner: "Officer C", due: "2026-12-01", status: "Completed", label: "" },
+    { id: "TSK-004", unit: "Business Analyst", project: "ABC", version: "ABC v1.0.0", title: "User profile requirements", owner: "Officer B", due: "2026-12-01", status: "Completed", label: "Requirement" },
+    { id: "TSK-005", unit: "Business Analyst", ticket: "AP-026", project: "GRS", version: "GRS v1.3.3", title: "Interview report users about wrong totals", owner: "Officer B", start: "2026-11-06", due: "2026-11-14", status: "Completed", label: "Requirement" },
+    { id: "TSK-006", unit: "Business Analyst", ticket: "AP-026", project: "GRS", version: "GRS v1.3.3", title: "Write the report change BRD", owner: "Officer B", start: "2026-11-15", due: "2026-11-24", status: "Completed", label: "Requirement" },
   ],
-  labels: [{ id: "LBL-001", unit: "Development", name: "Feature" }, { id: "LBL-002", unit: "Development", name: "Bug" }],
+  labels: [{ id: "LBL-001", unit: "Development", name: "Feature", color: "Indigo" }, { id: "LBL-002", unit: "Development", name: "Bug", color: "Rust" }, { id: "LBL-003", unit: "Business Analyst", name: "Requirement", color: "Teal" }, { id: "LBL-004", unit: "Business Analyst", name: "Change request", color: "Plum" },
+    { id: "LBL-005", unit: "Development", name: "Enhancement", color: "Moss" },
+    { id: "LBL-006", unit: "Database Management", name: "Schema change", color: "Indigo" },
+    { id: "LBL-007", unit: "Database Management", name: "Data fix", color: "Rust" },
+    { id: "LBL-008", unit: "Database Management", name: "Migration", color: "Teal" },
+    { id: "LBL-009", unit: "Quality Assurance", name: "Regression", color: "Slate" },
+    { id: "LBL-010", unit: "Quality Assurance", name: "UAT", color: "Teal" },
+    { id: "LBL-011", unit: "Quality Assurance", name: "Defect", color: "Rust" },
+    { id: "LBL-012", unit: "Security Assurance", name: "Vulnerability", color: "Rust" },
+    { id: "LBL-013", unit: "Security Assurance", name: "Access review", color: "Ochre" },
+    { id: "LBL-014", unit: "Instruction", name: "User guide", color: "Teal" },
+    { id: "LBL-015", unit: "Instruction", name: "Quick reference", color: "Slate" },
+    { id: "LBL-016", unit: "Media", name: "Video", color: "Plum" },
+    { id: "LBL-017", unit: "Media", name: "Infographic", color: "Ochre" },
+    { id: "LBL-018", unit: "Training", name: "Classroom", color: "Moss" },
+    { id: "LBL-019", unit: "Training", name: "Online", color: "Indigo" },
+    { id: "LBL-020", unit: "Deployment", name: "Production", color: "Rust" },
+    { id: "LBL-021", unit: "Deployment", name: "UAT environment", color: "Teal" },
+    { id: "LBL-022", unit: "Deployment", name: "Rollback", color: "Graphite" },
+    { id: "LBL-023", unit: "Project Management", name: "Meeting", color: "Slate" },
+    { id: "LBL-024", unit: "Project Management", name: "Report", color: "Ochre" }],
   counters: {}, // last number issued per prefix, so a reference code is never reused after a delete
   settings: { period: "Monthly", timezone: "Asia/Phnom_Penh", gitlab: "Enabled", jenkins: "Enabled" },
 };
@@ -95,18 +117,30 @@ const pickText = (box) => {
   const other = box.querySelector(".other").value.trim();
   box.querySelector("summary").textContent = [...picked, ...(other ? [other] : [])].join(", ") || "Select…";
 };
+// Documents a team produces. BA's own deliverables come first.
+const DOC_TYPES = ["Business Requirement (BRD)", "Software Requirement Spec (SRS)", "User Stories", "Process Map", "Technical Design", "Database Design", "Test Report", "Security Report", "User Manual", "Training Material", "Training Video", "Release Note", "Deployment Note", "Other"];
+// Tickets a task or document can belong to, by reference code.
+const ticketChoices = () => ["", ...[...db.actions, ...db.unplanned].map((t) => t.id)];
+// Label colours: a fixed, muted set that reads on the form sheet and never looks like a status stamp.
+const LABEL_COLORS = { Slate: "#5f6f86", Teal: "#2b7673", Indigo: "#5250a0", Plum: "#8a4877", Ochre: "#8a5c00", Moss: "#2c6a46", Rust: "#9a4a24", Graphite: "#5b6168" };
+// A label as a coloured chip; looks the name up in the unit's labels first.
+const labelChip = (name, unit) => {
+  if (!name) return "—";
+  const l = db.labels.find((x) => x.name === name && (!unit || x.unit === unit)) || db.labels.find((x) => x.name === name);
+  return `<span class="lchip" style="--lc:${LABEL_COLORS[l?.color] || LABEL_COLORS.Graphite}">${esc(name)}</span>`;
+};
 // Field: [key, label, type or list of choices, optional?]
 const REG = {
   projects: { prefix: "SYS", title: "Project", fields: [["name", "Project name"], ["bureau", "Lead bureau", () => BUREAUS], ["pm", "Project Manager"], ["health", "Health", HEALTH], ["lifecycle", "Lifecycle", LIFECYCLE]] },
   versions: { prefix: "VER", title: "Version", fields: [["project", "Project", () => db.projects.map((p) => p.name)], ["version", "Version"], ["start", "Start date", "date"], ["target", "Target date", "date"], ["status", "Status", LIFECYCLE], ["progress", "Progress %", "number"]] },
-  actions: { prefix: "AP", title: "Action", fields: [["title", "Action title"], ["priority", "Priority", ["High", "Medium", "Low"]], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["target", "Target date", "date"], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["outcome", "Expected outcome", "textarea", true]] },
-  unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title"], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason","Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["impact", "Impact / justification", "textarea"]]  },
+  actions: { prefix: "AP", title: "Action", fields: [["title", "Action title (KH)"], ["titleEn", "Action title (EN)", "text", true], ["priority", "Priority", ["", "High", "Medium", "Low"], true], ["start", "Planned start", "date"], ["target", "Planned finish", "date"], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["outcome", "Expected outcome", "textarea", true], ["remark", "Remark", "textarea", true]] },
+  unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title (KH)"], ["titleEn", "Request title (EN)", "text", true], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["priority", "Priority", ["", "High", "Medium", "Low"], true], ["start", "Planned start", "date", true], ["target", "Planned finish", "date", true], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["status", "Status (after approval)", ["Not started", "In Progress", "Completed", "On Hold"]], ["impact", "Impact / justification", "textarea"], ["remark", "Remark", "textarea", true]] },
   charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["objective", "Objective and scope", "textarea"], ["target", "Target completion", "date"], ["status", "Approval status", ["Draft", "Submitted for Approval", "Pending Approval", "Approved by Management", "Returned for Revision"]], ["file", "Signed copy (file name)", "text", true]] },
-  documents: { prefix: "DOC", title: "Document", fields: [["version", "Project / Version", versionNames], ["type", "Document type", ["Business Requirement", "Test Report", "User Manual", "Release Note"]], ["owner", "Responsible officer", officerNames], ["due", "Due date", "date"], ["status", "Review status", ["Missing", "Pending Review", "Reviewed"]], ["link", "Document link", "text", true]] },
+  documents: { prefix: "DOC", title: "Document", fields: [["type", "Document type", DOC_TYPES], ["unit", "Work unit", () => ["", ...Object.values(UNITS)], true], ["ticket", "Ticket", ticketChoices, true], ["version", "Project / Version", () => ["", ...versionNames()], true], ["owner", "Responsible officer", officerNames], ["due", "Due date", "date"], ["status", "Review status", ["Draft", "Pending Review", "Reviewed", "Signed Off", "Missing"]], ["signedOn", "Signed off on", "date", true], ["link", "Document link", "text", true]] },
   risks: { prefix: "RSK", title: "Risk", fields: [["version", "Project / Version", versionNames], ["title", "Risk or issue"], ["severity", "Severity", ["High", "Medium", "Low"]], ["owner", "Owner"], ["status", "Status", ["Open", "Monitoring", "Closed"]]] },
   signoffs: { prefix: "SO", title: "Sign-off", fields: [["version", "Project / Version", versionNames], ["preparedBy", "Prepared by"], ["approver", "Final approver"], ["date", "Sign-off date", "date", true], ["openItems", "Open items", "number"], ["status", "Status", ["Draft", "Pending Sign-off", "Signed Off"]]] },
-  tasks: { prefix: "TSK", title: "Task", fields: [["unit", "Work unit", Object.values(UNITS)], ["project", "Project", () => ["", ...db.projects.map((p) => p.name)], true], ["version", "Version", () => ["", ...versionNames()], true], ["title", "Task"], ["owner", "Owner", () => ["", ...officerNames()], true], ["start", "Start date", "date", true], ["due", "Expected finish date", "date", true], ["status", "Status", TASK_STATUS], ["label", "Label", () => ["", ...db.labels.map((l) => l.name)], true]] },
-  labels: { prefix: "LBL", title: "Label", fields: [["unit", "Work unit", Object.values(UNITS)], ["name", "Label name"]] },
+  tasks: { prefix: "TSK", title: "Task", fields: [["title", "Task"], ["ticket", "Ticket", ticketChoices, true], ["unit", "Work unit", Object.values(UNITS)], ["project", "Project", () => ["", ...db.projects.map((p) => p.name)], true], ["version", "Version", () => ["", ...versionNames()], true], ["owner", "Owner", () => ["", ...officerNames()], true], ["start", "Start date", "date", true], ["due", "Expected finish date", "date", true], ["status", "Status", TASK_STATUS], ["label", "Label", { labels: true }, true]] },
+  labels: { prefix: "LBL", title: "Label", fields: [["unit", "Work unit", Object.values(UNITS)], ["name", "Label name"], ["color", "Colour", { swatch: LABEL_COLORS }]] },
 };
 
 const canManage = () => role === "admin" || role === "pm";
@@ -129,6 +163,7 @@ const FINISHED = /Completed|Closed|Signed Off|Reviewed/;
 const show = (key, value, record = {}) => {
   if (value === "" || value === undefined) return "—";
   if (["status", "health", "lifecycle", "decision", "severity"].includes(key)) return pill(esc(value), statusColor(value));
+  if (key === "label") return labelChip(value, record.unit);
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const late = ["due", "target"].includes(key) && value < today() && !FINISHED.test(record.status || "");
     return `<time datetime="${value}"${late ? ' class="late" title="Past the date and not finished"' : ""}>${shortDate(value)}${late ? " <small>late</small>" : ""}</time>`;
@@ -137,29 +172,105 @@ const show = (key, value, record = {}) => {
 };
 
 /* ---------- Register: list, search, add, edit, delete, export ---------- */
+// Action Plan table: titles stacked KH over EN, and each pair of dates in one column, so the list fits a laptop screen.
+const datePair = (r, a, b) => `<span class="dates">${show(a, r[a], r)}<span class="to" aria-label="to">→</span>${show(b, r[b], r)}</span>`;
+const titleCell = (r) => `<span class="kh">${esc(r.title)}</span>${r.titleEn ? `<small class="en">${esc(r.titleEn)}</small>` : ""}${r.remark ? `<small class="remark" title="${esc(r.remark)}">Remark: ${esc(r.remark)}</small>` : ""}`;
+const fieldOf = (name, key) => REG[name].fields.find((f) => f[0] === key);
+const ACTION_MERGE = [
+  { label: "Action title", keys: ["title", "titleEn"], cell: titleCell },
+  { label: "Planned", keys: ["start", "target"], cell: (r) => datePair(r, "start", "target") },
+  { label: "Actual", keys: ["actualStart", "actualFinish"], cell: (r) => (r.actualStart || r.actualFinish ? datePair(r, "actualStart", "actualFinish") : '<span class="muted">Not started</span>') },
+];
+// Unplanned Requests table: same idea, plus who asked / who is responsible, and decision with status after approval.
+// Deputy Directors stay on the form and in Trace, not in the table.
+const UNPLANNED_MERGE = [
+  { label: "Request title", keys: ["title", "titleEn"], cell: titleCell },
+  { label: "Request", keys: ["dt", "requester", "bureau", "dd", "reason", "priority"], cell: (r) =>
+    `<span class="dates" title="Requested by → Responsible">${esc(r.requester) || "—"}<span class="to" aria-label="responsible">→</span>${esc(r.bureau) || "—"}</span><small class="en reason">${esc(r.reason)}${r.priority ? `, ${esc(r.priority.toLowerCase())} priority` : ""}</small>${r.dt ? `<small class="en">DT ${esc(r.dt)}</small>` : ""}` },
+  { label: "Planned / Actual", keys: ["start", "target", "actualStart", "actualFinish"], cell: (r) =>
+    `<span class="dates"><small class="dlabel">Plan</small>${r.start || r.target ? datePair(r, "start", "target") : '<span class="muted">Not set</span>'}</span><br><span class="dates"><small class="dlabel">Actual</small>${r.actualStart || r.actualFinish ? datePair(r, "actualStart", "actualFinish") : '<span class="muted">Not started</span>'}</span>` },
+  { label: "Decision / Status", keys: ["decision", "status"], cell: (r) => {
+    const one = (key) => (canManage() ? quickSelect("unplanned", r, fieldOf("unplanned", key)) : show(key, r[key], r));
+    return `<span class="stack">${one("decision")}${r.decision === "Approved" ? one("status") : '<small class="muted">Status after approval</small>'}</span>`;
+  } },
+];
 const exportButton = `<button class="btn" onclick="exportCsv(this)">Export CSV</button>`;
 const searchBox = `<div class="filters"><input placeholder="Search…" oninput="searchRows(this)"></div>`;
 const exportPanel = (title, body, controls = "") => `<section class="panel"><div class="panelhead"><h3>${title}</h3><div>${controls} ${exportButton}</div></div>${body}</section>`;
 
-function register(name, { filter, preset = {}, title, extra, derived } = {}) {
+// Row links: two or fewer stay inline; more keep the first one visible and put the rest in a ⋯ menu.
+const rowLinks = (id, links) => {
+  if (links.length <= 2) return links.join(" · ");
+  return `<span class="rowlinks">${links[0]}<details class="rowmenu" ontoggle="placeMenu(this)"><summary aria-label="More actions for ${id}" title="More actions">⋯</summary><div class="menu" role="menu">${links.slice(1).join("")}</div></details></span>`;
+};
+// The menu is fixed-position so the table's scroll area cannot clip it.
+function placeMenu(d) {
+  if (!d.open) return;
+  document.querySelectorAll("details.rowmenu[open]").forEach((o) => o !== d && (o.open = false));
+  const r = d.querySelector("summary").getBoundingClientRect(), menu = d.querySelector(".menu");
+  menu.style.top = r.bottom + 4 + "px";
+  menu.style.left = Math.max(8, r.right - menu.offsetWidth) + "px";
+}
+const closeMenus = (e) => document.querySelectorAll("details.rowmenu[open]").forEach((d) => (!e || !d.contains(e.target) || e.target.closest(".menu")) && (d.open = false));
+document.addEventListener("click", closeMenus);
+document.addEventListener("scroll", () => closeMenus(), true);
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeMenus());
+// A field listed in `quick` can be changed straight from the table, without opening Edit.
+const quickSelect = (name, r, [key, label, list]) =>
+  `<select class="pill quick ${statusColor(r[key])}" aria-label="${esc(label)} of ${r.id}" onchange="quickSet('${name}','${r.id}','${key}',this.value)">${list.map((o) => `<option value="${esc(o)}" ${o === r[key] ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+// `merge` folds several fields into one table column, e.g. KH + EN titles: [{ label, keys, cell(r) }].
+// The merged column takes the place of its first field; the form still shows every field.
+// `hide` drops columns that say the same thing on every row of that page; `empty` is what to show with no rows.
+function register(name, { filter, preset = {}, title, extra, derived, quick = [], merge = [], hide = [], empty } = {}) {
   const reg = REG[name];
-  const columns = reg.fields.filter((f) => f[2] !== "textarea");
+  const mergeOf = (key) => merge.find((m) => m.keys.includes(key));
+  const columns = reg.fields.filter((f) => f[2] !== "textarea" && !hide.includes(f[0]) && (!mergeOf(f[0]) || mergeOf(f[0]).keys[0] === f[0]))
+    .map((f) => mergeOf(f[0]) ? [f[0], mergeOf(f[0]).label, mergeOf(f[0]).cell] : f);
   const rows = db[name].filter(filter || (() => true)).map((r) => [
     r.id,
-    ...columns.map((f) => show(f[0], r[f[0]], r)),
+    ...columns.map((f) => (typeof f[2] === "function" && mergeOf(f[0]) ? f[2](r) : canManage() && quick.includes(f[0]) ? quickSelect(name, r, f) : show(f[0], r[f[0]], r))),
     ...(derived ? [derived[1](r)] : []),
-    (extra ? extra(r) + " " : "") + (canManage() ? `<a class="link" onclick="openForm('${name}','${r.id}')">Edit</a> · <a class="link" onclick="removeRecord('${name}','${r.id}')">Delete</a>` : ""),
+    rowLinks(r.id, [
+      ...((extra && extra(r).match(/<a [^>]*>.*?<\/a>/g)) || []),
+      ...(canManage() ? [`<a class="link" onclick="openForm('${name}','${r.id}')">Edit</a>`, `<a class="link danger" onclick="removeRecord('${name}','${r.id}')">Delete</a>`] : []),
+    ]),
   ]);
   const add = canManage() ? `<button class="btn primary" onclick="openForm('${name}','',${esc(JSON.stringify(preset))})">＋ Add ${reg.title}</button>` : "";
-  return exportPanel(title || reg.title + " Register", searchBox + sampleRows([["ID", ...columns.map((f) => f[1]), ...(derived ? [derived[0]] : []), ""], ...rows]), add);
+  return exportPanel(title || reg.title + " Register", searchBox + sampleRows([["Reference code", ...columns.map((f) => f[1]), ...(derived ? [derived[0]] : []), ""], ...rows], empty), add);
+}
+// Text of a cell or row as the user sees it: a dropdown counts as its chosen option only.
+function shownText(el) {
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll("select").forEach((s, i) => s.replaceWith(el.querySelectorAll("select")[i].value));
+  copy.querySelectorAll(".moretoggle").forEach((b) => b.remove());
+  return copy.textContent;
+}
+// An action can be Completed only when every team on it is Done. Returns the message to show, or "".
+function notReadyToComplete(name, rec, status) {
+  if (!["actions", "unplanned"].includes(name) || !rec) return "";
+  if (name === "unplanned" && ["In Progress", "Completed"].includes(status) && rec.decision !== "Approved") return "The Director has not approved this request yet, so its work cannot start or be completed.";
+  if (status !== "Completed") return "";
+  const open = (rec.assign || []).filter((a) => a.status !== "Done");
+  return open.length ? `This ${name === "actions" ? "action" : "request"} cannot be Completed yet. Still not done: ${open.map((a) => `${a.team} (${a.status})`).join(", ")}.` : "";
+}
+function quickSet(name, id, key, value) {
+  const rec = db[name].find((r) => r.id === id), old = rec[key];
+  if (old === value) return;
+  const blocked = notReadyToComplete(name, rec, key === "status" ? value : "");
+  if (blocked) { alert(blocked); return go(currentPage); }
+  rec[key] = value;
+  const label = key === "decision" ? "Decision" : "Status";
+  addHistory(id, `${label} changed`, `${old} → ${value}`);
+  toast(`${id} ${label.toLowerCase()} changed to ${value}.`);
+  logAdmin(`Changed ${REG[name].title} ${id} ${label.toLowerCase()}: ${old} → ${value}`, currentPage);
 }
 function searchRows(input) {
   const text = input.value.toLowerCase();
-  input.closest("section").querySelectorAll("tbody tr").forEach((tr) => (tr.hidden = !tr.textContent.toLowerCase().includes(text)));
+  input.closest("section").querySelectorAll("tbody tr").forEach((tr) => (tr.hidden = !shownText(tr).toLowerCase().includes(text)));
 }
 function exportCsv(el) {
   const cell = (c) => {
-    let text = c.textContent.trim();
+    let text = shownText(c).trim();
     if (/^[=+\-@]/.test(text)) text = "'" + text; // stop spreadsheets running it as a formula
     return `"${text.replace(/"/g, '""')}"`;
   };
@@ -198,6 +309,16 @@ function openForm(name, id, preset = {}) {
       const other = picked.filter((x) => !known.includes(x)).join(", ");
       return `<details class="pick" onchange="pickText(this)"><summary>${esc(picked.join(", ")) || "Select…"}</summary><div class="picklist">${lists}<div class="pickgroup">Other</div><input type="text" class="other" name="${key}" value="${esc(other)}" placeholder="Type another unit" oninput="pickText(this.closest('details'))"></div></details>`;
     }
+    // Label: the team's own labels as coloured chips (every team's when the task has no unit yet).
+    if (type.labels) {
+      const list = db.labels.filter((l) => !record.unit || l.unit === record.unit);
+      const chip = (name, inner) => `<label class="lpick"><input type="radio" name="${key}" value="${esc(name)}" ${name === value ? "checked" : ""}>${inner}</label>`;
+      return `<div class="lpicks" role="radiogroup">${chip("", '<span class="lchip none">No label</span>')}${list.map((l) => chip(l.name, labelChip(l.name, l.unit))).join("")}</div>`;
+    }
+    if (type.swatch) {
+      const current = value || Object.keys(type.swatch)[0];
+      return `<div class="swatches" role="radiogroup">${Object.entries(type.swatch).map(([n, hex]) => `<label class="swatch" style="--lc:${hex}"><input type="radio" name="${key}" value="${n}" ${n === current ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>`;
+    }
     if (type.multi) {
       const picked = String(value).split(",").map((x) => x.trim());
       const all = type.multi().every((o) => picked.includes(o)) ? "checked" : "";
@@ -213,7 +334,7 @@ function openForm(name, id, preset = {}) {
     return `<input type="${type}" ${limits} value="${esc(value)}" ${attrs}>`;
   };
   const dialog = document.getElementById("dialog");
-  const wide = (f) => f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2] === "textarea";
+  const wide = (f) => f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2] === "textarea";
   const label = (f) => `<label>${f[1]}${f[3] ? ' <em>optional</em>' : ' <b class="req">*</b>'}</label>`;
   dialog.innerHTML = `<form class="recform" onsubmit="saveForm(event,'${name}','${id}')"><header><div><h3>${id ? "Edit" : "Add"} ${reg.title}</h3><small>${id ? esc(id) : "Reference code is generated on save"} · <b class="req">*</b> required</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="formgrid">${reg.fields.map((f) => `<div class="field${wide(f) ? " wide" : ""}">${label(f)}${control(f)}</div>`).join("")}</div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
   dialog.showModal();
@@ -238,6 +359,14 @@ function addHistory(id, event, detail = "") {
   const item = [...db.actions, ...db.unplanned].find((r) => r.id === id);
   if (!item) return;
   (item.history ||= []).push({ at: now(), by: ROLES[role], event, detail });
+  stampActuals(item);
+}
+// Actual dates fill themselves in: start when the first team starts work, finish when the action is Completed.
+// They stay blank until then. The PM can still correct them in Edit.
+function stampActuals(item) {
+  if (!item.actualStart && (item.assign || []).some((a) => ["In Progress", "In Review", "Done"].includes(a.status))) item.actualStart = today();
+  if (item.status === "Completed") item.actualFinish ||= today();
+  else item.actualFinish = "";
 }
 // Issues the next unique reference code, e.g. AP-028. Numbers are never reused, even after a delete.
 function newReference(name) {
@@ -267,18 +396,23 @@ function saveForm(event, name, id) {
   for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.pick || f[2]?.dd) && !record[f[0]]) record[f[0]] = "";
   if (REG[name].fields.some((f) => !f[3] && !record[f[0]])) return alert("Fill in all required fields.");
   if (name === "tasks" && record.start && record.due && record.due < record.start) return alert("The expected finish date cannot be before the start date.");
+  const dated = ["actions", "unplanned"].includes(name);
+  if (dated && record.start && record.target && record.target < record.start) return alert("The planned finish cannot be before the planned start.");
+  const blocked = notReadyToComplete(name, db[name].find((r) => r.id === id) || { decision: record.decision }, record.status);
+  if (blocked) return alert(blocked);
+  if (dated && record.actualStart && record.actualFinish && record.actualFinish < record.actualStart) return alert("The actual finish cannot be before the actual start.");
   const message = problem(name, record, id);
   if (message) return alert(message);
   if (id) {
     const rec = db[name].find((r) => r.id === id), old = { ...rec };
     Object.assign(rec, record);
-    if (name === "actions" && old.status !== rec.status) addHistory(id, "Status changed", `${old.status} → ${rec.status}`);
+    if (["actions", "unplanned"].includes(name) && old.status !== rec.status) addHistory(id, "Status changed", `${old.status} → ${rec.status}`);
     if (name === "unplanned" && old.decision !== rec.decision) addHistory(id, "Decision changed", `${old.decision} → ${rec.decision}`);
   }
   else {
     id = newReference(name);
     db[name].push({ id, ...record });
-    addHistory(id, "Registered", name === "unplanned" ? `Request from ${record.requester} · Responsible: ${record.bureau}` : `Responsible: ${record.bureau}`);
+    addHistory(id, "Registered", name === "unplanned" ? `Request from ${record.requester} · Responsible: ${record.bureau}` : "");
     created = true;
   }
   document.getElementById("dialog").close();
@@ -316,32 +450,60 @@ const versionLink = (v) => `<a class="link" onclick="openVersion('${v.id}')">Ope
 const taskScope = (t) => t.version || t.project || "Unassigned";
 
 /* ---------- Pages ---------- */
-const timeSection = (title, entries) =>
-  exportPanel(title, sampleRows([["Date", "Officer", "Task", "Hours", "Status"], ...entries.map((t) => [t[0], esc(t[4]), esc(t[1]), t[2], status(t[3])])]));
+const timeSection = (title, entries, empty) =>
+  exportPanel(title, sampleRows([["Date", "Officer", "Task", "Hours", "Status"], ...entries.map((t) => [t[0], esc(t[4]), esc(t[1]), t[2], status(t[3])])], empty));
 
 // Drops the heading that head() puts at the start of a screen.
 const withoutHead = (html) => html.slice(html.indexOf("</div></div>") + "</div></div>".length);
 
+// Team task list: task first, its ticket under it, one Project / Version column and one pair of dates.
+const TASK_MERGE = [
+  { label: "Task", keys: ["title", "ticket"], cell: (r) => `<span class="kh">${esc(r.title)}</span>${r.ticket ? `<small class="en">Ticket <a class="link" onclick="traceReference('${r.ticket}')">${r.ticket}</a></small>` : ""}` },
+  { label: "Project / Version", keys: ["project", "version"], cell: (r) => esc(r.version || r.project) || '<span class="muted">Not set</span>' },
+  { label: "Dates", keys: ["start", "due"], cell: (r) => (r.start || r.due ? datePair(r, "start", "due") : "—") },
+];
+// Documents: the type (linked when there is a file) with its ticket under it; review status with its sign-off date.
+const DOC_MERGE = [
+  { label: "Document", keys: ["type", "ticket", "link"], cell: (r) => `<span class="kh">${r.link ? `<a class="link" href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.type)}</a>` : esc(r.type)}</span>${r.ticket ? `<small class="en">Ticket <a class="link" onclick="traceReference('${r.ticket}')">${r.ticket}</a></small>` : ""}` },
+  { label: "Review status", keys: ["status", "signedOn"], cell: (r) => `${show("status", r.status)}${r.signedOn ? `<small class="en">Signed off ${shortDate(r.signedOn)}</small>` : ""}` },
+];
+// Projects a team touches, from its tickets and its tasks together.
+function teamProjects(unit, mine, tickets) {
+  const scopes = new Map();
+  const add = (name) => scopes.get(name) || scopes.set(name, { tickets: new Set(), tasks: [] }).get(name);
+  tickets.forEach(({ t }) => ((t.projects || []).length ? t.projects : ["Not known yet"]).forEach((p) => add(p).tickets.add(t.id)));
+  mine.forEach((k) => add(taskScope(k) === "Unassigned" ? "Not known yet" : taskScope(k)).tasks.push(k));
+  const rows = [...scopes].map(([name, x]) => {
+    const done = x.tasks.filter((k) => k.status === "Completed").length, pct = x.tasks.length ? Math.round((done / x.tasks.length) * 100) : null;
+    return [name === "Not known yet" ? '<span class="muted">Not known yet</span>' : esc(name),
+      [...x.tickets].map((id) => `<a class="link" onclick="traceReference('${id}')">${id}</a>`).join(", ") || "—",
+      x.tasks.length ? `${x.tasks.length - done} open of ${x.tasks.length}` : '<span class="muted">No tasks</span>',
+      pct === null ? "—" : `<span class="prog"><span class="bar"><i style="width:${pct}%"></i></span>${pct}%</span>`];
+  });
+  return exportPanel("Projects for " + unit, sampleRows([["Project / Version", "Tickets", "Tasks", "Progress"], ...rows], "No projects yet. A project appears here once a ticket or task names it."));
+}
 function workPage(unit) {
-  const mine = db.tasks.filter((t) => t.unit === unit);
+  const mine = db.tasks.filter((t) => t.unit === unit), team = TEAMS[unit];
+  const tickets = team ? [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).filter((a) => a.team === unit).map((a) => ({ t, a }))) : [];
   const extra = { Development: ["Build & Deploy", jenkinsPage], "Quality Assurance": ["QA Request & UAT", qaPage] }[unit];
-  const [tab, bar] = tabs(unit, ["Task List", "Project List", "Label List", "Timesheet", ...(extra ? [extra[0]] : [])]);
+  const [tab, bar] = tabs(unit, [...(team ? ["Board"] : []), "Task List", "Deliverables", "Project List", "Label List", "Timesheet", ...(extra ? [extra[0]] : [])]);
   let body;
   if (extra && tab === extra[0]) body = withoutHead(extra[1]()); // the unit page already has a heading
-  else if (tab === "Task List") body = (TEAMS[unit] ? ticketQueue(unit) : "") + register("tasks", { filter: (t) => t.unit === unit, preset: { unit }, title: unit + " tasks" });
-  else if (tab === "Label List") body = register("labels", { filter: (l) => l.unit === unit, preset: { unit }, title: unit + " labels" });
-  else if (tab === "Timesheet") body = timeSection(unit + " timesheet", timesheet.filter((t) => mine.some((m) => `${taskScope(m)} · ${m.title}` === t[1])));
-  else {
-    const rows = [...new Set(mine.map(taskScope))].map((name) => {
-      const label = name === "Unassigned" ? "Unassigned (project/version not set)" : name;
-      const list = mine.filter((t) => taskScope(t) === name);
-      const done = list.filter((t) => t.status === "Completed").length;
-      return [esc(label), list.length - done, show("progress", Math.round((done / list.length) * 100))];
-    });
-    body = panel("Projects assigned to " + unit, sampleRows([["Project / Version", "Open tasks", "Progress"], ...rows]));
-  }
-  return head(unit, "Assignments, deliverables, labels and time for this work unit.") +
-    `<div class="cards">${metric("Tasks", mine.length, "All statuses")}${metric("Open", mine.filter((t) => t.status !== "Completed").length, "Needs follow-up")}${metric("Overdue", mine.filter(isOverdue).length, "Past due date")}${metric("Blocked", mine.filter((t) => t.status === "Blocked").length, "Needs action")}</div>` + bar + body;
+  else if (tab === "Board") body = teamBoard(unit);
+  else if (tab === "Task List") body = register("tasks", { filter: (t) => t.unit === unit, preset: { unit }, title: unit + " tasks", hide: ["unit"], merge: TASK_MERGE, empty: "No tasks yet. Add one and link it to its ticket, so the board card shows its progress." });
+  else if (tab === "Deliverables") body = register("documents", { filter: (d) => d.unit === unit, preset: { unit }, title: unit + " deliverables", hide: ["unit"], merge: DOC_MERGE, empty: "No deliverables yet. Add each document this team produces, such as a BRD, and link it to its ticket." });
+  else if (tab === "Label List") body = register("labels", { filter: (l) => l.unit === unit, preset: { unit }, title: unit + " labels", hide: ["unit"], merge: [{ label: "Label", keys: ["name", "color"], cell: (r) => labelChip(r.name, r.unit) }], empty: "No labels yet. Labels group this team's tasks, for example Requirement or Bug." });
+  else if (tab === "Timesheet") body = timeSection(unit + " timesheet", timesheet.filter((t) => mine.some((m) => `${taskScope(m)} · ${m.title}` === t[1])), "No time recorded for this team's tasks yet. Officers record hours under Project Control, Timesheet.");
+  else body = teamProjects(unit, mine, tickets);
+  const thisMonth = today().slice(0, 7);
+  const lateTickets = tickets.filter(({ t, a }) => a.status !== "Done" && a.status !== "Waiting" && t.target && t.target < today()).length;
+  const cards = team
+    ? metric("Waiting for pick-up", tickets.filter(({ a }) => a.status === "Open").length, "Tickets the chief has not picked up") +
+      metric("In progress", tickets.filter(({ a }) => ["Assigned", "In Progress", "In Review"].includes(a.status)).length, "Tickets being worked on") +
+      metric("Overdue", lateTickets + mine.filter(isOverdue).length, `${plural(lateTickets, "ticket")}, ${plural(mine.filter(isOverdue).length, "task")} past due`) +
+      metric("Done this month", tickets.filter(({ a }) => a.status === "Done" && (a.doneOn || "").startsWith(thisMonth)).length, "Tickets finished")
+    : metric("Tasks", mine.length, "All statuses") + metric("Open", mine.filter((t) => t.status !== "Completed").length, "Needs follow-up") + metric("Overdue", mine.filter(isOverdue).length, "Past due date") + metric("Blocked", mine.filter((t) => t.status === "Blocked").length, "Needs action");
+  return head(unit, team ? "Tickets assigned to this team, its tasks and the documents it delivers." : "Tasks, deliverables, labels and time for this work unit.") + `<div class="cards">${cards}</div>` + bar + body;
 }
 
 function workspacePage() {
@@ -486,13 +648,13 @@ function settingsForm() {
 
 const pages = {
   dashboard: dashboardPage,
-  action: () => head("Action Plan", "Planned DICT work. Approve a ticket, then assign it to the SDLC teams that should work on it.") + register("actions", { extra: ticketExtra, derived: ["Teams", teamsCell] }),
-  unplanned: () => head("Unplanned Requests", "Urgent or new work outside the Action Plan. Once approved, assign it to the SDLC teams.") + register("unplanned", { extra: ticketExtra, derived: ["Teams", teamsCell] }),
+  action: () => head("Action Plan", "Planned DICT work. Approve a ticket, then assign it to the SDLC teams that should work on it.") + register("actions", { extra: ticketExtra, derived: ["Teams", teamsCell], quick: ["status"], merge: ACTION_MERGE }),
+  unplanned: () => head("Unplanned Requests", "Urgent or new work outside the Action Plan. Once approved, assign it to the SDLC teams.") + register("unplanned", { extra: ticketExtra, derived: ["Teams", teamsCell], merge: UNPLANNED_MERGE }),
   charter: () => head("Project Charter", "Draft, submit and track approval. Fields are pending confirmation against the DICT template.") + register("charters"),
   projectversion: () => head("Project &amp; Version", "Master project and version records.") + register("projects", { extra: projectLink }) + register("versions", { extra: versionLink }),
   workspace: workspacePage,
   versiondetail: versionPage,
-  documents: () => head("Document Tracking", "Required documents, reviews and due dates.") + register("documents"),
+  documents: () => head("Document Tracking", "Required documents, reviews and due dates.") + register("documents", { merge: DOC_MERGE }),
   signoff: () => head("Project Sign-off", "Record acceptance. Fields are pending confirmation against the DICT template.") + register("signoffs"),
   adminreport: adminReport,
   managementreport: managementPage,

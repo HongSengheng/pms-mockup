@@ -111,6 +111,11 @@ main{flex:1;min-width:0}
 .pill.amber{color:var(--wait);background:#fbf0d6}
 .pill.red{color:#fff;background:var(--seal);border-color:var(--seal)}
 .pill.green{color:var(--ok);background:#e4f1e8}
+/* Status you can change from the table: same stamp, plus a caret */
+select.pill.quick{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;font-weight:600;line-height:1.6;height:auto;width:auto;min-width:0;margin:0;padding:0 20px 0 7px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-size:4px 4px;background-position:calc(100% - 10px) 50%,calc(100% - 6px) 50%;background-repeat:no-repeat}
+select.pill.quick:hover{filter:brightness(.96)}
+select.pill.quick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+select.pill.quick option{color:var(--ink);background:#fff}
 
 /* Ledger tables */
 .tablewrap{overflow:auto;max-height:72vh}
@@ -196,6 +201,30 @@ dialog h3{margin-top:0;font-family:var(--doc)}
 .dd{border:1px solid var(--line);border-radius:2px;overflow:hidden}
 .ddrow{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line2)}
 .ddrow .tag{margin:0 10px 0 auto}
+td .kh{display:block;font-weight:500}
+td .en{display:block;color:var(--ink2);font-size:12px;margin-top:1px}
+td .remark{display:block;max-width:190px;margin-top:3px;padding-left:6px;border-left:2px solid var(--manila);color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td .reason{max-width:150px;white-space:normal}
+.stack{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px}
+.dlabel{display:inline-block;width:40px;color:var(--ink2);font-size:11px}
+.dates{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.dates .to{color:var(--ink2);font-size:11px}
+.rowlinks{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.rowmenu summary{list-style:none;cursor:pointer;font-weight:700;line-height:1;padding:2px 7px 6px;border:1px solid var(--line);border-radius:2px;background:var(--sheet)}
+.rowmenu summary::-webkit-details-marker{display:none}
+.rowmenu[open] summary,.rowmenu summary:hover{background:var(--manila2);border-color:var(--manila)}
+.rowmenu summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rowmenu .menu{position:fixed;z-index:50;min-width:150px;display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:2px;box-shadow:0 8px 24px #1c2b4a2e;padding:4px 0}
+.rowmenu .menu .link{display:block;padding:7px 14px;border:0;text-decoration:none}
+.rowmenu .menu .link:hover{background:var(--manila2)}
+.rowmenu .menu .link.danger{color:var(--seal);border-top:1px solid var(--line2);margin-top:4px;padding-top:9px}
+.teams{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:300px}
+.teams .more{display:contents}
+.teams .more[hidden]{display:none}
+.moretoggle{font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:none;border:1px dashed var(--line);border-radius:2px;padding:0 6px;line-height:1.6;cursor:pointer}
+.moretoggle:hover{border-style:solid}
+.moretoggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ddrow.allrow{background:var(--manila2);border-bottom:1px solid var(--line)}
 .ddname{display:flex;align-items:center;gap:9px;flex:1;cursor:pointer}
 .recform .ddname span{font-weight:500}
 .pbtn span{display:inline-grid;place-items:center;width:30px;height:26px;border:1px solid #b9c0c6;border-radius:3px;font-weight:700;font-size:12px;color:var(--muted);background:#fff}
@@ -241,6 +270,15 @@ summary{cursor:pointer}
 .timeline span{color:var(--ink2);font-size:13px}
 
 /* Responsibility line and ticket status tags */
+.recform header h3 .stamps{display:inline-flex;gap:4px;vertical-align:3px;margin-left:6px;font-family:var(--ui)}
+.recform header .entitle{margin:2px 0 4px;color:var(--ink2);font-size:13.5px}
+.timing{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;align-items:baseline;margin:0 0 16px}
+.timing .tl{color:var(--muted);font-size:12.5px;font-weight:600}
+.timing .to{color:var(--ink2);font-size:11px}
+.variance{font-size:12.5px;font-weight:600;color:var(--ink2)}
+.variance.late{color:var(--seal)}
+.variance.ok{color:var(--ok)}
+.trace h4 small{font-family:var(--ui,inherit);font-weight:400;font-size:12px;margin-left:6px}
 .respline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
 .respline>span:not(.tag){font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
 .respline>span:not(.tag):not(:first-child){margin-left:12px}
@@ -290,3 +328,49 @@ summary{cursor:pointer}
 }
 @media (max-width:560px){.recform .formgrid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Team board: index cards filed in state columns ---------- */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--sheet);border:0;border-left:1px solid var(--line);padding:5px 11px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--manila);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.board{display:grid;grid-template-columns:repeat(var(--cols),minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:4px}
+.bcol{background:var(--paper);border:1px solid var(--line2);border-top:2px solid var(--ink2);border-radius:2px;padding:8px;min-height:180px}
+.bcol.over{outline:2px dashed var(--ink);outline-offset:-2px;background:var(--manila2)}
+.bcol h4{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 8px;font-size:13px}
+.bcol h4 .count{font-weight:600;color:var(--ink2);font-size:12px}
+.bcempty{margin:6px 2px;font-size:12.5px}
+.bcard{background:var(--sheet);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:2px;padding:9px 10px 10px;margin-bottom:8px}
+.bcard[draggable="true"]{cursor:grab}
+.bcard.late{border-left-color:var(--seal)}
+.bctop{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12.5px}
+.bctop .kind{color:var(--ink2);font-size:11.5px}
+.bctop .prio{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--ink2)}
+.bctop .prio.pHigh{color:var(--seal)}
+.bcard .kh{display:block;font-weight:600;line-height:1.45}
+.bcard .en{display:block;color:var(--ink2);font-size:12px}
+.bcmeta{list-style:none;margin:7px 0 8px;padding:0;font-size:12px;color:var(--ink2)}
+.bcmeta li{padding:1px 0}
+.btn.small{padding:4px 10px;font-size:12px}
+.bcnote{display:block;font-size:11.5px}
+.boardhint{margin:10px 0 0;font-size:12.5px}
+.prog{display:inline-flex;align-items:center;gap:8px}
+.prog .bar{margin:0}
+
+/* Labels: a tinted chip in the label's own colour, square-cornered like the stamps but outlined, never filled */
+.lchip{display:inline-block;padding:0 7px;border:1px solid var(--lc);border-left-width:4px;border-radius:2px;font-size:12px;font-weight:600;line-height:1.6;color:var(--lc);background:color-mix(in srgb,var(--lc) 9%,var(--sheet));white-space:nowrap}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.swatch{position:relative;cursor:pointer}
+.swatch input{position:absolute;opacity:0}
+.swatch span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border:1px solid var(--line);border-radius:2px;font-size:12.5px;color:var(--ink)}
+.swatch span::before{content:"";width:12px;height:12px;border-radius:1px;background:var(--lc)}
+.swatch input:checked+span{border-color:var(--lc);box-shadow:inset 0 0 0 1px var(--lc);background:color-mix(in srgb,var(--lc) 9%,var(--sheet));font-weight:600}
+.swatch input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.lpicks{display:flex;flex-wrap:wrap;gap:6px}
+.lpick{position:relative;cursor:pointer}
+.lpick input{position:absolute;opacity:0}
+.lpick .lchip{padding:3px 10px;font-size:12.5px;opacity:.75}
+.lpick .lchip.none{--lc:var(--muted);border-style:dashed;border-left-width:1px}
+.lpick input:checked+.lchip{opacity:1;box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--lc)}
+.lpick input:focus-visible+.lchip{outline:2px solid var(--ink);outline-offset:3px}

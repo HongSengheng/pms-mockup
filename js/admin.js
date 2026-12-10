@@ -9,6 +9,10 @@ const officers = [
   { name: "Officer B", email: "officer.b@example.com", bureau: "R&DB", access: "Team Member / Officer", active: true },
   { name: "Officer D", email: "officer.d@example.com", bureau: "R&DB", access: "Team Member / Officer", active: true },
   { name: "Officer C", email: "officer.c@example.com", bureau: "DMB", access: "Team Member / Officer", active: true },
+  { name: "Officer E", email: "officer.e@example.com", bureau: "ITSB", access: "Team Member / Officer", active: true },
+  { name: "Officer F", email: "officer.f@example.com", bureau: "MMB", access: "Team Member / Officer", active: true },
+  { name: "Officer G", email: "officer.g@example.com", bureau: "TRNB", access: "Team Member / Officer", active: true },
+  { name: "Officer H", email: "officer.h@example.com", bureau: "ITIB", access: "Team Member / Officer", active: true },
 ];
 const adminLog = [];
 
