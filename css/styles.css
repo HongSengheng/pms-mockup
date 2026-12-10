@@ -374,3 +374,194 @@ summary{cursor:pointer}
 .lpick .lchip.none{--lc:var(--muted);border-style:dashed;border-left-width:1px}
 .lpick input:checked+.lchip{opacity:1;box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--lc)}
 .lpick input:focus-visible+.lchip{outline:2px solid var(--ink);outline-offset:3px}
+/* BA codes: entered at pick-up, shown as small reference tags */
+.codes{display:flex;flex-direction:column;gap:6px}
+.coderow{display:flex;gap:6px;align-items:center}
+.coderow input{flex:1}
+.coderow .x{width:30px;height:30px}
+.addcode{align-self:flex-start;margin:8px 0 4px;background:none;border:0;padding:0;font:inherit;font-size:13px}
+.bcmeta li.codes{display:flex;flex-wrap:wrap;gap:4px;flex-direction:row;padding:2px 0}
+.code{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:2px;background:var(--paper);font-size:11.5px;font-weight:600;color:var(--ink);letter-spacing:.02em}
+.coderow select{flex:0 0 170px}
+.coderow .xspace{width:30px;flex:0 0 30px}
+.code small{font-weight:500;color:var(--ink2);font-size:11px}
+/* Project names are long ("GDT HomeTax / Cambodia Tax Administration System (Web)"): let them wrap instead of widening the table */
+.pn{display:inline-block;min-width:160px;max-width:260px;white-space:normal;line-height:1.4}
+.bcmeta .code{white-space:normal}
+/* Ticket summary inside the pick-up form */
+.tsum{border:1px solid var(--line2);border-left:3px solid var(--manila);background:var(--paper);border-radius:2px;padding:10px 12px}
+.tsum dl{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;margin:0 0 8px;font-size:13px}
+.tsum dt{color:var(--muted);font-weight:600;font-size:12.5px}
+.tsum dd{margin:0}
+.tsum .link{background:none;border:0;padding:0;font:inherit;font-size:13px}
+.members .ddrow.off{opacity:.45}
+.members .ddname small{margin-left:6px}
+.ddclear{display:flex;align-items:center;gap:6px}
+.ddclear input{margin:0}
+
+/* Board views and the Tasks view */
+.panelhead .views{margin-right:auto;margin-left:14px}
+.bcactions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn.ghost{background:transparent;border-style:dashed}
+.bcnote.ok{display:block;margin-top:6px;color:var(--ok);font-weight:600}
+.lane{border:1px solid var(--line2);border-radius:2px;margin-bottom:12px;background:var(--sheet)}
+.lanehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;padding:9px 12px;border-bottom:1px solid var(--line2);background:var(--manila2)}
+.lanehead .kh{font-weight:600}
+.lanehead .en{color:var(--ink2);font-size:12px}
+.lanehead .count{margin-left:auto;color:var(--ink2);font-weight:600}
+.lane .board{padding:8px}
+.bcol.slim{min-height:90px}
+.tcard{background:var(--sheet);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:2px;padding:7px 9px 8px;margin-bottom:6px;font-size:13px}
+.tcard[draggable="true"]{cursor:grab}
+.tcard.late{border-left-color:var(--seal)}
+.tcard .bctop{justify-content:space-between}
+.tcard .bcmeta{margin:4px 0 0}
+/* Break down dialog */
+.tasklines{display:flex;flex-direction:column;gap:6px}
+.taskline{display:grid;grid-template-columns:18px 1fr 240px 120px 140px 140px;gap:6px;align-items:center}
+dialog:has(.breakdown){width:min(980px,96vw)}
+.taskline.headrow{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-2px}
+@media (max-width:700px){.taskline{grid-template-columns:auto 1fr}}
+/* Several labels per task: checkbox chips; a pop-out list inside the Break down row */
+.lpick input[type=checkbox]{position:absolute;opacity:0}
+.tlabels{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+details.lpop{position:relative}
+details.lpop summary{list-style:none;cursor:pointer;border:1px solid #b9c0c6;border-radius:3px;padding:7px 26px 7px 10px;background:var(--sheet);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.lpop summary::-webkit-details-marker{display:none}
+details.lpop summary::after{content:"▾";position:absolute;right:9px;top:7px;color:var(--muted)}
+details.lpop[open] .lpicks{position:fixed;z-index:60;width:300px;padding:8px;background:var(--sheet);border:1px solid var(--line);border-top:3px solid var(--ink);box-shadow:0 8px 24px #1c2b4a2e}
+/* Edit a ticket's tasks */
+.taskline.edit{grid-template-columns:40px 1fr 200px 120px 135px 135px 120px}
+.taskline.edit>a,.taskline.edit>span:first-child{font-size:12px;color:var(--ink2);font-weight:600}
+.taskline.ro{padding:6px 0;border-bottom:1px solid var(--line2);font-size:13px}
+/* Task List */
+.tlabels{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters select{height:36px}
+.seg button small{color:var(--ink2);font-weight:400;margin-left:2px}
+small.en.done{color:var(--ink)}
+table th:first-child{white-space:normal;width:84px;min-width:84px}
+/* Pick-up: the ticket as a file on the left, who works on it on the right */
+dialog:has(.pickform){width:min(1000px,96vw)}
+.pickbody{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0;max-height:min(64vh,620px);overflow:auto}
+.pickfile{background:var(--manila2);border-right:1px solid var(--line);padding:18px 20px;position:relative}
+.pickfile::before{content:"";position:absolute;left:20px;top:-1px;width:64px;height:4px;background:var(--manila)}
+.pickfile .ref{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}
+.pickfile .ref b{font-size:14px;letter-spacing:.02em}
+.kindstamp{border:1.5px solid var(--ink2);color:var(--ink2);font-size:11px;font-weight:700;padding:0 6px;border-radius:2px;transform:rotate(-2deg)}
+.pickfile .prio{font-size:12px;font-weight:600;color:var(--ink2)}
+.pickfile .prio.high{color:var(--seal)}
+.pickfile h4.kh{font-family:var(--doc);font-size:17px;line-height:1.45;margin:2px 0}
+.pickfile p.en{margin:0 0 12px;color:var(--ink2);font-size:13px}
+.pickfile .tsum{border:0;background:none;padding:0;border-top:1px dashed #c9b98a;padding-top:12px;border-radius:0}
+.pickfile .tsum dl{grid-template-columns:1fr;gap:0}
+.pickfile .tsum dt{margin-top:8px;font-size:12px}
+.pickfile .tsum dd{font-size:13px}
+.pickmain{padding:18px 22px;display:flex;flex-direction:column;gap:20px}
+.pickmain h4{font-size:14px;margin:0}
+.pickmain .hint{margin:2px 0 10px;color:var(--muted);font-size:12.5px}
+.crew{border:1px solid var(--line);border-radius:2px;background:#fff}
+.crewrow{display:grid;grid-template-columns:1fr auto 34px;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line2)}
+.crewrow:last-child{border-bottom:0}
+.crewrow .who{display:flex;flex-direction:column;line-height:1.3}
+.crewrow .who b{font-weight:600;font-size:13.5px}
+.crewrow .who small{color:var(--muted);font-size:11.5px}
+.crewrow:has(input[value="leader"]:checked){background:var(--manila2)}
+.roleseg{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.roleseg label{position:relative;cursor:pointer}
+.roleseg input{position:absolute;opacity:0;pointer-events:none}
+.roleseg span{display:block;padding:4px 11px;font-size:12.5px;font-weight:600;color:var(--muted);border-left:1px solid var(--line);background:var(--sheet)}
+.roleseg label:first-child span{border-left:0;font-weight:400}
+.roleseg input:checked+span{background:var(--ink);color:#fff}
+.roleseg input[value=""]:checked+span{background:#eceeeb;color:var(--ink2)}
+.roleseg input:focus-visible+span{outline:2px solid var(--seal);outline-offset:-2px}
+.crewrow .pbtn:has(input:disabled){opacity:.35;cursor:default}
+.pickform footer{align-items:center}
+.picksum{margin:0 auto 0 0;font-size:12.5px;color:var(--ink2);max-width:62%}
+.picksum .need{color:var(--seal);font-weight:600}
+@media (max-width:820px){.pickbody{grid-template-columns:1fr;max-height:70vh}.pickfile{border-right:0;border-bottom:1px solid var(--line)}.picksum{max-width:none;flex-basis:100%}}
+.pickmain .coderow input{flex:0 0 150px}
+.pickmain .coderow select{flex:1;min-width:0}
+.pickfile::before{display:none}
+/* Break down: the ticket as a folder strip, then one quiet ledger of tasks */
+.breakfile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;background:var(--manila2);border-bottom:1px solid var(--line);padding:14px 24px}
+.breakfile .ref{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:2px}
+.breakfile .prio{font-size:12px;font-weight:600;color:var(--ink2)}
+.breakfile .prio.high{color:var(--seal)}
+.breakfile p.kh{font-family:var(--doc);font-size:16px;line-height:1.45;margin:0}
+.breakfile p.en{margin:0;color:var(--ink2);font-size:13px}
+.breakfile dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-size:13px;align-self:start}
+.breakfile dt{color:var(--muted);font-size:12.5px}
+.breakfile dd{margin:0}
+.breakmain{padding-top:16px}
+.tasklines.ledger{gap:0}
+.ledger .taskline.headrow{margin:0;padding:0 0 6px;border-bottom:1.5px solid var(--ink)}
+.ledger .taskline{grid-template-columns:20px 1fr 210px 130px 140px 140px;gap:4px;padding:4px 0;border-bottom:1px solid var(--line2)}
+.recform .ledger input:not([type=checkbox]),.recform .ledger select,.recform .ledger details.lpop summary{border-color:transparent;background:transparent;box-shadow:none}
+.recform .ledger .taskline:hover input:not([type=checkbox]),.recform .ledger .taskline:hover select,.recform .ledger .taskline:hover details.lpop summary,.recform .ledger .taskline input:focus,.recform .ledger .taskline select:focus{border-color:#b9c0c6;background:#fff}
+.ledger .taskline.off>*:not([name=tkeep]){opacity:.4}
+.ledger input[type=checkbox]{margin:0 0 0 2px}
+input[type=date].over{border-color:var(--seal)!important;color:var(--seal)}
+@media (max-width:820px){.breakfile{grid-template-columns:1fr}}
+/* Owner picker (a task can have several owners) */
+details.lpop[open] .lpicks.olist{width:220px;display:flex;flex-direction:column;gap:0;padding:4px 0}
+.olist .pickrow{display:flex;gap:8px;align-items:center;padding:6px 12px;font-size:13px;cursor:pointer}
+.olist .pickrow:hover{background:var(--manila2)}
+.tag.st-DemoRevising{color:#5250a0;background:#ecebf7;border-color:currentColor}
+/* Pick-up: one block per BA code, each with its own crew */
+.codeblock{border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:2px;background:var(--sheet);padding:10px}
+.codeblock .crew{margin-top:8px}
+.codes:has(.codeblock){gap:12px}
+.code .crewline,.breakfile .crewline{display:block;font-weight:400;color:var(--ink2);font-size:11.5px;letter-spacing:0}
+.breakfile .crewline{font-size:12.5px}
+.lanehead .code{margin-right:4px}
+.bcard.percode{border-left:3px solid var(--ink2)}
+/* Weight per BA code at pick-up: only when there are two or more codes */
+.wbox{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;font-size:13px;color:var(--ink2)}
+.recform .wbox input{width:64px;text-align:right}
+.codes:has(.codeblock:only-child) .wbox{display:none}
+.recform .coderow .wbox input{flex:0 0 64px;width:64px}
+.recform .wbox input.over{border-color:var(--seal);color:var(--seal)}
+.wbox .wl{font-size:12.5px;font-weight:600;color:var(--muted)}
+.pickmain .coderow input[name=bacode]{flex:0 0 130px}
+/* Weight: label, number and % joined into one compact field */
+.wbox{gap:0;border:1px solid #b9c0c6;border-radius:3px;background:#fff;overflow:hidden;height:36px}
+.wbox .wl{display:grid;place-items:center;height:100%;padding:0 9px;background:#f1f2ee;border-right:1px solid var(--line);font-size:12px;color:var(--ink2)}
+.recform .coderow .wbox input{flex:0 0 46px;width:46px;border:0;border-radius:0;padding:0 2px 0 6px;height:100%;text-align:right;-moz-appearance:textfield}
+.wbox input::-webkit-inner-spin-button,.wbox input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.wbox>span:last-child{padding:0 9px 0 2px;color:var(--muted);font-size:13px}
+.wbox:focus-within{border-color:var(--ink);outline:2px solid #1c2b4a33}
+.recform .coderow .wbox input:focus{outline:0}
+.wbox:has(input.over){border-color:var(--seal)}
+/* Break down on a ticket with several BA codes: a "For BA code" column */
+.ledger.forcodes .taskline{grid-template-columns:20px 1fr 150px 180px 130px 130px 130px}
+dialog:has(.forcodes){width:min(1100px,96vw)}
+.olist .pickrow small{margin-left:4px}
+/* Flow before UI */
+small.waits{display:inline-block;margin-top:4px;padding:0 6px;border:1px dashed var(--wait);border-radius:2px;color:var(--wait);font-size:11.5px;font-weight:600}
+.etitle{display:flex;flex-direction:column;gap:2px;min-width:0}
+.etitle small.waits{align-self:flex-start;margin:0}
+/* Pick-up: which BA work each code needs */
+.workpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12.5px}
+.workpick>span{font-weight:600;color:var(--ink2);margin-right:2px}
+.workpick small{flex-basis:100%;font-size:11.5px}
+.oneflow{display:none;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:2px;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.oneflow b{color:var(--ink)}
+.pickmain section:has(.codeblock + .codeblock) .oneflow{display:flex}
+/* Board: Flow and UI/UX cards */
+small.part{font-size:11px;font-weight:700;padding:0 6px;border-radius:2px;border:1px solid currentColor}
+small.part.pflow{color:#2b7673;background:#e6f1f0}
+small.part.pui{color:#5250a0;background:#ecebf7}
+.bctop .link{white-space:nowrap}
+/* Task form on team pages: grouped What / Where / Who / When */
+.taskform .fgroup{grid-column:1/-1;margin:6px 0 -4px;padding-bottom:4px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--muted);font-weight:600}
+.taskform .fgroup:first-child{margin-top:0}
+.taskform .field small.muted{display:block;margin-top:4px;font-size:12px}
+/* Tasks view: a lane whose tasks are all done folds to its head line; click to open. */
+details.lane.folded>summary{list-style:none;cursor:pointer;background:var(--sheet);border-bottom:0}
+details.lane.folded>summary::-webkit-details-marker{display:none}
+details.lane.folded>summary::before{content:"▸";color:var(--ink2);margin-right:-2px}
+details.lane.folded[open]>summary{border-bottom:1px solid var(--line2)}
+details.lane.folded[open]>summary::before{content:"▾"}
+details.lane.folded:not([open]) .lanehead .kh{font-weight:500;color:var(--ink2)}
+.lanehead .en{flex:1 1 0;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

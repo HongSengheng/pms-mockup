@@ -24,7 +24,7 @@ const workflows = {}; // version id -> activities
 const newWorkflow = () =>
   ACTIVITIES.map(([key, , , after]) => ({ key, on: true, due: "", after: [...after], status: "Not Started", members: [], deliverable: "", evidence: "" }));
 
-// Samples: GRS is in development; ABC has reached QA.
+// Samples: ToI e-Filing is in development; Human Resource System has reached QA.
 function seed(id, done, current) {
   workflows[id] = newWorkflow();
   workflows[id].forEach((a) => {
@@ -45,9 +45,9 @@ const canUpdate = () => ["admin", "pm", "chief", "member"].includes(role);
 // Bureau Chiefs assign their own bureau only (the demo chief belongs to R&DB).
 const canAssign = (bureau) => canSetup() || (role === "chief" && bureau === "R&DB");
 
-// For ABC v1.0.0, QA and production follow the QA Request screen.
+// For Human Resource System v1.0.0, QA and production follow the QA Request screen.
 function fromQaRequest(a, v = sdlcVersion()) {
-  if (`${v.project} ${v.version}` !== "ABC v1.0.0") return null;
+  if (`${v.project} ${v.version}` !== "Human Resource System v1.0.0") return null;
   if (a.key === "qa") return ["testing", "verify", "fix"].includes(qa.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(qa.step) ? "Completed" : "Not Started";
   if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[qa.step] || "Not Started";
   return null;

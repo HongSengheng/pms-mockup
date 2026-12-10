@@ -172,7 +172,7 @@ function qaPage() {
   const upload = ["approved", "deploying", "released", "failed"].includes(qa.step)
     ? panel("Official approval document", qa.approvalDoc ? `Attached: <b>${esc(qa.approvalDoc)}</b>` : only("pm", `<div class="field"><input type="file" id="approvalFile"></div>${button("Upload document", "qaUpload()")}`))
     : "";
-  return head("QA Request &amp; UAT · ABC v1.0.0", "QA-REQ-2026-001: from UAT rollout to production release.") +
+  return head("QA Request &amp; UAT · Human Resource System v1.0.0", "QA-REQ-2026-001: from UAT rollout to production release.") +
     `<section class="panel"><div class="stage">${stages.map((s, n) => `<span class="${n < at ? "done" : n === at ? "current" : ""}">${s}</span>`).join("")}</div></section>` +
     `<div class="cards">${metric("QA Request", status(requestStatus), qa.ref ? "UAT ref: " + esc(qa.ref) : "Not submitted")}${metric("UAT Testing", status(uat), scope().length + " items in scope")}${metric("Production", status(prod), "Executed by ITIB")}${metric("Your role", ROLES[role], "Change at the top right")}</div>` +
     panel("Scope under test", sampleRows([["Item", "Feature / Task", "Tester", "Result", "Verified attempts", "Remark"], ...rows])) +
@@ -188,13 +188,13 @@ function runBuild() {
   go("jenkins");
 }
 function jenkinsPage() {
-  return head("Jenkins Build &amp; Deploy · ABC", "Repository abc-backend is already linked. Target environment: DEV only.") +
+  return head("Jenkins Build &amp; Deploy · Human Resource System", "Repository hrs-backend is already linked. Target environment: DEV only.") +
     panel("Build &amp; Deploy to DEV", only("devlead", `<div class="formgrid"><div class="field"><label>Project version</label><select id="buildVersion">${options(["v1.0.0", "v1.0.1"])}</select></div><div class="field"><label>GitLab branch / tag</label><select id="branch">${options(["release/1.0.0", "develop", "tag v1.0.0"])}</select></div><div class="field"><label>Environment</label><input value="DEV" disabled></div><div class="field"><label>Simulated result (mockup only)</label><select id="outcome">${options(["Build and deploy succeed", "Deployment fails", "Build fails"])}</select></div></div>${button("Build &amp; Deploy", "runBuild()", true)}`)) +
     panel("Execution history", sampleRows([["Build", "Version", "Branch / Tag", "Build result", "DEV deployment", "Time"], ...builds]));
 }
 
 /* ---------- Timesheet entry and approval (section 3.4) ---------- */
-const timesheet = [["10 Dec 2026", "GRS v1.3.3 · API implementation", 6, "Submitted", "Officer A"], ["09 Dec 2026", "GRS v1.3.3 · Code review", 2, "Approved", "Officer A"]];
+const timesheet = [["10 Dec 2026", "Tax on Income - ToI e-Filing v1.3.3 · API implementation", 6, "Submitted", "Officer A"], ["09 Dec 2026", "Tax on Income - ToI e-Filing v1.3.3 · Code review", 2, "Approved", "Officer A"]];
 function addTime() {
   const task = val("timeTask"), hours = Number(val("timeHours"));
   if (!(hours > 0 && hours <= 24)) return alert("Enter hours between 0 and 24.");
@@ -216,12 +216,12 @@ function timesheetPage() {
 
 /* ---------- Six core management reports (section 12.2) ---------- */
 const REPORTS = {
-  "Portfolio & Delivery": [["Project", "PM", "Lifecycle", "Health", "Baseline", "Forecast"], ["ABC System", "Dara", "In Progress", status("Green"), "30 Dec 2026", "28 Dec 2026"], ["GRS", "Sokha", "In Progress", pill("Amber", "amber"), "20 Dec 2026", "05 Jan 2027"], ["CTAS", "Vannak", "Completed", pill("Green", "green"), "15 Nov 2026", "14 Nov 2026"]],
-  "Backlog & Action Plan": [["Action", "Planned action", "Priority", "Bureau / PM", "Status", "Next step"], ["ACT-026", "Enhance ABC reporting", "High", "R&DB / Dara", "Ready to Start", "Initiate BA"], ["ACT-027", "Review GRS user access", "Medium", "ITSB / Sokha", "In Progress", "Complete assessment"], ["ACT-028", "Improve CTAS data validation", "High", "R&DB / Vannak", pill("Overdue", "red"), "Confirm revised plan"]],
-  "SDLC Bottlenecks": [["Project", "Stage", "Team", "Activity", "Status", "Next action"], ["ABC v1.0.0", "Development", "R&DB", "User profile", status("In Progress"), "Continue"], ["ABC v1.0.0", "Database", "DMB", "Data dictionary", status("Blocked"), "BA field confirmation"], ["GRS v1.3.3", "QA", "QAB", "Regression testing", status("Delayed"), "Coordinate fixes"]],
-  "Risks & Exceptions": [["ID", "Project", "Exception", "Severity", "Owner", "Decision / action"], ["EX-001", "GRS v1.3.3", "Open regression defects", "High", "R&DB Lead", "Prioritize fixes"], ["EX-002", "ABC v1.0.0", "Database design unconfirmed", "Medium", "DMB Chief", "Confirm fields"], ["EX-003", "CTAS v2.1.0", "Production approval pending", "High", "PM", "Management decision"]],
-  "GitLab Activity": [["Project", "Repository", "Commits", "Branches", "Open MRs", "Pending review"], ["ABC", "abc-backend", 55, 4, 2, 1], ["GRS", "grs-backend", 80, 6, 3, 2], ["CTAS", "ctas-backend", 35, 3, 1, 0]],
-  "Jenkins Build & DEV": [["Project", "Build", "Build result", "Duration", "DEV deployment"], ["ABC v1.0.0", "#245", status("Success"), "6m 32s", status("Success")], ["GRS v1.3.3", "#188", status("Failed"), "2m 10s", status("Not Attempted")], ["CTAS v2.1.0", "#092", status("Success"), "8m 05s", status("Failed")]],
+  "Portfolio & Delivery": [["Project", "PM", "Lifecycle", "Health", "Baseline", "Forecast"], ["Human Resource System", "Dara", "In Progress", status("Green"), "30 Dec 2026", "28 Dec 2026"], ["Tax on Income - ToI e-Filing", "Sokha", "In Progress", pill("Amber", "amber"), "20 Dec 2026", "05 Jan 2027"], ["Tax Certificate Management System", "Vannak", "Completed", pill("Green", "green"), "15 Nov 2026", "14 Nov 2026"]],
+  "Backlog & Action Plan": [["Action", "Planned action", "Priority", "Bureau / PM", "Status", "Next step"], ["ACT-026", "Enhance HR System reporting", "High", "R&DB / Dara", "Ready to Start", "Initiate BA"], ["ACT-027", "Review ToI e-Filing user access", "Medium", "ITSB / Sokha", "In Progress", "Complete assessment"], ["ACT-028", "Improve TCMS data validation", "High", "R&DB / Vannak", pill("Overdue", "red"), "Confirm revised plan"]],
+  "SDLC Bottlenecks": [["Project", "Stage", "Team", "Activity", "Status", "Next action"], ["Human Resource System v1.0.0", "Development", "R&DB", "User profile", status("In Progress"), "Continue"], ["Human Resource System v1.0.0", "Database", "DMB", "Data dictionary", status("Blocked"), "BA field confirmation"], ["Tax on Income - ToI e-Filing v1.3.3", "QA", "QAB", "Regression testing", status("Delayed"), "Coordinate fixes"]],
+  "Risks & Exceptions": [["ID", "Project", "Exception", "Severity", "Owner", "Decision / action"], ["EX-001", "Tax on Income - ToI e-Filing v1.3.3", "Open regression defects", "High", "R&DB Lead", "Prioritize fixes"], ["EX-002", "Human Resource System v1.0.0", "Database design unconfirmed", "Medium", "DMB Chief", "Confirm fields"], ["EX-003", "Tax Certificate Management System v2.1.0", "Production approval pending", "High", "PM", "Management decision"]],
+  "GitLab Activity": [["Project", "Repository", "Commits", "Branches", "Open MRs", "Pending review"], ["Human Resource System", "hrs-backend", 55, 4, 2, 1], ["Tax on Income - ToI e-Filing", "toi-efiling-backend", 80, 6, 3, 2], ["Tax Certificate Management System", "tcms-backend", 35, 3, 1, 0]],
+  "Jenkins Build & DEV": [["Project", "Build", "Build result", "Duration", "DEV deployment"], ["Human Resource System v1.0.0", "#245", status("Success"), "6m 32s", status("Success")], ["Tax on Income - ToI e-Filing v1.3.3", "#188", status("Failed"), "2m 10s", status("Not Attempted")], ["Tax Certificate Management System v2.1.0", "#092", status("Success"), "8m 05s", status("Failed")]],
 };
 let report = Object.keys(REPORTS)[0];
 function showReport(index) {
