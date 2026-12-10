@@ -1,5 +1,6 @@
 // Ticket flow: the PM registers a ticket and assigns SDLC teams; a chief picks it up and assigns people;
-// the team works it (Development adds a leader review); the PM reviews project initialization and compiles charters.
+// the Development leader drafts project initialization and the PM finalizes it before development work starts;
+// the team works the ticket (Development adds a leader review); the PM compiles charters.
 // Every Action / Unplanned Request is a ticket. Its team assignments live on the ticket as `assign`,
 // the project information from the leader as `inits`, and every step as `history`.
 
@@ -104,36 +105,82 @@ function advance(id, team, step) {
   logAdmin(`${team}: ${step} ${id}`, currentPage);
 }
 
-/* ---------- Step 4: the leader reviews and adds project information ---------- */
-const initBlock = (t) => `<div class="initblock"><div class="formgrid">
-  <div class="field"><label>Project <b class="req">*</b></label><input name="project" list="dlProjects" required placeholder="Existing or new project"></div>
-  <div class="field"><label>Version <b class="req">*</b></label><input name="version" list="dlVersions" required placeholder="e.g. v1.4.0"></div>
-  <div class="field wide"><label>Scope <b class="req">*</b></label><textarea name="scope" rows="2" required></textarea></div>
-  <div class="field"><label>Dimension <b class="req">*</b></label><input name="dimension" required placeholder="Size / effort / scale"></div>
-  <div class="field"><label>Charter</label><select name="charter"><option ${t.id.startsWith("AP") ? "selected" : ""}>Required</option><option ${t.id.startsWith("AP") ? "" : "selected"}>Not required</option></select></div>
-  <div class="field wide"><label>Deliverable <b class="req">*</b></label><textarea name="deliverable" rows="2" required></textarea></div></div>
-  <a class="link" onclick="this.closest('.initblock').remove()">Remove this project</a></div>`;
-function reviewDialog(id, team) {
-  const t = findTicket(id);
+/* ---------- Step 4: the leader drafts project initialization, before development starts ---------- */
+const teamInits = (t, team) => (t.inits || []).filter((x) => x.team === team);
+const initReady = (t, team) => teamInits(t, team).length > 0 && teamInits(t, team).every((x) => x.status === "Approved");
+const needsDraft = (t, team) => !teamInits(t, team).length || teamInits(t, team).some((x) => x.status === "Returned");
+// One task line in the draft: which team does it, what, and optionally which member and by when.
+// Members already picked for that team on this ticket are listed first, then the rest of its bureau.
+const memberOptions = (t, team, owner = "") => {
+  const a = (t.assign || []).find((x) => x.team === team);
+  const picked = a ? [a.leader, ...a.members].filter(Boolean) : [];
+  const others = staffOf(team).map((o) => o.name).filter((n) => !picked.includes(n));
+  if (owner && !picked.includes(owner) && !others.includes(owner)) others.unshift(owner);
+  const group = (label, names) => (names.length ? `<optgroup label="${esc(label)}">${names.map((n) => `<option value="${esc(n)}" ${n === owner ? "selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>` : "");
+  return `<option value="">No member yet</option>${group("On this ticket", picked)}${group(TEAMS[team].bureau + " officers", others)}`;
+};
+const taskRow = (t, task = {}) => {
+  const unit = task.unit || "Development";
+  return `<div class="taskrow">
+  <select name="tunit" aria-label="Team" onchange="this.parentElement.querySelector('[name=towner]').innerHTML = memberOptions(findTicket('${t.id}'), this.value)">${Object.keys(TEAMS).map((team) => `<option ${team === unit ? "selected" : ""}>${esc(team)}</option>`).join("")}</select>
+  <input name="ttitle" aria-label="Task to do" placeholder="Task to do" value="${esc(task.title || "")}">
+  <select name="towner" aria-label="Assign to member">${memberOptions(t, unit, task.owner)}</select>
+  <label>Start <input type="date" name="tstart" value="${esc(task.start || "")}"></label>
+  <label>Expected finish <input type="date" name="tdue" value="${esc(task.due || "")}"></label>
+  <button type="button" class="x" aria-label="Remove task" onclick="this.parentElement.remove()">×</button></div>`;
+};
+const addTaskRow = (button, id) => button.previousElementSibling.insertAdjacentHTML("beforeend", taskRow(findTicket(id)));
+const initFields = (t, ini = {}) => {
+  const charter = ini.charter || (t.id.startsWith("AP") ? "Required" : "Not required");
+  return `<div class="formgrid initfields">
+  <div class="field"><label>Project <b class="req">*</b></label><input name="project" list="dlProjects" required placeholder="Existing or new project" value="${esc(ini.project || "")}"></div>
+  <div class="field"><label>Version <em>optional</em></label><input name="version" placeholder="Can be set later" value="${esc(ini.version || "")}"></div>
+  <div class="field wide"><label>Scope <b class="req">*</b></label><textarea name="scope" rows="2" required>${esc(ini.scope || "")}</textarea></div>
+  <div class="field"><label>Dimension <b class="req">*</b></label><input name="dimension" required placeholder="Size / effort / scale" value="${esc(ini.dimension || "")}"></div>
+  <div class="field"><label>Charter</label><select name="charter">${["Required", "Not required"].map((o) => `<option ${o === charter ? "selected" : ""}>${o}</option>`).join("")}</select></div>
+  <div class="field wide"><label>Deliverable <b class="req">*</b></label><textarea name="deliverable" rows="2" required>${esc(ini.deliverable || "")}</textarea></div>
+  <div class="field wide"><label>Related projects that may be involved <em>optional</em></label><div class="chips">${db.projects.map((p) => `<label class="chip"><input type="checkbox" name="rproject" value="${esc(p.name)}" ${(ini.projects || []).includes(p.name) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}</div></div>
+  <div class="field wide"><label>Related teams to involve <em>optional</em></label><div class="chips">${Object.keys(TEAMS).filter((team) => team !== "Development").map((team) => `<label class="chip"><input type="checkbox" name="related" value="${esc(team)}" ${(ini.teams || []).includes(team) ? "checked" : ""}><span>${esc(team)}</span></label>`).join("")}</div></div>
+  <div class="field wide"><label>Tasks to do and assigned member <em>optional</em></label><div class="tasklist">${(ini.tasks || [{}]).map((task) => taskRow(t, task)).join("")}</div><button type="button" class="btn" onclick="addTaskRow(this,'${t.id}')">＋ Add task</button></div></div>`;
+};
+const initBlock = (t, ini) => `<div class="initblock">${initFields(t, ini)}<a class="link" onclick="this.closest('.initblock').remove()">Remove this project</a></div>`;
+const initLists = () => `<datalist id="dlProjects">${db.projects.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
+const readInits = (form) => [...form.querySelectorAll(".initfields")].map((block) => {
+  const value = (el, name) => el.querySelector(`[name=${name}]`).value.trim();
+  const ini = Object.fromEntries(["project", "version", "scope", "dimension", "charter", "deliverable"].map((key) => [key, value(block, key)]));
+  ini.tasks = [...block.querySelectorAll(".taskrow")].map((row) => ({ unit: value(row, "tunit"), title: value(row, "ttitle"), owner: value(row, "towner"), start: value(row, "tstart"), due: value(row, "tdue") })).filter((x) => x.title);
+  ini.projects = [...block.querySelectorAll("[name=rproject]:checked")].map((c) => c.value).filter((p) => p.toLowerCase() !== ini.project.toLowerCase());
+  // A team that was given a task is involved, even if it was not ticked.
+  const teams = [...block.querySelectorAll("[name=related]:checked")].map((c) => c.value).concat(ini.tasks.map((x) => x.unit));
+  ini.teams = [...new Set(teams)].filter((team) => team !== "Development");
+  return ini;
+});
+function draftDialog(id, team) {
+  const t = findTicket(id), returned = teamInits(t, team).filter((x) => x.status === "Returned");
+  const note = returned.map((x) => `<p class="muted"><b>Returned by PM:</b> ${esc(x.note || "no reason given")}</p>`).join("");
   const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform" onsubmit="confirmReview(event,'${id}','${esc(team)}')"><header><div><h3>Review ${esc(id)} · add project information</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
-    <div class="trace"><p class="muted">One ticket can lead to several projects. Add one block per project. The PM reviews this and compiles the charter.</p>
-    <datalist id="dlProjects">${db.projects.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist><datalist id="dlVersions">${[...new Set(db.versions.map((v) => v.version))].map((v) => `<option value="${esc(v)}">`).join("")}</datalist>
-    <div id="initBlocks">${initBlock(t)}</div><template id="initTpl">${initBlock(t)}</template><button type="button" class="btn" onclick="initBlocks.append(initTpl.content.cloneNode(true))">＋ Add another project</button></div>
+  dialog.innerHTML = `<form class="recform" onsubmit="confirmDraft(event,'${id}','${esc(team)}')"><header><div><h3>Draft project initialization · ${esc(id)}</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
+    <div class="trace"><p class="muted">One ticket can lead to several projects. Add one block per project. Development starts after the PM finalizes this.</p>${note}${initLists()}
+    <div id="initBlocks">${returned.length ? returned.map((x) => initBlock(t, x)).join("") : initBlock(t)}</div><template id="initTpl">${initBlock(t)}</template><button type="button" class="btn" onclick="initBlocks.append(initTpl.content.cloneNode(true))">＋ Add another project</button></div>
     <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Submit to PM</button></footer></form>`;
   dialog.showModal();
 }
-function confirmReview(event, id, team) {
+function confirmDraft(event, id, team) {
   event.preventDefault();
-  const f = new FormData(event.target), t = findTicket(id);
-  const list = f.getAll("project").map((project, i) => ({ project: project.trim(), version: f.getAll("version")[i].trim(), scope: f.getAll("scope")[i].trim(), dimension: f.getAll("dimension")[i].trim(), charter: f.getAll("charter")[i], deliverable: f.getAll("deliverable")[i].trim() }));
+  const t = findTicket(id), list = readInits(event.target);
   if (!list.length) return alert("Add at least one project.");
+  if ([...event.target.querySelectorAll(".taskrow")].some((r) => !r.querySelector("[name=ttitle]").value.trim() && ["towner", "tstart", "tdue"].some((n) => r.querySelector(`[name=${n}]`).value))) return alert("Describe the task for every line that has a member or a date.");
+  if (list.some((x) => x.tasks.some((k) => k.start && k.due && k.due < k.start))) return alert("A task's expected finish date cannot be before its start date.");
+  let n = Math.max(0, ...(t.inits || []).map((x) => Number(x.id.split("-")[2]) || 0));
   t.inits = (t.inits || []).filter((x) => !(x.team === team && x.status === "Returned"));
-  let n = t.inits.length;
   for (const x of list) t.inits.push({ id: `${id}-${++n}`, team, ...x, status: "Submitted", by: ROLES[role] });
-  t.assign.find((x) => x.team === team).status = "Done";
-  addHistory(id, `${team}: leader review completed`, `${list.length} project${list.length > 1 ? "s" : ""} submitted to the PM`);
-  finish(`Project information submitted for ${id}`);
+  addHistory(id, `${team}: project initialization drafted`, `${list.length} project${list.length > 1 ? "s" : ""} sent to the PM to finalize`);
+  finish(`Project initialization drafted for ${id}`);
+}
+function completeReview(id, team) {
+  findTicket(id).assign.find((x) => x.team === team).status = "Done";
+  addHistory(id, `${team}: leader review completed`);
+  logAdmin(`${team}: review ${id}`, currentPage);
 }
 
 /* ---------- Team task list: tickets waiting for a team ---------- */
@@ -148,15 +195,20 @@ function ticketQueue(unit) {
     if (a.status === "Open" && canPick(unit)) act = link(`pickDialog('${t.id}','${unit}')`, "Pick up &amp; assign");
     if (a.status === "Assigned" && canWork()) act = link(`advance('${t.id}','${unit}','begin')`, "Start work");
     if (a.status === "In Progress" && canWork()) act = link(`advance('${t.id}','${unit}','finish')`, TEAMS[unit].review ? "Send for review" : "Mark done");
-    if (a.status === "In Review" && canReview()) act = link(`reviewDialog('${t.id}','${unit}')`, "Review &amp; add project info");
+    if (a.status === "In Review" && canReview()) act = link(`completeReview('${t.id}','${unit}')`, "Complete review");
     if (a.status === "Done") act = "—";
+    // Development cannot start or continue until the PM has finalized project initialization.
+    if (TEAMS[unit].review && ["Assigned", "In Progress", "In Review"].includes(a.status) && !initReady(t, unit))
+      act = !needsDraft(t, unit) ? '<span class="muted">Waiting for the PM to finalize project initialization</span>'
+        : canReview() ? link(`draftDialog('${t.id}','${unit}')`, "Draft project initialization")
+        : '<span class="muted">Waiting for the leader\'s project initialization</span>';
     rows.push([`<b>${t.id}</b> <a class="link" onclick="traceReference('${t.id}')">Trace</a><br>${esc(t.title)}`, t.id.startsWith("AP") ? "Planned" : "Unplanned", esc(t.priority || t.reason), (t.projects || []).length ? esc(t.projects.join(", ")) : "Not known yet", pill(a.status, a.status === "Done" ? "green" : /Open|Review/.test(a.status) ? "amber" : ""), esc(peopleOf(a)), act]);
   }
   const note = canManage() && waiting.length ? `<p class="muted">${waiting.join(", ")} assigned to ${unit} but not started yet. Start ${waiting.length > 1 ? "them" : "it"} from the Action Plan or Unplanned Requests.</p>` : "";
   return exportPanel(`Tickets for ${unit}`, searchBox + sampleRows([["Ticket", "Type", "Priority / Reason", "Project / Version", "State", "People", ""], ...rows]) + note);
 }
 
-/* ---------- Step 5: the PM reviews project initialization and compiles charters ---------- */
+/* ---------- Step 5: the PM finalizes project initialization and compiles charters ---------- */
 function ensureProject(t, ini) {
   let p = db.projects.find((x) => x.name.toLowerCase() === ini.project.toLowerCase());
   if (!p) {
@@ -164,16 +216,42 @@ function ensureProject(t, ini) {
     p = { id: newReference("projects"), name: ini.project, bureau: BUREAUS.includes(first) ? first : "R&DB", pm: "To be assigned", health: "Not Assessed", lifecycle: "Planning" };
     db.projects.push(p);
   }
-  if (!db.versions.some((v) => v.project === p.name && v.version === ini.version))
+  if (ini.version && !db.versions.some((v) => v.project === p.name && v.version === ini.version))
     db.versions.push({ id: newReference("versions"), project: p.name, version: ini.version, start: today(), target: t.target || today(), status: "Planning", progress: 0 });
   return p;
 }
 function approveInit(id, i) {
   const t = findTicket(id), ini = t.inits[i], p = ensureProject(t, ini);
   ini.status = "Approved";
-  (t.projects ||= []).includes(`${p.name} ${ini.version}`) || t.projects.push(`${p.name} ${ini.version}`);
-  addHistory(id, "PM approved project initialization", `${p.name} ${ini.version}`);
-  logAdmin(`Approved project initialization ${ini.id}`, currentPage);
+  const label = `${p.name} ${ini.version}`.trim();
+  (t.projects ||= []).includes(label) || t.projects.push(label);
+  addHistory(id, "PM finalized project initialization", label);
+  // Related teams join the ticket as "Waiting", so the PM still decides when each one starts.
+  for (const team of ini.teams || [])
+    if (!t.assign.some((x) => x.team === team)) {
+      t.assign.push({ team, status: "Waiting", leader: "", members: [] });
+      addHistory(id, `Assigned to ${team}`, "From project initialization — waits until the PM starts it");
+    }
+  for (const x of ini.tasks || [])
+    db.tasks.push({ id: newReference("tasks"), ...x, project: p.name, version: ini.version ? label : "", init: ini.id, status: "Not Started", label: "" });
+  if ((ini.tasks || []).length) addHistory(id, "Tasks created", `${ini.tasks.length} for ${label}`);
+  logAdmin(`Finalized project initialization ${ini.id}`, currentPage);
+}
+function finalizeDialog(id, i) {
+  const t = findTicket(id), ini = t.inits[i];
+  const dialog = document.getElementById("dialog");
+  dialog.innerHTML = `<form class="recform" onsubmit="confirmFinalize(event,'${id}',${i})"><header><div><h3>Finalize project initialization · ${esc(ini.id)}</h3><small>${esc(t.title)} · drafted by ${esc(ini.by)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
+    <div class="trace"><p class="muted">Correct the draft if needed. Finalizing creates the project and version if they are new, adds the related teams to the ticket and creates the tasks.</p>${initLists()}${initFields(t, ini)}</div>
+    <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Finalize</button></footer></form>`;
+  dialog.showModal();
+}
+function confirmFinalize(event, id, i) {
+  event.preventDefault();
+  const ini = readInits(event.target)[0];
+  if (ini.tasks.some((k) => k.start && k.due && k.due < k.start)) return alert("A task's expected finish date cannot be before its start date.");
+  Object.assign(findTicket(id).inits[i], ini);
+  document.getElementById("dialog").close();
+  approveInit(id, i);
 }
 function returnInit(id, i) {
   const reason = prompt("Why is it returned to the team?");
@@ -181,10 +259,23 @@ function returnInit(id, i) {
   const t = findTicket(id), ini = t.inits[i];
   ini.status = "Returned";
   ini.note = reason;
-  const a = t.assign.find((x) => x.team === ini.team);
-  if (a) a.status = "In Review";
-  addHistory(id, "PM returned project initialization", `${ini.project} ${ini.version}: ${reason || "no reason given"}`);
+  addHistory(id, "PM returned project initialization", `${`${ini.project} ${ini.version}`.trim()}: ${reason || "no reason given"}`);
   logAdmin(`Returned project initialization ${ini.id}`, currentPage);
+}
+// The version can be left empty at initialization and filled in once it is decided.
+function setVersion(id, i) {
+  const version = (prompt("Version (e.g. v1.4.0)") || "").trim();
+  if (!version) return;
+  const t = findTicket(id), ini = t.inits[i];
+  ini.version = version;
+  const p = ensureProject(t, ini), label = `${p.name} ${version}`;
+  const at = (t.projects || []).indexOf(p.name);
+  // Keep the bare project name while another block of this ticket still has no version.
+  if (at >= 0 && !t.inits.some((x) => x.status === "Approved" && !x.version && x.project.toLowerCase() === p.name.toLowerCase())) t.projects.splice(at, 1);
+  (t.projects ||= []).includes(label) || t.projects.push(label);
+  for (const task of db.tasks) if (task.init === ini.id) task.version = label;
+  addHistory(id, "PM set version", label);
+  logAdmin(`Set version of ${ini.id}`, currentPage);
 }
 function createCharter(id, i) {
   const t = findTicket(id), ini = t.inits[i], p = ensureProject(t, ini);
@@ -201,14 +292,15 @@ function initPage() {
     const link = (fn, text) => `<a class="link" onclick="${fn}('${t.id}',${i})">${text}</a>`;
     let act = "";
     if (canManage()) {
-      if (ini.status === "Submitted") act = link("approveInit", "Approve") + " · " + link("returnInit", "Return");
-      if (ini.status === "Approved" && ini.charter === "Required" && !ini.charterId) act = link("createCharter", "Create charter");
+      if (ini.status === "Submitted") act = link("finalizeDialog", "Finalize") + " · " + link("returnInit", "Return");
+      if (ini.status === "Approved" && !ini.version) act = link("setVersion", "Set version");
+      else if (ini.status === "Approved" && ini.charter === "Required" && !ini.charterId) act = link("createCharter", "Create charter");
     }
     const charter = ini.charterId ? `${pill(ini.charterId, "green")}` : ini.charter === "Required" ? "Required" : "Not required";
-    rows.push([`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`, esc(ini.team), esc(ini.project), esc(ini.version), esc(ini.scope), esc(ini.dimension), esc(ini.deliverable), charter, pill(ini.status, ini.status === "Approved" ? "green" : ini.status === "Returned" ? "red" : "amber"), act]);
+    rows.push([`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`, esc(ini.team), esc(ini.project), esc(ini.version) || '<span class="muted">Not set yet</span>', esc(ini.scope), esc(ini.dimension), esc(ini.deliverable), esc((ini.projects || []).join(", ")) || "—", esc((ini.teams || []).join(", ")) || "—", (ini.tasks || []).map((x) => esc(`${TEAMS[x.unit].label}: ${x.title}`)).join("<br>") || "—", charter, pill(ini.status, ini.status === "Approved" ? "green" : ini.status === "Returned" ? "red" : "amber"), act]);
   });
-  return head("Project Initialization", "Leaders submit scope, dimension and deliverables. The PM reviews them, creates the project and version, and compiles the project charter where one is required.") +
-    exportPanel("Project initialization", searchBox + sampleRows([["Ticket", "From team", "Project", "Version", "Scope", "Dimension", "Deliverable", "Charter", "Status", ""], ...rows]));
+  return head("Project Initialization", "The Development leader drafts scope, dimension, deliverables, related teams and tasks. The PM finalizes them before development starts, and compiles the project charter where one is required.") +
+    exportPanel("Project initialization", searchBox + sampleRows([["Ticket", "From team", "Project", "Version", "Scope", "Dimension", "Deliverable", "Related projects", "Related teams", "Tasks", "Charter", "Status", ""], ...rows]));
 }
 
 /* ---------- Trace: the whole journey of one ticket ---------- */
@@ -220,14 +312,17 @@ function journey(item) {
   else approval = item.status === "Draft" ? { state: "active", note: "Waiting for approval" } : item.status === "On Hold" ? { state: "stop", note: "On hold" } : { state: "done", note: "Approved" };
   steps.push({ label: "Approved", ...approval });
   if (!assign.length) steps.push({ label: "Team assignment", state: approval.state === "done" ? "active" : "todo", note: approval.state === "done" ? "Waiting for the PM to assign teams" : "After approval" });
-  for (const a of assign) steps.push({ label: a.team, state: a.status === "Done" ? "done" : a.status === "Waiting" ? "todo" : "active", note: a.status === "Done" ? "Done" : STATE_NOTE[a.status] });
+  const blocked = (a) => TEAMS[a.team].review && a.status === "Assigned" && !initReady(item, a.team);
+  for (const a of assign) steps.push({ label: a.team, state: a.status === "Done" ? "done" : a.status === "Waiting" || blocked(a) ? "todo" : "active", note: a.status === "Done" ? "Done" : blocked(a) ? "After project initialization" : STATE_NOTE[a.status] });
+  const dev = assign.find((a) => TEAMS[a.team].review), before = steps.length;
   const submitted = inits.filter((x) => x.status !== "Approved").length;
-  steps.push(!inits.length ? { label: "Project initialization", state: "todo", note: "Waiting for the leader's project info" }
-    : submitted ? { label: "Project initialization", state: "active", note: `${submitted} waiting for PM review` } : { label: "Project initialization", state: "done", note: `${inits.length} approved` });
+  steps.push(!inits.length ? { label: "Project initialization", state: dev && dev.status === "Assigned" ? "active" : "todo", note: "Waiting for the leader's draft" }
+    : submitted ? { label: "Project initialization", state: "active", note: `${submitted} waiting for the PM to finalize` } : { label: "Project initialization", state: "done", note: `${inits.length} finalized` });
   const need = inits.filter((x) => x.charter === "Required"), made = need.filter((x) => x.charterId).length;
   steps.push(!inits.length ? { label: "Charter", state: "todo", note: "After project initialization" }
     : !need.length ? { label: "Charter", state: submitted ? "todo" : "skip", note: "Not required" }
     : made === need.length ? { label: "Charter", state: "done", note: `${made} created` } : { label: "Charter", state: submitted ? "todo" : "active", note: `${made}/${need.length} created` });
+  if (dev) steps.splice(steps.findIndex((x) => x.label === dev.team), 0, ...steps.splice(before));
   if (steps.some((x) => x.state === "stop")) steps.forEach((x) => { if (x.state === "todo") x.state = "off"; });
   return steps;
 }
@@ -236,10 +331,10 @@ function traceReference(id) {
   if (!item) return;
   const planned = id.startsWith("AP"), steps = journey(item), active = steps.filter((x) => x.state === "active" || x.state === "stop");
   const chips = (text, cls = "") => String(text || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => `<span class="tag ${cls}${x.endsWith("(P)") ? " main" : ""}">${esc(x)}</span>`).join("");
-  const owners = planned ? `<div class="respline"><span>Responsible bureau(s)</span>${chips(item.bureau) || "—"}${item.dd ? `<span>Deputy Directors</span>${chips(item.dd, "dd")}` : ""}</div>` : `<div class="respline"><span>Requesting unit</span>${chips(item.requester) || "—"}</div>`;
+  const owners = `<div class="respline">${planned ? "" : `<span>Requesting unit</span>${chips(item.requester) || "—"}`}<span>Responsible bureau(s)</span>${chips(item.bureau) || "—"}${item.dd ? `<span>Deputy Directors</span>${chips(item.dd, "dd")}` : ""}</div>`;
   const facts = planned
     ? [["Priority", item.priority], ["Responsible bureau(s)", item.bureau], ...(item.dd ? [["Deputy Directors", item.dd]] : []), ["Target date", item.target], ["Status", item.status], ["Expected outcome", item.outcome], ["Projects", (item.projects || []).join(", ")]]
-    : [["Requester", item.requester], ["Reason", item.reason], ["Decision", item.decision], ["Impact", item.impact], ["Projects", (item.projects || []).join(", ")]];
+    : [...(item.dt ? [["Document Tracker Number", item.dt]] : []), ["Requester", item.requester],["Responsible bureau(s)", item.bureau], ...(item.dd ? [["Deputy Directors", item.dd]] : []), ["Reason", item.reason],["Decision", item.decision], ["Impact", item.impact], ["Projects", (item.projects || []).join(", ")]];
   const hist = item.history || [], assign = item.assign || [], inits = item.inits || [];
   const dialog = document.getElementById("dialog");
   dialog.innerHTML = `<form class="recform" method="dialog"><header><div><h3>${esc(id)} · ${esc(item.title)}</h3><small>Reference code — search for it in any list to find related records</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">
@@ -248,7 +343,7 @@ function traceReference(id) {
     <ol class="steps">${steps.map((x) => `<li class="${x.state}"><i></i><b>${esc(x.label)}</b><small>${esc(x.note)}</small></li>`).join("")}</ol>
     <h4>Details</h4><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl>
     <h4>Teams (${assign.length})</h4>${sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a))])])}
-    <h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Dimension", "Deliverable", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version), esc(x.scope), esc(x.dimension), esc(x.deliverable), esc(x.charterId || x.charter), pill(x.status, x.status === "Approved" ? "green" : x.status === "Returned" ? "red" : "amber")])])}
+    <h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Dimension", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version), esc(x.scope), esc(x.dimension), esc(x.deliverable), esc((x.projects || []).join(", ")) || "—", esc(x.charterId || x.charter), pill(x.status, x.status === "Approved" ? "green" : x.status === "Returned" ? "red" : "amber")])])}
     <h4>Timeline</h4>${hist.length ? `<ul class="timeline">${hist.map((h) => `<li><small>${esc(h.at)} · ${esc(h.by)}</small><b>${esc(h.event)}</b>${h.detail ? `<span>${esc(h.detail)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted">No events recorded yet for this item.</p>'}
     </div><footer><button class="btn primary">Close</button></footer></form>`;
   dialog.showModal();

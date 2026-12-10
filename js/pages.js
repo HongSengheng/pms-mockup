@@ -19,9 +19,11 @@ const db = {
     { id: "VER-002", project: "e-Tax", version: "v2.1", start: "2026-09-15", target: "2026-12-30", status: "In Progress", progress: 82 },
     { id: "VER-003", project: "CTAS", version: "v1.7", start: "2026-06-01", target: "2026-11-30", status: "Closed", progress: 100 },
     { id: "VER-004", project: "ABC", version: "v1.0.0", start: "2026-10-01", target: "2026-12-30", status: "In Progress", progress: 70 },
+    { id: "VER-005", project: "GRS", version: "v1.3.4", start: "2026-12-06", target: "2026-12-31", status: "In Progress", progress: 40 },
   ],
   actions: [
-    { id: "AP-026", title: "Improve GRS reporting", priority: "High", bureau: "R&DB, QAB", dd: "DD. Sout Saret (P), DD. Vanrin", target: "2027-01-20", status: "In Progress", outcome: "Accurate reports",
+    { id: "AP-026", title: "Improve GRS reporting", priority: "High", bureau: "R&DB, QAB", dd: "DD. Sout Saret (P), DD. Vanrin", target: "2027-01-20", status: "In Progress", outcome: "Accurate reports", projects: ["GRS v1.3.3"],
+      inits: [{ id: "AP-026-1", team: "Development", project: "GRS", version: "v1.3.3", scope: "Improve the accuracy of GRS reports", dimension: "Medium · about 3 weeks", deliverable: "Updated reports and test note", charter: "Required", charterId: "CH-014", status: "Approved", by: "Developer Leader" }],
       assign: [{ team: "Business Analyst", status: "Done", leader: "", members: ["Officer B"] }, { team: "Development", status: "In Progress", leader: "Officer A", members: ["Officer D"] }],
       history: [
         { at: "2 Nov 2026, 09:10", by: "Project Manager", event: "Registered", detail: "Responsible: R&DB, QAB" },
@@ -32,6 +34,8 @@ const db = {
         { at: "25 Nov 2026, 16:20", by: "Team Member", event: "Business Analyst: completed", detail: "" },
         { at: "26 Nov 2026, 10:05", by: "Project Manager", event: "Development started", detail: "Waiting for chief pick-up" },
         { at: "26 Nov 2026, 13:40", by: "Bureau Chief", event: "Development: picked up", detail: "Leader: Officer A · Members: Officer D" },
+        { at: "27 Nov 2026, 10:00", by: "Developer Leader", event: "Development: project initialization drafted", detail: "1 project sent to the PM to finalize" },
+        { at: "28 Nov 2026, 11:00", by: "Project Manager", event: "PM finalized project initialization", detail: "GRS v1.3.3" },
         { at: "30 Nov 2026, 09:00", by: "Developer Leader", event: "Development: work started", detail: "" },
       ] },
     { id: "AP-027", title: "Review tax service workflow", priority: "Medium", bureau: "R&DB", dd: "DD. Hak Pagna", target: "2027-02-05", status: "In Progress", outcome: "Agreed e-Tax workflow",
@@ -44,20 +48,22 @@ const db = {
       ] },
   ],
   unplanned: [
-    { id: "UP-011", title: "Urgent security patch", requester: "ITIB", reason: "Security issue", decision: "Pending Director", impact: "Reported security exposure", history: [
+    { id: "UP-011", title: "Urgent security patch", requester: "ITIB", bureau: "ITIB", dd: "", reason: "Security issue", decision: "Pending Director", impact: "Reported security exposure", history: [
       { at: "8 Dec 2026, 15:40", by: "Project Manager", event: "Registered", detail: "Request from ITIB" },
     ] },
-    { id: "UP-012", title: "Fix login failure on GRS", requester: "R&DB", reason: "Production incident", decision: "Approved", impact: "Officers cannot sign in",
+    { id: "UP-012", title: "Fix login failure on GRS", requester: "R&DB", bureau: "R&DB", dd: "DD. Sout Saret (P)", reason: "Production incident", decision: "Approved", impact: "Officers cannot sign in",
       assign: [{ team: "Development", status: "Done", leader: "Officer A", members: ["Officer D"] }],
-      inits: [{ id: "UP-012-1", team: "Development", project: "GRS", version: "v1.3.4", scope: "Fix the session timeout that blocks officer sign-in", dimension: "Small · about 3 working days", deliverable: "Hotfix release and test note", charter: "Not required", status: "Submitted", by: "Developer Leader" }],
+      inits: [{ id: "UP-012-1", team: "Development", project: "GRS", version: "v1.3.4", scope: "Fix the session timeout that blocks officer sign-in", dimension: "Small · about 3 working days", deliverable: "Hotfix release and test note", charter: "Not required", status: "Approved", by: "Developer Leader" }], projects: ["GRS v1.3.4"],
       history: [
         { at: "6 Dec 2026, 08:20", by: "Project Manager", event: "Registered", detail: "Request from R&DB" },
         { at: "6 Dec 2026, 09:05", by: "IT Director", event: "Decision changed", detail: "Pending Director → Approved" },
         { at: "6 Dec 2026, 09:30", by: "Project Manager", event: "Assigned to Development", detail: "Starts now — waiting for chief pick-up" },
         { at: "6 Dec 2026, 10:00", by: "Bureau Chief", event: "Development: picked up", detail: "Leader: Officer A · Members: Officer D" },
+        { at: "6 Dec 2026, 10:10", by: "Developer Leader", event: "Development: project initialization drafted", detail: "1 project sent to the PM to finalize" },
+        { at: "6 Dec 2026, 10:20", by: "Project Manager", event: "PM finalized project initialization", detail: "GRS v1.3.4" },
         { at: "6 Dec 2026, 10:30", by: "Developer Leader", event: "Development: work started", detail: "" },
         { at: "8 Dec 2026, 16:00", by: "Team Member", event: "Development: sent for leader review", detail: "" },
-        { at: "8 Dec 2026, 17:10", by: "Developer Leader", event: "Development: leader review completed", detail: "1 project submitted to the PM" },
+        { at: "8 Dec 2026, 17:10", by: "Developer Leader", event: "Development: leader review completed", detail: "" },
       ] },
   ],
   charters: [{ id: "CH-014", version: "GRS v1.3.3", pm: "PM A", objective: "Tax reporting enhancements", target: "2026-12-31", status: "Pending Approval", file: "" }],
@@ -82,23 +88,30 @@ const ui = { project: "SYS-001", version: "VER-001", tab: {}, group: "bureau" };
 const versionNames = () => db.versions.map((v) => `${v.project} ${v.version}`);
 const officerNames = () => officers.filter((o) => o.active).map((o) => o.name);
 
+// Requesting units offered in the Unplanned Request form, by group. "" is the ungrouped external units.
+const REQUEST_UNITS = () => ({ "": ["DAGA", "DSMT", "DLT"], Internal: BUREAUS }); // BUREAUS loads later, so read it on demand
+const pickText = (box) => {
+  const picked = [...box.querySelectorAll("input[type=checkbox]:checked")].map((c) => c.value);
+  const other = box.querySelector(".other").value.trim();
+  box.querySelector("summary").textContent = [...picked, ...(other ? [other] : [])].join(", ") || "Select…";
+};
 // Field: [key, label, type or list of choices, optional?]
 const REG = {
   projects: { prefix: "SYS", title: "Project", fields: [["name", "Project name"], ["bureau", "Lead bureau", () => BUREAUS], ["pm", "Project Manager"], ["health", "Health", HEALTH], ["lifecycle", "Lifecycle", LIFECYCLE]] },
   versions: { prefix: "VER", title: "Version", fields: [["project", "Project", () => db.projects.map((p) => p.name)], ["version", "Version"], ["start", "Start date", "date"], ["target", "Target date", "date"], ["status", "Status", LIFECYCLE], ["progress", "Progress %", "number"]] },
   actions: { prefix: "AP", title: "Action", fields: [["title", "Action title"], ["priority", "Priority", ["High", "Medium", "Low"]], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["target", "Target date", "date"], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["outcome", "Expected outcome", "textarea", true]] },
-  unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title"], ["requester", "Requesting unit"], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["impact", "Impact / justification", "textarea"]]  },
+  unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title"], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason","Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["impact", "Impact / justification", "textarea"]]  },
   charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["objective", "Objective and scope", "textarea"], ["target", "Target completion", "date"], ["status", "Approval status", ["Draft", "Submitted for Approval", "Pending Approval", "Approved by Management", "Returned for Revision"]], ["file", "Signed copy (file name)", "text", true]] },
   documents: { prefix: "DOC", title: "Document", fields: [["version", "Project / Version", versionNames], ["type", "Document type", ["Business Requirement", "Test Report", "User Manual", "Release Note"]], ["owner", "Responsible officer", officerNames], ["due", "Due date", "date"], ["status", "Review status", ["Missing", "Pending Review", "Reviewed"]], ["link", "Document link", "text", true]] },
   risks: { prefix: "RSK", title: "Risk", fields: [["version", "Project / Version", versionNames], ["title", "Risk or issue"], ["severity", "Severity", ["High", "Medium", "Low"]], ["owner", "Owner"], ["status", "Status", ["Open", "Monitoring", "Closed"]]] },
   signoffs: { prefix: "SO", title: "Sign-off", fields: [["version", "Project / Version", versionNames], ["preparedBy", "Prepared by"], ["approver", "Final approver"], ["date", "Sign-off date", "date", true], ["openItems", "Open items", "number"], ["status", "Status", ["Draft", "Pending Sign-off", "Signed Off"]]] },
-  tasks: { prefix: "TSK", title: "Task", fields: [["unit", "Work unit", Object.values(UNITS)], ["project", "Project", () => ["", ...db.projects.map((p) => p.name)], true], ["version", "Version", () => ["", ...versionNames()], true], ["title", "Task"], ["owner", "Owner", () => ["", ...officerNames()], true], ["due", "Due date", "date", true], ["status", "Status", TASK_STATUS], ["label", "Label", () => ["", ...db.labels.map((l) => l.name)], true]] },
+  tasks: { prefix: "TSK", title: "Task", fields: [["unit", "Work unit", Object.values(UNITS)], ["project", "Project", () => ["", ...db.projects.map((p) => p.name)], true], ["version", "Version", () => ["", ...versionNames()], true], ["title", "Task"], ["owner", "Owner", () => ["", ...officerNames()], true], ["start", "Start date", "date", true], ["due", "Expected finish date", "date", true], ["status", "Status", TASK_STATUS], ["label", "Label", () => ["", ...db.labels.map((l) => l.name)], true]] },
   labels: { prefix: "LBL", title: "Label", fields: [["unit", "Work unit", Object.values(UNITS)], ["name", "Label name"]] },
 };
 
 const canManage = () => role === "admin" || role === "pm";
 const today = () => new Date().toISOString().slice(0, 10);
-const isOverdue = (t) => t.status !== "Completed" && t.due < today();
+const isOverdue = (t) => t.status !== "Completed" && !!t.due && t.due < today();
 const show = (key, value) => {
   if (value === "" || value === undefined) return "—";
   if (["status", "health", "lifecycle", "decision"].includes(key)) {
@@ -162,6 +175,14 @@ function openForm(name, id, preset = {}) {
       const names = picked.map((x) => x.replace(" (P)", ""));
       return `<div class="dd">${type.dd.map((o) => `<div class="ddrow"><label class="ddname"><input type="checkbox" name="${key}" value="${esc(o)}" ${names.includes(o) ? "checked" : ""} onchange="ddToggle(this)"><span>${esc(o)}</span></label><label class="pbtn" title="Mark as main focus"><input type="radio" name="ddP" value="${esc(o)}" ${o === main ? "checked" : ""} onchange="ddMain(this)"><span>P</span></label></div>`).join("")}<label class="ddclear"><input type="radio" name="ddP" value="" ${main ? "" : "checked"}><span>No main focus</span></label></div>`;
     }
+    if (type.pick) {
+      const groups = type.pick(), known = Object.values(groups).flat();
+      const picked = String(value).split(",").map((x) => x.trim()).filter(Boolean);
+      const box = (o) => `<label class="pickrow"><input type="checkbox" name="${key}" value="${esc(o)}" ${picked.includes(o) ? "checked" : ""}><span>${esc(o)}</span></label>`;
+      const lists = Object.entries(groups).map(([group, list]) => (group ? `<div class="pickgroup">${esc(group)}</div>` : "") + list.map(box).join("")).join("");
+      const other = picked.filter((x) => !known.includes(x)).join(", ");
+      return `<details class="pick" onchange="pickText(this)"><summary>${esc(picked.join(", ")) || "Select…"}</summary><div class="picklist">${lists}<div class="pickgroup">Other</div><input type="text" class="other" name="${key}" value="${esc(other)}" placeholder="Type another unit" oninput="pickText(this.closest('details'))"></div></details>`;
+    }
     if (type.multi) {
       const picked = String(value).split(",").map((x) => x.trim());
       const all = type.multi().every((o) => picked.includes(o)) ? "checked" : "";
@@ -177,7 +198,7 @@ function openForm(name, id, preset = {}) {
     return `<input type="${type}" ${limits} value="${esc(value)}" ${attrs}>`;
   };
   const dialog = document.getElementById("dialog");
-  const wide = (f) => f[2]?.multi || f[2]?.dd || f[2] === "textarea";
+  const wide = (f) => f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2] === "textarea";
   const label = (f) => `<label>${f[1]}${f[3] ? ' <em>optional</em>' : ' <b class="req">*</b>'}</label>`;
   dialog.innerHTML = `<form class="recform" onsubmit="saveForm(event,'${name}','${id}')"><header><div><h3>${id ? "Edit" : "Add"} ${reg.title}</h3><small>${id ? esc(id) : "Reference code is generated on save"} · <b class="req">*</b> required</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="formgrid">${reg.fields.map((f) => `<div class="field${wide(f) ? " wide" : ""}">${label(f)}${control(f)}</div>`).join("")}</div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
   dialog.showModal();
@@ -220,7 +241,7 @@ function saveForm(event, name, id) {
   let created = false;
   event.preventDefault();
   const form = new FormData(event.target);
-  const record = Object.fromEntries([...new Set(form.keys())].map((k) => [k, form.getAll(k).map((v) => v.trim()).join(", ")]));
+  const record = Object.fromEntries([...new Set(form.keys())].map((k) => [k, form.getAll(k).map((v) => v.trim()).filter(Boolean).join(", ")]));
   if (record.ddP !== undefined) {
     const main = record.ddP;
     delete record.ddP;
@@ -228,8 +249,9 @@ function saveForm(event, name, id) {
     if (main && !list.includes(main)) list.push(main);
     record.dd = list.map((x) => (x === main ? x + " (P)" : x)).join(", ");
   }
-  for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.dd) && !record[f[0]]) record[f[0]] = "";
+  for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.pick || f[2]?.dd) && !record[f[0]]) record[f[0]] = "";
   if (REG[name].fields.some((f) => !f[3] && !record[f[0]])) return alert("Fill in all required fields.");
+  if (name === "tasks" && record.start && record.due && record.due < record.start) return alert("The expected finish date cannot be before the start date.");
   const message = problem(name, record, id);
   if (message) return alert(message);
   if (id) {
@@ -241,7 +263,7 @@ function saveForm(event, name, id) {
   else {
     id = newReference(name);
     db[name].push({ id, ...record });
-    addHistory(id, "Registered", name === "unplanned" ? `Request from ${record.requester}` : `Responsible: ${record.bureau}`);
+    addHistory(id, "Registered", name === "unplanned" ? `Request from ${record.requester} · Responsible: ${record.bureau}` : `Responsible: ${record.bureau}`);
     created = true;
   }
   document.getElementById("dialog").close();
