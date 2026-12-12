@@ -44,7 +44,7 @@ const db = {
         { at: "28 Nov 2026, 11:00", by: "Project Manager", event: "PM finalized project initialization", detail: "Tax on Income - ToI e-Filing v1.3.3" },
         { at: "30 Nov 2026, 09:00", by: "Developer Leader", event: "Development: work started", detail: "" },
       ] },
-    { id: "AP-027", title: "ពិនិត្យលំហូរការងារសេវាពន្ធ", titleEn: "Review tax service workflow", priority: "Medium", start: "2026-12-03", target: "2027-02-05", status: "In Progress", outcome: "Agreed HomeTax workflow", remark: "Waiting for HomeTax team to confirm meeting date",
+    { id: "AP-027", title: "ពិនិត្យលំហូរការងារសេវាពន្ធ", titleEn: "Review tax service workflow", priority: "Normal", start: "2026-12-03", target: "2027-02-05", status: "In Progress", outcome: "Agreed HomeTax workflow", remark: "Waiting for HomeTax team to confirm meeting date",
       assign: [{ team: "Business Analyst", status: "Open", leader: "", members: [] }, { team: "Development", status: "Waiting", leader: "", members: [] }],
       history: [
         { at: "10 Nov 2026, 11:30", by: "Project Manager", event: "Registered", detail: "" },
@@ -54,7 +54,7 @@ const db = {
       ] },
     { id: "AP-028", title: "បន្ថែមការទូទាត់តាម QR ក្នុងប្រព័ន្ធទទួលការទូទាត់", titleEn: "Add QR payment to Receiving Payment System", priority: "High", start: "2026-12-01", target: "2027-01-31", actualStart: "2026-12-08", status: "In Progress", outcome: "Taxpayers can pay by KHQR",
       assign: [{ team: "Business Analyst", status: "In Progress", leader: "Officer B, Officer D", members: ["Officer A"], main: "", codes: [{ code: "BA-2026-055", project: "Receiving Payment System", leader: "Officer B", members: ["Officer D"], main: "Officer D", status: "In Progress", weight: 60, parts: ["Flow", "UI/UX"] }, { code: "BA-2026-056", project: "GDT HomeTax / Cambodia Tax Administration System (App)", leader: "Officer D", members: ["Officer A"], main: "Officer A", status: "In Progress", weight: 40, parts: ["Flow", "UI/UX"] }],
-        streams: [{ key: "Flow:BA-2026-055+BA-2026-056", part: "Flow", codes: ["BA-2026-055", "BA-2026-056"], status: "In Progress" }, { key: "UI/UX:BA-2026-055", part: "UI/UX", codes: ["BA-2026-055"], status: "Assigned" }, { key: "UI/UX:BA-2026-056", part: "UI/UX", codes: ["BA-2026-056"], status: "Assigned" }] }],
+        streams: [{ key: "Flow:BA-2026-055+BA-2026-056", part: "Flow", codes: ["BA-2026-055", "BA-2026-056"], own: "BA-2026-057", status: "In Progress" }, { key: "UI/UX:BA-2026-055", part: "UI/UX", codes: ["BA-2026-055"], status: "Assigned" }, { key: "UI/UX:BA-2026-056", part: "UI/UX", codes: ["BA-2026-056"], status: "Assigned" }] }],
       history: [
         { at: "1 Dec 2026, 10:00", by: "Project Manager", event: "Registered", detail: "" },
         { at: "2 Dec 2026, 09:00", by: "Project Manager", event: "Status changed", detail: "Draft → Approved" },
@@ -63,9 +63,9 @@ const db = {
         { at: "4 Dec 2026, 15:00", by: "Team Leader", event: "Business Analyst BA-2026-055: broke down into 3 tasks", detail: "Business Requirement, Draw Flow, Draw UI/UX" },
         { at: "8 Dec 2026, 08:30", by: "Team Member", event: "Business Analyst BA-2026-055: work started", detail: "First task started: Business Requirement" },
       ] },
-    { id: "AP-029", title: "បន្ថែមលំហូរអនុម័តសំណើចំណាយ ក្នុងប្រព័ន្ធគ្រប់គ្រងចំណាយ", titleEn: "Add an approval flow for expense claims in the Expense Management System", priority: "Medium", start: "2026-11-16", target: "2026-12-31", actualStart: "2026-11-18", status: "In Progress", outcome: "Expense claims are approved online by the head of each bureau", remark: "Demo held 8 Dec with the Finance Bureau; two screens to revise",
+    { id: "AP-029", title: "បន្ថែមលំហូរអនុម័តសំណើចំណាយ ក្នុងប្រព័ន្ធគ្រប់គ្រងចំណាយ", titleEn: "Add an approval flow for expense claims in the Expense Management System", priority: "Normal", start: "2026-11-16", target: "2026-12-31", actualStart: "2026-11-18", status: "In Progress", outcome: "Expense claims are approved online by the head of each bureau", remark: "Demo held 8 Dec with the Finance Bureau; two screens to revise",
       assign: [{ team: "Business Analyst", status: "Demo & Revising", leader: "Officer B", members: ["Officer D"], main: "", codes: [{ code: "BA-2026-048", project: "Expense Management System", leader: "Officer B", members: ["Officer D"], main: "Officer D", status: "Demo & Revising", weight: 100, parts: ["Flow", "UI/UX"] }],
-        streams: [{ key: "Flow:BA-2026-048", part: "Flow", codes: ["BA-2026-048"], status: "Done", doneOn: "2026-11-28" }, { key: "UI/UX:BA-2026-048", part: "UI/UX", codes: ["BA-2026-048"], status: "Demo & Revising" }] }, { team: "Development", status: "Waiting" }],
+        streams: [{ key: "Flow:BA-2026-048", part: "Flow", codes: ["BA-2026-048"], own: "BA-2026-049", status: "Done", doneOn: "2026-11-28" }, { key: "UI/UX:BA-2026-048", part: "UI/UX", codes: ["BA-2026-048"], status: "Demo & Revising" }] }, { team: "Development", status: "Waiting" }],
       history: [
         { at: "16 Nov 2026, 09:00", by: "Project Manager", event: "Registered", detail: "" },
         { at: "16 Nov 2026, 09:30", by: "Project Manager", event: "Status changed", detail: "Draft → Approved" },
@@ -79,7 +79,7 @@ const db = {
       ] },
   ],
   unplanned: [
-    { id: "UP-011", title: "បំណះសុវត្ថិភាពបន្ទាន់", titleEn: "Urgent security patch", requester: "ITIB", bureau: "ITIB", dd: "", reason: "Security issue", priority: "High", start: "2026-12-11", target: "2026-12-15", decision: "Pending Director", status: "Not started", impact: "Reported security exposure", history: [
+    { id: "UP-011", title: "បំណះសុវត្ថិភាពបន្ទាន់", titleEn: "Urgent security patch", requester: "ITIB", requestedOn: "2026-12-08", refDocs: [{ type: "DT", title: "DT letter from ITIB", path: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\ITIB security notice.pdf" }, { type: "MoM", title: "MoM security review 8 Dec", path: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\MoM 2026-12-08.docx" }], bureau: "ITIB", dd: "", reason: "Security issue", priority: "Critical", start: "2026-12-11", target: "2026-12-15", decision: "Pending Director", status: "Not started", impact: "Reported security exposure", history: [
       { at: "8 Dec 2026, 15:40", by: "Project Manager", event: "Registered", detail: "Request from ITIB" },
     ] },
     { id: "UP-012", title: "ជួសជុលបញ្ហាចូលប្រព័ន្ធ ToI e-Filing", titleEn: "Fix login failure on ToI e-Filing", requester: "R&DB", bureau: "R&DB", dd: "DD. Sout Saret (P)", reason: "Production incident", priority: "High", start: "2026-12-06", target: "2026-12-09", actualStart: "2026-12-06", actualFinish: "2026-12-09", decision: "Approved", status: "Completed", impact: "Officers cannot sign in", remark: "Hotfix released in ToI e-Filing v1.3.4",
@@ -169,6 +169,18 @@ const DOC_TYPES = ["Business Requirement (BRD)", "Software Requirement Spec (SRS
 // Tickets a task or document can belong to, by reference code.
 const ticketChoices = () => ["", ...[...db.actions, ...db.unplanned].map((t) => t.id)];
 // Label colours: a fixed, muted set that reads on the form sheet and never looks like a status stamp.
+// Priority of an action or request, most urgent first: colour and what it means.
+const PRIORITIES = {
+  Critical: ["#a3262a", "Immediate attention required"],
+  High: ["#b5531c", "Should be addressed as soon as possible"],
+  Normal: ["#2f5d8a", "Standard planned work"],
+  Low: ["#5f6f86", "Can be postponed"],
+  Lowest: ["#73777d", "Minor or optional work"],
+};
+const prioChip = (p) => (p ? `<span class="prio lchip" style="--lc:${(PRIORITIES[p] || ["#5b6168"])[0]}" title="${esc((PRIORITIES[p] || [, ""])[1])}">${esc(p)}</span>` : "");
+// Kinds of reference document on a request, each with its own colour.
+const REF_TYPES = { MoM: "#2b7673", DT: "#8a5c00", "Change Request": "#5250a0" };
+const refChip = (type) => `<span class="lchip" style="--lc:${REF_TYPES[type] || "#5b6168"}">${esc(type || "Type?")}</span>`;
 const LABEL_COLORS = { Slate: "#5f6f86", Teal: "#2b7673", Indigo: "#5250a0", Plum: "#8a4877", Ochre: "#8a5c00", Moss: "#2c6a46", Rust: "#9a4a24", Graphite: "#5b6168" };
 // A label as a coloured chip; looks the name up in the unit's labels first.
 const labelChip = (name, unit) => {
@@ -206,8 +218,8 @@ function ownerText(box) {
 const REG = {
   projects: { prefix: "SYS", title: "Project", fields: [["name", "Project name"], ["bureau", "Lead bureau", () => BUREAUS], ["pm", "Project Manager"], ["health", "Health", HEALTH], ["lifecycle", "Lifecycle", LIFECYCLE]] },
   versions: { prefix: "VER", title: "Version", fields: [["project", "Project", () => db.projects.map((p) => p.name)], ["version", "Version"], ["start", "Start date", "date"], ["target", "Target date", "date"], ["status", "Status", LIFECYCLE], ["progress", "Progress %", "number"]] },
-  actions: { prefix: "AP", title: "Action", fields: [["title", "Action title (KH)"], ["titleEn", "Action title (EN)", "text", true], ["priority", "Priority", ["", "High", "Medium", "Low"], true], ["start", "Planned start", "date"], ["target", "Planned finish", "date"], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["outcome", "Expected outcome", "textarea", true], ["remark", "Remark", "textarea", true]] },
-  unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title (KH)"], ["titleEn", "Request title (EN)", "text", true], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["priority", "Priority", ["", "High", "Medium", "Low"], true], ["start", "Planned start", "date", true], ["target", "Planned finish", "date", true], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["status", "Status (after approval)", ["Not started", "In Progress", "Completed", "On Hold"]], ["impact", "Impact / justification", "textarea"], ["remark", "Remark", "textarea", true]] },
+  actions: { prefix: "AP", title: "Action", fields: [["title", "Action title (KH)"], ["titleEn", "Action title (EN)", "text", true], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date"], ["target", "Planned finish", "date"], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["outcome", "Expected outcome", "textarea", true], ["remark", "Remark", "textarea", true]] },
+  unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title (KH)"], ["titleEn", "Request title (EN)", "text", true], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["requestedOn", "Requested date", "date", true], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date", true], ["target", "Planned finish", "date", true], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["status", "Status (after approval)", ["Not started", "In Progress", "Completed", "On Hold"]], ["impact", "Impact / justification", "textarea"], ["refDocs", "Reference documents", { refs: true }, true], ["remark", "Remark", "textarea", true]] },
   charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["objective", "Objective and scope", "textarea"], ["target", "Target completion", "date"], ["status", "Approval status", ["Draft", "Submitted for Approval", "Pending Approval", "Approved by Management", "Returned for Revision"]], ["file", "Signed copy (file name)", "text", true]] },
   documents: { prefix: "DOC", title: "Document", fields: [["type", "Document type", DOC_TYPES], ["unit", "Work unit", () => ["", ...Object.values(UNITS)], true], ["ticket", "Ticket", ticketChoices, true], ["version", "Project / Version", () => ["", ...versionNames()], true], ["owner", "Responsible officer", officerNames], ["due", "Due date", "date"], ["status", "Review status", ["Draft", "Pending Review", "Reviewed", "Signed Off", "Missing"]], ["signedOn", "Signed off on", "date", true], ["link", "Document link", "text", true]] },
   risks: { prefix: "RSK", title: "Risk", fields: [["version", "Project / Version", versionNames], ["title", "Risk or issue"], ["severity", "Severity", ["High", "Medium", "Low"]], ["owner", "Owner"], ["status", "Status", ["Open", "Monitoring", "Closed"]]] },
@@ -237,6 +249,7 @@ const show = (key, value, record = {}) => {
   if (value === "" || value === undefined) return "—";
   if (["status", "health", "lifecycle", "decision", "severity"].includes(key)) return pill(esc(value), statusColor(value));
   if (key === "label") return labelChips(value, record.unit);
+  if (key === "priority") return prioChip(value);
   if (["project", "name", "version"].includes(key) && typeof value === "string") return `<span class="pn">${esc(value)}</span>`; // long project names wrap
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const late = ["due", "target"].includes(key) && value < today() && !FINISHED.test(record.status || "");
@@ -259,8 +272,8 @@ const ACTION_MERGE = [
 // Deputy Directors stay on the form and in Trace, not in the table.
 const UNPLANNED_MERGE = [
   { label: "Request title", keys: ["title", "titleEn"], cell: titleCell },
-  { label: "Request", keys: ["dt", "requester", "bureau", "dd", "reason", "priority"], cell: (r) =>
-    `<span class="dates" title="Requested by → Responsible">${esc(r.requester) || "—"}<span class="to" aria-label="responsible">→</span>${esc(r.bureau) || "—"}</span><small class="en reason">${esc(r.reason)}${r.priority ? `, ${esc(r.priority.toLowerCase())} priority` : ""}</small>${r.dt ? `<small class="en">DT ${esc(r.dt)}</small>` : ""}` },
+  { label: "Request", keys: ["dt", "requester", "requestedOn", "refDocs", "bureau", "dd", "reason", "priority"], cell: (r) =>
+    `<span class="dates" title="Requested by → Responsible">${esc(r.requester) || "—"}<span class="to" aria-label="responsible">→</span>${esc(r.bureau) || "—"}</span><small class="en reason">${esc(r.reason)}</small>${r.priority ? prioChip(r.priority) : ""}${r.dt ? `<small class="en">DT ${esc(r.dt)}</small>` : ""}${r.requestedOn ? `<small class="en">Requested ${shortDate(r.requestedOn)}</small>` : ""}${(r.refDocs || []).length ? `<span class="refchips" title="${esc(r.refDocs.map((x) => `${x.type}: ${x.title}`).join("\n"))}">${r.refDocs.map((x) => refChip(x.type)).join("")}</span>` : ""}` },
   { label: "Planned / Actual", keys: ["start", "target", "actualStart", "actualFinish"], cell: (r) =>
     `<span class="dates"><small class="dlabel">Plan</small>${r.start || r.target ? datePair(r, "start", "target") : '<span class="muted">Not set</span>'}</span><br><span class="dates"><small class="dlabel">Actual</small>${r.actualStart || r.actualFinish ? datePair(r, "actualStart", "actualFinish") : '<span class="muted">Not started</span>'}</span>` },
   { label: "Decision / Status", keys: ["decision", "status"], cell: (r) => {
@@ -366,6 +379,7 @@ function ddToggle(box) {
   const main = [...none].find((r) => r.checked);
   if (!box.checked && main && main.value === box.value) [...none].find((r) => !r.value).checked = true;
 }
+const refRow = (key, v = {}) => `<div class="refrow"><select name="${key}Type" aria-label="Document type" onchange="this.style.setProperty('--lc', REF_TYPES[this.value] || '')" style="--lc:${REF_TYPES[v.type] || ""}"><option value="">Type…</option>${Object.keys(REF_TYPES).map((t) => `<option ${t === v.type ? "selected" : ""}>${t}</option>`).join("")}</select><input type="text" name="${key}Title" value="${esc(v.title || "")}" placeholder="Title, e.g. MoM kick-off 3 Dec" aria-label="Document title"><button type="button" class="x" aria-label="Remove this document" onclick="const l=this.closest('.refs');this.parentElement.remove();l.querySelector('.refrow')||l.insertAdjacentHTML('afterbegin',refRow('${key}'))">×</button><input type="text" class="refpath" name="${key}" value="${esc(v.path || "")}" placeholder="P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\…" spellcheck="false" aria-label="Path on the share drive"></div>`;
 function openForm(name, id, preset = {}) {
   const reg = REG[name];
   const record = db[name].find((r) => r.id === id) || preset;
@@ -386,6 +400,9 @@ function openForm(name, id, preset = {}) {
       const other = picked.filter((x) => !known.includes(x)).join(", ");
       return `<details class="pick" onchange="pickText(this)"><summary>${esc(picked.join(", ")) || "Select…"}</summary><div class="picklist">${lists}<div class="pickgroup">Other</div><input type="text" class="other" name="${key}" value="${esc(other)}" placeholder="Type another unit" oninput="pickText(this.closest('details'))"></div></details>`;
     }
+    // Reference documents: type, title and the path on the internal share drive (P:\...). Files themselves are not uploaded.
+    if (type.refs) return `<div class="refs">${(Array.isArray(value) && value.length ? value : [{}]).map((v) => refRow(key, v)).join("")}<button type="button" class="link addpath" onclick="this.insertAdjacentHTML('beforebegin',refRow('${key}'))">＋ Add another document</button></div><small class="muted">Give the type and title, and the folder or file on the share drive, e.g. P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\e-Filing for Web Application\\v1\\14\\0\\Init &amp; Others</small>`;
+    if (type.priority) return `<div class="priopick" role="radiogroup" aria-label="Priority">${Object.entries(PRIORITIES).map(([p, [c, d]]) => `<label style="--lc:${c}" title="${d}"><input type="radio" name="${key}" value="${p}" ${p === value ? "checked" : ""}><span>${p}</span></label>`).join("")}<label class="none" title="Decide later"><input type="radio" name="${key}" value="" ${value ? "" : "checked"}><span>Not set</span></label></div>`;
     if (type.owners) return ownerPop(key, type.owners(), String(value).split(",").map((x) => x.trim()).filter(Boolean));
     // Labels: the team's own labels as coloured chips (every team's when the task has no unit yet).
     if (type.labels) return `<div class="lpicks">${labelBoxes(record.unit, key, String(value).split(", ")) || '<span class="muted">This team has no labels yet.</span>'}</div><small class="muted">Optional. One label per task: click it again to clear it.</small>`;
@@ -408,7 +425,7 @@ function openForm(name, id, preset = {}) {
     return `<input type="${type}" ${limits} value="${esc(value)}" ${attrs}>`;
   };
   const dialog = document.getElementById("dialog");
-  const wide = (f) => f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2] === "textarea";
+  const wide = (f) => f[2]?.priority || f[2]?.refs || f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2] === "textarea";
   const label = (f) => `<label>${f[1]}${f[3] ? ' <em>optional</em>' : ' <b class="req">*</b>'}</label>`;
   dialog.innerHTML = `<form class="recform" onsubmit="saveForm(event,'${name}','${id}')"><header><div><h3>${id ? "Edit" : "Add"} ${reg.title}</h3><small>${id ? esc(id) : "Reference code is generated on save"} · <b class="req">*</b> required</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="formgrid">${reg.fields.map((f) => `<div class="field${wide(f) ? " wide" : ""}">${label(f)}${control(f)}</div>`).join("")}</div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
   dialog.showModal();
@@ -466,6 +483,14 @@ function saveForm(event, name, id) {
     const list = (record.dd ? record.dd.split(", ") : []).filter(Boolean);
     if (main && !list.includes(main)) list.push(main);
     record.dd = list.map((x) => (x === main ? x + " (P)" : x)).join(", ");
+  }
+  // Reference documents come back as three parallel lists: type, title, path.
+  for (const f of REG[name].fields.filter((x) => x[2]?.refs)) {
+    const k = f[0], types = form.getAll(k + "Type"), titles = form.getAll(k + "Title").map((x) => x.trim()), paths = form.getAll(k).map((x) => x.trim());
+    record[k] = paths.map((path, i) => ({ type: types[i], title: titles[i], path })).filter((x) => x.type || x.title || x.path);
+    delete record[k + "Type"]; delete record[k + "Title"];
+    const bad = record[k].find((x) => !x.type || !x.title || !x.path);
+    if (bad) return alert(`Each reference document needs a type, a title and its path on the share drive.${bad.title ? ` Check "${bad.title}".` : ""}`);
   }
   for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.labels || f[2]?.owners) && !record[f[0]]) record[f[0]] = "";
   if (REG[name].fields.some((f) => !f[3] && !record[f[0]])) return alert("Fill in all required fields.");
@@ -537,7 +562,7 @@ const withoutHead = (html) => html.slice(html.indexOf("</div></div>") + "</div><
 
 // Team task list: task first, its ticket under it, one Project / Version column and one pair of dates.
 const TASK_MERGE = [
-  { label: "Task", keys: ["title", "ticket", "code", "label"], cell: (r) => `<span class="kh">${esc(r.title)}</span> ${typeChip(r)}${r.ticket ? `<small class="en">Ticket <a class="link" onclick="traceReference('${r.ticket}')">${r.ticket}</a>${r.code ? ` · ${esc(r.code)}` : ""}</small>` : ""}${r.label ? `<span class="tlabels">${labelChips(r.label, r.unit)}</span>` : ""}${waitNote(r)}` },
+  { label: "Task", keys: ["title", "ticket", "code", "label"], cell: (r) => `<span class="kh">${esc(r.title)}</span> ${typeChip(r)}${r.ticket ? `<small class="en">Ticket <a class="link" onclick="traceReference('${r.ticket}')">${r.ticket}</a>${r.code ? ` · ${esc(taskCodeText(r))}` : ""}</small>` : ""}${r.label ? `<span class="tlabels">${labelChips(r.label, r.unit)}</span>` : ""}${waitNote(r)}` },
   { label: "Project / Version", keys: ["project", "version"], cell: (r) => (r.version || r.project ? `<span class="pn">${esc(r.version || r.project)}</span>` : '<span class="muted">Not set</span>') },
   { label: "Dates", keys: ["assignedOn", "start", "due", "finishedOn"], cell: (r) => `${r.start || r.due ? datePair(r, "start", "due") : "—"}${r.finishedOn ? `<small class="en done">Finished ${shortDate(r.finishedOn)}${r.due && r.finishedOn > r.due ? `, ${daysBetween(r.due, r.finishedOn)} day${daysBetween(r.due, r.finishedOn) === 1 ? "" : "s"} late` : ""}</small>` : ""}${r.assignedOn ? `<small class="en">Assigned ${shortDate(r.assignedOn)}</small>` : ""}` },
 ];
@@ -567,7 +592,10 @@ function baProjects(unit, mine, tickets) {
   const rows = new Map();
   const add = (code, project) => rows.get(code + "|" + project) || rows.set(code + "|" + project, { code, project, tickets: new Set(), status: "", tasks: [] }).get(code + "|" + project);
   tickets.forEach(({ t, a }) => (a.codes || []).forEach((c) => { const r = add(c.code, c.project); r.tickets.add(t.id); r.status = c.status || a.status; }));
+  tickets.forEach(({ t, a }) => (a.streams || []).filter((x) => x.own).forEach((x) => { const r = add(x.own, `Flow for ${x.codes.map((c) => a.codes.find((y) => y.code === c)?.project || c).join(", ")}`); r.tickets.add(t.id); r.status = x.status; }));
   mine.forEach((k) => {
+    const card = k.code && taskCard(k);
+    if (card && card.own) return [...rows.values()].find((x) => x.code === card.own).tasks.push(k);
     const codes = (k.code || "").split(",").map((x) => x.trim()).filter(Boolean);
     if (!codes.length) return add("", k.project || "").tasks.push(k);
     codes.forEach((code) => { const r = [...rows.values()].find((x) => x.code === code) || add(code, k.project || ""); r.tasks.push(k); });

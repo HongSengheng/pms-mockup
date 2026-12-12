@@ -78,4 +78,11 @@ roleSelect.addEventListener("change", () => {
 });
 
 load();
+// Data saved by an older version kept reference documents as text (file names or paths, one per line or comma-separated).
+for (const r of [...db.actions, ...db.unplanned]) {
+  if (r.refDocs && !Array.isArray(r.refDocs)) r.refDocs = String(r.refDocs).split(/\n|, (?=[A-Za-z]:\\)|, (?!.*\\)/).map((x) => x.trim()).filter(Boolean).map((path) => ({ type: "", title: path.split("\\").pop(), path }));
+  else if (!r.refDocs) delete r.refDocs;
+}
+// Older saved data used Medium; the scale is now Critical, High, Normal, Low, Lowest.
+for (const r of [...db.actions, ...db.unplanned]) if (r.priority === "Medium") r.priority = "Normal";
 go("dashboard");

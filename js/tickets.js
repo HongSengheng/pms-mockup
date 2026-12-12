@@ -113,7 +113,9 @@ function taskCard(k) {
 }
 const taskType = (k) => { const s = taskCard(k); return s ? (s.part === "Flow" && s.codes.length > 1 ? "Flow (shared)" : s.part) : ""; };
 const typeChip = (k) => { const s = taskCard(k); return s ? `<small class="part p${s.part === "Flow" ? "flow" : "ui"}" title="Stage: ${s.part}, on the ${esc(streamName(s))} card">${s.part}${s.codes.length > 1 ? " · shared" : ""}</small>` : ""; };
-const streamName = (s) => `${s.codes.join(" + ")}${s.part ? " " + s.part : ""}`;
+const streamName = (s) => (s.own ? `${s.own} Flow (for ${s.codes.join(" + ")})` : `${s.codes.join(" + ")}${s.part ? " " + s.part : ""}`);
+// The BA code to show for a task: a shared Flow's own code when it has one, else the codes it serves.
+const taskCodeText = (k) => { const c = k.code && taskCard(k); return c && c.own ? `${c.own} (Flow for ${k.code})` : k.code || ""; };
 // BA practice: the flow is drawn first, then the UI. A UI/UX task waits for every unfinished Flow task
 // on the same ticket that covers one of its BA codes (a shared flow covers all its codes).
 const isFlow = (k) => /\bflow\b/i.test(k.title) || String(k.label || "").split(", ").includes("Flow");
@@ -138,6 +140,7 @@ const codeArg = (code) => (code ? `,'${esc(code)}'` : "");
 // Everyone working on the ticket for this team, leaders first.
 const crewOf = (a) => [...new Set(codeCrews(a) ? [...a.codes.map((c) => c.leader), ...a.codes.flatMap((c) => c.members || [])] : [a.leader, ...(a.members || [])])].filter(Boolean);
 const peopleOf = (a) => (codeCrews(a) ? a.codes.map((c) => `${c.code} (${c.project}${weightText(a, c)})${(c.parts || []).length ? " " + c.parts.join(" + ") : ""}${c.status && a.status !== "Done" ? `, ${c.status}` : ""}: ${crewText(c)}`).join(" · ")
+  + (a.streams || []).filter((s) => s.own).map((s) => ` · Flow ${s.own} for ${s.codes.join(" + ")}`).join("")
   : [a.codes && a.codes.length && `BA code: ${codeText(a)}`, a.leader && `Leader: ${a.leader}`, a.members && a.members.length && `Members: ${memberText(a)}`].filter(Boolean).join(" · ")) || "—";
 const canPick = (team) => role === "admin" || (CHIEF_TEAMS[role] || []).includes(team);
 const canWork = () => ["admin", "chief", "devlead", "qalead", "member", "tester"].includes(role);
@@ -215,7 +218,7 @@ const readCrew = (crew) => {
 };
 // One BA code: its project and the people who work on it. Every block after the first can be removed.
 const codeBlock = (team, first) => `<div class="codeblock"><div class="coderow"><input name="bacode" placeholder="BA-2026-041" aria-label="BA code" required><select name="baproject" aria-label="Project for this BA code" required><option value="">Project…</option>${db.projects.map((p) => `<option>${esc(p.name)}</option>`).join("")}</select><label class="wbox" title="Share of this ticket's BA work"><span class="wl">Weight</span><input type="number" name="baweight" min="1" max="100" value="100" aria-label="Weight %" onchange="rebalance(this)"><span>%</span></label>${first ? '<span class="xspace"></span>' : `<button type="button" class="x" aria-label="Remove this code" onclick="const f=this.form;this.closest('.codeblock').remove();evenWeights(f);pickSummary(f)">×</button>`}</div>
-  <div class="workpick"><span>Stage</span>${["Flow", "UI/UX"].map((p) => `<label class="chip"><input type="checkbox" name="bapart" value="${p}" checked><span>${p}</span></label>`).join("")}<small class="muted">Each stage gets its own card on the board; the UI/UX stage starts after the Flow is done.</small></div>${crewList(team)}</div>`;
+  <div class="workpick"><span>Stage</span>${["Flow", "UI/UX"].map((p) => `<label class="chip"><input type="checkbox" name="bapart" value="${p}" checked onchange="pickSummary(this.form)"><span>${p}</span></label>`).join("")}<label class="flowown"><span>Flow BA code <b class="req">*</b></span><input name="baflowcode" placeholder="BA-2026-042" autocomplete="off" aria-label="BA code of this Flow" oninput="pickSummary(this.form)"></label><small class="muted">Each stage gets its own card on the board, and the Flow comes first. With both stages, the Flow has its own BA code; the code above is for the UI/UX.</small></div>${crewList(team)}</div>`;
 // Every BA code already in use, with the project it belongs to and the ticket it is on.
 const codesInUse = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).flatMap((a) => (a.codes || []).map((c) => ({ ...c, ticket: t.id }))));
 // What a chief needs before picking up: dates, priority, what it is for, who else is on it. Full detail is one click away in Trace.
@@ -247,13 +250,13 @@ function pickDialog(id, team) {
   dialog.innerHTML = `<form class="recform pickform" onsubmit="confirmPick(event,'${id}','${esc(team)}')" onchange="pickSummary(this)" oninput="pickSummary(this)"><header><div><h3>Pick up ${esc(id)}</h3><small>${esc(team)} · ${esc(cfg.bureau)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
     <div class="pickbody">
       <aside class="pickfile" aria-label="About this ticket">
-        <div class="ref"><b>${esc(t.id)}</b><span class="kindstamp">${kind}</span>${t.priority ? `<span class="prio ${t.priority.toLowerCase()}">${esc(t.priority)}</span>` : ""}</div>
+        <div class="ref"><b>${esc(t.id)}</b><span class="kindstamp">${kind}</span>${prioChip(t.priority)}</div>
         <h4 class="kh">${esc(t.title)}</h4>${t.titleEn ? `<p class="en">${esc(t.titleEn)}</p>` : ""}
         ${ticketSummary(t, team)}
       </aside>
       <div class="pickmain">
         ${cfg.codes
-          ? `<section><h4>BA codes and who works on each <b class="req">*</b></h4><p class="hint">Each BA code belongs to one project and has its own leader. Members are optional; mark one P as the main focus. With several codes, give each a weight: its share of the BA work. Change one and the others adjust, so they always add up to 100%.</p><div class="codes">${codeBlock(team, true)}</div><button type="button" class="link addcode" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', codeBlock('${esc(team)}'));evenWeights(this.form);pickSummary(this.form)">＋ Add another BA code</button><label class="oneflow"><input type="checkbox" name="oneflow"> <span><b>One Flow for all BA codes</b> — draw a single flow that covers every code with Flow ticked, as one shared card.</span></label></section>`
+          ? `<section><h4>BA codes and who works on each <b class="req">*</b></h4><p class="hint">Each BA code belongs to one project and has its own leader. Members are optional; mark one P as the main focus. With several codes, give each a weight: its share of the BA work. Change one and the others adjust, so they always add up to 100%.</p><div class="codes">${codeBlock(team, true)}</div><button type="button" class="link addcode" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', codeBlock('${esc(team)}'));evenWeights(this.form);pickSummary(this.form)">＋ Add another BA code</button><div class="oneflow"><label><input type="checkbox" name="oneflow" onchange="pickSummary(this.form)"> <span><b>One Flow for all BA codes</b> — draw a single flow that covers every code with Flow ticked, as one shared card.</span></label><label class="flowcode"><span>Flow BA code <b class="req">*</b></span><input name="flowcode" placeholder="e.g. BA-2026-057" autocomplete="off" oninput="pickSummary(this.form)"><small>The shared Flow has its own BA code, apart from each project's code.</small></label></div></section>`
           : `<section><h4>Who works on it <b class="req">*</b></h4><p class="hint">Choose one leader. Members are optional; mark one P as the main focus.</p>${crewList(team)}</section>`}
       </div>
     </div>
@@ -309,10 +312,11 @@ function pickSummary(form) {
   const out = form.querySelector(".picksum");
   if (!out) return;
   const line = (c) => (c.leader ? `Lead <b>${esc(c.leader)}</b>` : '<span class="need">no leader yet</span>') + (c.members.length ? ` + ${plural(c.members.length, "member")}` : "");
-  const blocks = [...form.querySelectorAll(".codeblock")];
+  const blocks = [...form.querySelectorAll(".codeblock")], shared = blocks.length > 1 && form.querySelector("[name=oneflow]")?.checked;
   out.innerHTML = blocks.length
-    ? blocks.map((b) => `${esc(b.querySelector("[name=bacode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'}${blocks.length > 1 ? ` (${Number(b.querySelector("[name=baweight]").value) || 0}%)` : ""} ${[...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value).join(" + ") || '<span class="need">no stage ticked</span>'}: ${line(readCrew(b.querySelector(".crew") || b))}`).join(" · ")
+    ? blocks.map((b) => `${esc(b.querySelector("[name=bacode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'}${blocks.length > 1 ? ` (${Number(b.querySelector("[name=baweight]").value) || 0}%)` : ""} ${[...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value).join(" + ") || '<span class="need">no stage ticked</span>'}${!shared && b.querySelectorAll("[name=bapart]:checked").length === 2 ? ` (Flow ${esc(b.querySelector("[name=baflowcode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'})` : ""}: ${line(readCrew(b.querySelector(".crew") || b))}`).join(" · ")
       + (blocks.length > 1 && weightTotal(form) !== 100 ? ` · <span class="need">weights add up to ${weightTotal(form)}%, not 100%</span>` : "")
+      + (shared ? ` · shared Flow ${esc(form.querySelector("[name=flowcode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'}` : "")
     : form.querySelector(".crew") ? line(readCrew(form.querySelector(".crew"))) : "";
   form.querySelectorAll("[name=baweight]").forEach((i) => i.classList.toggle("over", blocks.length > 1 && weightTotal(form) !== 100));
 }
@@ -320,7 +324,7 @@ function confirmPick(event, id, team) {
   event.preventDefault();
   const form = event.target, a = findTicket(id).assign.find((x) => x.team === team);
   if (TEAMS[team].codes) {
-    const codes = [...form.querySelectorAll(".codeblock")].map((b) => ({ code: b.querySelector("[name=bacode]").value.trim().toUpperCase(), project: b.querySelector("[name=baproject]").value, weight: Number(b.querySelector("[name=baweight]").value) || 0, parts: [...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value), ...readCrew(b.querySelector(".crew") || b) })).filter((c) => c.code);
+    const codes = [...form.querySelectorAll(".codeblock")].map((b) => ({ code: b.querySelector("[name=bacode]").value.trim().toUpperCase(), project: b.querySelector("[name=baproject]").value, weight: Number(b.querySelector("[name=baweight]").value) || 0, parts: [...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value), flowCode: b.querySelector("[name=baflowcode]").value.trim().toUpperCase(), ...readCrew(b.querySelector(".crew") || b) })).filter((c) => c.code);
     const noWork = codes.find((c) => !c.parts.length);
     if (noWork) return alert(`Tick the stage for ${noWork.code}: Flow, UI/UX or both.`);
     if (codes.length === 1) codes[0].weight = 100;
@@ -341,10 +345,25 @@ function confirmPick(event, id, team) {
     }
     const leaders = [...new Set(codes.map((c) => c.leader))];
     // One card per Flow and per UI/UX; "One Flow for all codes" makes a single shared Flow card.
-    const flowCodes = codes.filter((c) => c.parts.includes("Flow")).map((c) => c.code), shareFlow = form.querySelector("[name=oneflow]")?.checked && flowCodes.length > 1;
+    const flowCodes = codes.filter((c) => c.parts.includes("Flow")).map((c) => c.code), shareFlow = form.querySelector("[name=oneflow]")?.checked && codes.length > 1 && flowCodes.length > 0;
+    // The Flow has its own BA code: one for a shared Flow, else one per code that has both stages (a Flow-only code is the Flow's own).
+    const own = shareFlow ? form.querySelector("[name=flowcode]").value.trim().toUpperCase() : "";
+    if (shareFlow && !own) return alert("Enter the BA code of the shared Flow, e.g. BA-2026-057.");
+    const both = shareFlow ? [] : codes.filter((c) => c.parts.length === 2);
+    const noFlow = both.find((c) => !c.flowCode);
+    if (noFlow) return alert(`Enter the Flow BA code for ${noFlow.code}. With both stages, the Flow has its own BA code.`);
+    const owns = shareFlow ? [own] : both.map((c) => c.flowCode);
+    const used = [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).flatMap((x) => (x.streams || []).filter((s) => s.own).map((s) => ({ code: s.own, project: "a Flow", ticket: t.id }))));
+    for (const [i, o] of owns.entries()) {
+      if (owns.indexOf(o) !== i) return alert(`${o} is entered for two Flows. Each Flow needs a BA code of its own.`);
+      if (codes.some((c) => c.code === o)) return alert(`${o} is already one of the project codes. The Flow needs a code of its own.`);
+      const taken = [...codesInUse(), ...used].find((c) => c.code === o);
+      if (taken) return alert(`${o} is already used for ${taken.project}${taken.ticket ? ` (on ${taken.ticket})` : ""}. Give the Flow a new BA code.`);
+    }
+    const ownOf = (part, list) => (part !== "Flow" ? "" : shareFlow ? own : both.find((c) => c.code === list[0])?.flowCode || "");
     const streams = [...(shareFlow ? [flowCodes] : flowCodes.map((c) => [c])).map((list) => ["Flow", list]), ...codes.filter((c) => c.parts.includes("UI/UX")).map((c) => ["UI/UX", [c.code]])]
-      .map(([part, list]) => ({ key: streamKey(part, list), part, codes: list, status: "Assigned", doneOn: "" }));
-    Object.assign(a, { status: "Assigned", streams, codes: codes.map((c) => ({ ...c, status: "Assigned" })), leader: leaders.join(", "), members: [...new Set(codes.flatMap((c) => c.members))].filter((m) => !leaders.includes(m)), main: "" });
+      .map(([part, list]) => ({ key: streamKey(part, list), part, codes: list, ...(ownOf(part, list) ? { own: ownOf(part, list) } : {}), status: "Assigned", doneOn: "" }));
+    Object.assign(a, { status: "Assigned", streams, codes: codes.map(({ flowCode, ...c }) => ({ ...c, status: "Assigned" })), leader: leaders.join(", "), members: [...new Set(codes.flatMap((c) => c.members))].filter((m) => !leaders.includes(m)), main: "" });
   } else {
     const crew = readCrew(form.querySelector(".crew") || form);
     if (!crew.leader) return alert("Choose a leader: set one person to Leader.");
@@ -480,7 +499,7 @@ function nextStep(t, unit, a, c) {
   if (a.status === "In Review") return canReview() ? go("Complete review", "completeReview", "Done") : { note: STATE_NOTE["In Review"] };
   return { note: "" };
 }
-const BOARD_FILTERS = ["All", "Waiting on me", "Late", "High priority"];
+const BOARD_FILTERS = ["All", "Waiting on me", "Late", "Critical & High"];
 const isLate = (t, a) => a.status !== "Done" && !!t.target && t.target < today();
 // Two views of one board: Tickets (the pipeline) and Tasks (the work each ticket was broken into).
 const boardViews = () => `<div class="seg views" role="group" aria-label="Board view">${["Tickets", "Tasks"].map((v) => `<button type="button" aria-pressed="${(ui.boardView || "Tickets") === v}" onclick="ui.boardView='${v}';go(currentPage)">${v}</button>`).join("")}</div>`;
@@ -497,7 +516,7 @@ function teamBoard(unit) {
     if (codeCrews(a) && a.status !== "Done") { ensureStreams(a); a.streams.forEach((c) => items.push({ t, a, c, w: c, step: nextStep(t, unit, a, c) })); }
     else items.push({ t, a, w: a, step: nextStep(t, unit, a) });
   }
-  const keep = { All: () => true, "Waiting on me": (x) => !!x.step.fn, Late: (x) => isLate(x.t, x.w), "High priority": (x) => x.t.priority === "High" }[filter];
+  const keep = { All: () => true, "Waiting on me": (x) => !!x.step.fn, Late: (x) => isLate(x.t, x.w), "Critical & High": (x) => ["Critical", "High"].includes(x.t.priority) }[filter];
   const cols = [["Open", "Waiting for pick-up"], ["Assigned", "Assigned"], ["In Progress", "In progress"], ...(TEAMS[unit].demo ? [[DEMO, "Demo & revising"]] : []), ...(TEAMS[unit].review ? [["In Review", "In review"]] : []), ["Done", "Done in the last 30 days"]];
   const card = ({ t, a, c, w, step }) => {
     const code = c && c.key, tasks = tasksOf(t.id, unit, code), tasksDone = tasks.filter((k) => k.status === "Completed").length;
@@ -506,9 +525,9 @@ function teamBoard(unit) {
     const due = w.status === "Done" ? `Done${w.doneOn ? " " + shortDate(w.doneOn) : ""}` : t.target ? `Due ${show("target", t.target, t)}` : '<span class="muted">No due date</span>';
     const codeChip = (x) => `<span class="code" title="BA code ${esc(x.code)} for ${esc(x.project)}">${esc(x.code)} <small>${esc(x.project)}${esc(weightText(a, x))}</small>${x.leader ? `<small class="crewline">${esc(crewText(x))}</small>` : ""}</span>`;
     return `<article class="bcard${isLate(t, w) ? " late" : ""}${c ? " percode" : ""}" ${step.to ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}|${code || ""}')"` : ""}>
-      <div class="bctop"><a class="link" onclick="traceReference('${t.id}')" title="Open Trace">${t.id}</a>${c && c.part ? `<small class="part p${c.part === "Flow" ? "flow" : "ui"}">${c.part}${c.codes.length > 1 ? " · shared" : ""}</small>` : ""}${t.id.startsWith("UP") ? '<small class="kind">Unplanned</small>' : ""}${t.priority ? `<small class="prio p${t.priority}">${esc(t.priority)}</small>` : ""}</div>
+      <div class="bctop"><a class="link" onclick="traceReference('${t.id}')" title="Open Trace">${t.id}</a>${c && c.part ? `<small class="part p${c.part === "Flow" ? "flow" : "ui"}">${c.part}${c.codes.length > 1 ? " · shared" : ""}</small>` : ""}${t.id.startsWith("UP") ? '<small class="kind">Unplanned</small>' : ""}${prioChip(t.priority)}</div>
       ${c && streamsOf(a).length > 1 ? `<b class="kh" title="${esc(t.titleEn || "")}">${esc(t.title)}</b>` : `<b class="kh">${esc(t.title)}</b>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}`}
-      <ul class="bcmeta"><li>${due}${c && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${(a.codes || []).length ? `<li class="codes">${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a></li>` : ""}${docs.length ? `<li>Deliverables ${signed}/${docs.length} signed off</li>` : ""}</ul>
+      <ul class="bcmeta"><li>${due}${c && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${(a.codes || []).length ? `<li class="codes">${c && c.own ? `<span class="code own" title="BA code of the shared Flow">${esc(c.own)} <small>${c.codes.length > 1 ? `Flow for ${c.codes.length} projects` : `Flow for ${esc(c.codes[0])}`}</small></span>` : ""}${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a></li>` : ""}${docs.length ? `<li>Deliverables ${signed}/${docs.length} signed off</li>` : ""}</ul>
       <div class="bcactions">${step.fn ? `<button type="button" class="btn small" onclick="${step.fn}">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}${["Assigned", "In Progress", DEMO].includes(w.status) && canWork() ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">${tasks.length ? "Add tasks" : "Break down"}</button>` : ""}</div>
       ${c && w.status !== "Done" && flowPending(a, c) ? `<small class="waits" title="Flow comes first. This is a reminder: the card can still move.">Flow for ${esc(c.codes.join(", "))} not done yet</small>` : ""}
       ${tasks.length && tasksDone === tasks.length && w.status === "In Progress" ? '<small class="bcnote ok">All tasks done. Mark the ticket done when ready.</small>' : ""}
@@ -555,7 +574,7 @@ function breakdownDialog(id, unit, code) {
   const dialog = document.getElementById("dialog");
   dialog.innerHTML = `<form class="recform breakdown" data-finish="${t.target || ""}" onsubmit="confirmBreakdown(event,'${id}','${esc(unit)}'${codeArg(code)})" oninput="breakSummary(this)" onchange="breakSummary(this)"><header><div><h3>Break down ${esc(id)}${c ? ` · ${esc(streamName(c))}` : ""}</h3><small>${esc(unit)} · ${esc(TEAMS[unit].bureau)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
     <div class="breakfile">
-      <div class="bf-title"><div class="ref"><b>${esc(t.id)}</b><span class="kindstamp">${kind}</span>${t.priority ? `<span class="prio ${t.priority.toLowerCase()}">${esc(t.priority)}</span>` : ""}</div><p class="kh">${esc(t.title)}</p>${t.titleEn ? `<p class="en">${esc(t.titleEn)}</p>` : ""}</div>
+      <div class="bf-title"><div class="ref"><b>${esc(t.id)}</b><span class="kindstamp">${kind}</span>${prioChip(t.priority)}</div><p class="kh">${esc(t.title)}</p>${t.titleEn ? `<p class="en">${esc(t.titleEn)}</p>` : ""}</div>
       <dl><dt>Planned finish</dt><dd>${t.target ? show("target", t.target, t) : "Not set"}</dd>${codeCrews(a) ? (c ? crewCodes : a.codes).map((x) => `<dt>${esc(x.code)}</dt><dd>${esc(x.project)}<small class="crewline">${esc(crewText(x))}</small></dd>`).join("") : `<dt>Leader</dt><dd>${esc(a.leader || "—")}</dd>${(a.members || []).length ? `<dt>Members</dt><dd>${esc(memberText(a))}</dd>` : ""}${scope ? `<dt>${(a.codes || []).length ? "BA codes" : "Projects"}</dt><dd>${esc(scope)}</dd>` : ""}`}${existing.length ? `<dt>Already created</dt><dd>${existing.map((k) => esc(k.title) + (codesOfTask(k).length > 1 ? " (shared)" : "")).join(", ")}</dd>` : ""}</dl>
     </div>
     <div class="trace breakmain">
@@ -668,7 +687,7 @@ function taskBoard(unit) {
     const [ticket, code] = key.split("|"), t = ticket && findTicket(ticket), list = shown.filter((k) => laneOf(k) === key);
     const a = t && (t.assign || []).find((x) => x.team === unit), w = a && ((code && workOf(a, code)) || a);
     const done = list.filter((k) => k.status === "Completed").length;
-    const head = t ? `<a class="link" onclick="traceReference('${t.id}')">${t.id}</a> ${code && w.codes ? `${w.codes.map((x) => `<span class="code">${esc(x)}</span>`).join(" + ")} ${w.part ? `<small class="part p${w.part === "Flow" ? "flow" : "ui"}">${w.part}${w.codes.length > 1 ? " · shared" : ""}</small> ` : ""}` : ""}<span class="kh">${esc(t.title)}</span>${t.titleEn ? ` <small class="en">${esc(t.titleEn)}</small>` : ""}` : "Tasks without a ticket";
+    const head = t ? `<a class="link" onclick="traceReference('${t.id}')">${t.id}</a> ${code && w.codes ? `${w.own ? `<span class="code own" title="BA code of the shared Flow">${esc(w.own)}</span> <small class="muted">for</small> ` : ""}${w.codes.map((x) => `<span class="code">${esc(x)}</span>`).join(" + ")} ${w.part ? `<small class="part p${w.part === "Flow" ? "flow" : "ui"}">${w.part}${w.codes.length > 1 ? " · shared" : ""}</small> ` : ""}` : ""}<span class="kh">${esc(t.title)}</span>${t.titleEn ? ` <small class="en">${esc(t.titleEn)}</small>` : ""}` : "Tasks without a ticket";
     const folded = !lateOnly && list.length && done === list.length;
     return `<${folded ? "details" : "div"} class="lane${folded ? " folded" : ""}"><${folded ? "summary" : "div"} class="lanehead">${head}<small class="count">${done}/${list.length} done</small>${t ? `<button type="button" class="btn small ghost" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})">Edit tasks</button>` : ""}${t && canWork() && w && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a)) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">Add tasks</button>` : ""}</${folded ? "summary" : "div"}>
       <div class="board" style="--cols:${TASK_COLS.length}">${TASK_COLS.map(([status, label]) => {
@@ -882,6 +901,10 @@ function variance(item) {
   if (start && start > today()) return ["", `Starts in ${plural(daysBetween(today(), start), "day")}`];
   return ["", start || target ? "" : "No plan set"];
 }
+// A browser cannot open P:\ paths, so Trace copies the path for pasting into File Explorer.
+function copyPath(btn) {
+  navigator.clipboard?.writeText(btn.dataset.path).then(() => { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy path"), 1500); }, () => prompt("Copy this path:", btn.dataset.path));
+}
 function traceReference(id, fromForm = false) {
   const item = findTicket(id);
   if (!item) return;
@@ -889,23 +912,25 @@ function traceReference(id, fromForm = false) {
   const chips = (text, cls = "") => String(text || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => `<span class="tag ${cls}${x.endsWith("(P)") ? " main" : ""}">${esc(x)}</span>`).join("");
   const owners = request ? `<div class="respline"><span>Requested by</span>${chips(item.requester) || "—"}<span>Responsible</span>${chips(item.bureau) || "—"}${item.dd ? `<span>Deputy Directors</span>${chips(item.dd, "dd")}` : ""}</div>` : "";
   const stamps = request ? show("decision", item.decision) + (item.decision === "Approved" ? " " + show("status", item.status) : "") : show("status", item.status);
+  const stampsAll = stamps + (item.priority ? " " + prioChip(item.priority) : "");
   const date = (key) => show(key, item[key], item);
   const [vClass, vText] = variance(item);
   const timing = `<div class="timing"><span class="tl">Plan</span><span>${item.start || item.target ? `${date("start")} <span class="to">→</span> ${date("target")}` : '<span class="muted">Not set</span>'}</span>
     <span class="tl">Actual</span><span>${item.actualStart || item.actualFinish ? `${date("actualStart")} <span class="to">→</span> ${date("actualFinish")}` : '<span class="muted">Not started</span>'}</span>
     ${vText ? `<span></span><span class="variance ${vClass}">${vText}</span>` : ""}</div>`;
   const about = (request
-    ? [["DT number", item.dt], ["Reason", item.reason], ["Priority", item.priority], ["Impact", item.impact], ["Remark", item.remark], ["Projects", (item.projects || []).join(", ")]]
-    : [["Priority", item.priority], ["Expected outcome", item.outcome], ["Remark", item.remark], ["Projects", (item.projects || []).join(", ")]]).filter(([, v]) => v);
+    ? [["DT number", item.dt], ["Requested on", item.requestedOn && shortDate(item.requestedOn)], ["Reason", item.reason], ["Impact", item.impact], ["Remark", item.remark], ["Projects", (item.projects || []).join(", ")]]
+    : [["Expected outcome", item.outcome], ["Remark", item.remark], ["Projects", (item.projects || []).join(", ")]]).filter(([, v]) => v);
   const hist = [...(item.history || [])].reverse(), assign = item.assign || [], inits = item.inits || [];
   const tasksOf = db.tasks.filter((k) => k.ticket === id), docsOf = db.documents.filter((d) => d.ticket === id);
   const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform" method="dialog"><header><div><h3>${esc(id)} · ${esc(item.title)} <span class="stamps">${stamps}</span></h3>${item.titleEn ? `<p class="entitle">${esc(item.titleEn)}</p>` : ""}<small>Search for ${esc(id)} in any list to find related records.</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">
+  dialog.innerHTML = `<form class="recform" method="dialog"><header><div><h3>${esc(id)} · ${esc(item.title)} <span class="stamps">${stampsAll}</span></h3>${item.titleEn ? `<p class="entitle">${esc(item.titleEn)}</p>` : ""}<small>Search for ${esc(id)} in any list to find related records.</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">
     <div class="nowat">${now.length ? "Now at: " + now.map((x) => `<b>${esc(x.label)}</b>, ${esc(x.note.charAt(0).toLowerCase() + x.note.slice(1))}`).join("; ") : `<b>Completed</b>${item.actualFinish ? " on " + shortDate(item.actualFinish) : ""}`}</div>
     ${owners}
     <ol class="steps">${steps.map((x) => `<li class="${x.state}"><i></i><b>${esc(x.label)}</b><small>${esc(x.note)}</small></li>`).join("")}</ol>
     <h4>Timing</h4>${timing}
     ${about.length ? `<h4>About</h4><dl>${about.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${(item.refDocs || []).length ? `<h4>Reference documents <small class="muted">on the share drive</small></h4><ul class="pathlist">${item.refDocs.map((x) => `<li><span class="refhead">${refChip(x.type)} <b>${esc(x.title)}</b><span class="path">${esc(x.path).replace(/\\/g, "\\<wbr>")}</span></span><button type="button" class="btn small ghost" onclick="copyPath(this)" data-path="${esc(x.path)}">Copy path</button></li>`).join("")}</ul>` : ""}
     <h4>Teams (${assign.length})</h4>${assign.length ? sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a))])]) : '<p class="muted">No teams assigned yet.</p>'}
     ${tasksOf.length ? `<h4>Tasks (${tasksOf.length})</h4>${sampleRows([["Team", "Task", "Owner", "Due", "Status"], ...tasksOf.map((k) => [TEAMS[k.unit] ? TEAMS[k.unit].label : esc(k.unit), esc(k.title), esc(k.owner) || "—", show("due", k.due, k), show("status", k.status)])])}` : ""}
     ${docsOf.length ? `<h4>Deliverables (${docsOf.length})</h4>${sampleRows([["Team", "Document", "Owner", "Due", "Status"], ...docsOf.map((d) => [TEAMS[d.unit] ? TEAMS[d.unit].label : esc(d.unit || "—"), esc(d.type), esc(d.owner), show("due", d.due, d), show("status", d.status) + (d.signedOn ? ` <small class="muted">${shortDate(d.signedOn)}</small>` : "")])])}` : ""}

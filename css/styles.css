@@ -347,7 +347,6 @@ summary{cursor:pointer}
 .bctop{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12.5px}
 .bctop .kind{color:var(--ink2);font-size:11.5px}
 .bctop .prio{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--ink2)}
-.bctop .prio.pHigh{color:var(--seal)}
 .bcard .kh{display:block;font-weight:600;line-height:1.45}
 .bcard .en{display:block;color:var(--ink2);font-size:12px}
 .bcmeta{list-style:none;margin:7px 0 8px;padding:0;font-size:12px;color:var(--ink2)}
@@ -450,7 +449,6 @@ dialog:has(.pickform){width:min(1000px,96vw)}
 .pickfile .ref b{font-size:14px;letter-spacing:.02em}
 .kindstamp{border:1.5px solid var(--ink2);color:var(--ink2);font-size:11px;font-weight:700;padding:0 6px;border-radius:2px;transform:rotate(-2deg)}
 .pickfile .prio{font-size:12px;font-weight:600;color:var(--ink2)}
-.pickfile .prio.high{color:var(--seal)}
 .pickfile h4.kh{font-family:var(--doc);font-size:17px;line-height:1.45;margin:2px 0}
 .pickfile p.en{margin:0 0 12px;color:var(--ink2);font-size:13px}
 .pickfile .tsum{border:0;background:none;padding:0;border-top:1px dashed #c9b98a;padding-top:12px;border-radius:0}
@@ -487,7 +485,6 @@ dialog:has(.pickform){width:min(1000px,96vw)}
 .breakfile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;background:var(--manila2);border-bottom:1px solid var(--line);padding:14px 24px}
 .breakfile .ref{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:2px}
 .breakfile .prio{font-size:12px;font-weight:600;color:var(--ink2)}
-.breakfile .prio.high{color:var(--seal)}
 .breakfile p.kh{font-family:var(--doc);font-size:16px;line-height:1.45;margin:0}
 .breakfile p.en{margin:0;color:var(--ink2);font-size:13px}
 .breakfile dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-size:13px;align-self:start}
@@ -545,9 +542,15 @@ small.waits{display:inline-block;margin-top:4px;padding:0 6px;border:1px dashed 
 .workpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12.5px}
 .workpick>span{font-weight:600;color:var(--ink2);margin-right:2px}
 .workpick small{flex-basis:100%;font-size:11.5px}
-.oneflow{display:none;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:2px;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.oneflow{display:none;gap:8px;margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:2px;font-size:12.5px;color:var(--ink2)}
+.oneflow>label:first-child{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
 .oneflow b{color:var(--ink)}
-.pickmain section:has(.codeblock + .codeblock) .oneflow{display:flex}
+.pickmain section:has(.codeblock + .codeblock) .oneflow{display:grid}
+.oneflow .flowcode{display:none;grid-template-columns:max-content 180px;justify-content:start;align-items:center;gap:4px 10px;margin-left:22px;color:var(--ink);font-weight:600}
+.oneflow .flowcode small{grid-column:1/-1;color:var(--ink2);font-weight:400}
+.oneflow:has([name=oneflow]:checked) .flowcode{display:grid}
+.recform .oneflow .flowcode input{width:180px;text-transform:uppercase}
+.code.own{border-style:dashed}
 /* Board: Flow and UI/UX cards */
 small.part{font-size:11px;font-weight:700;padding:0 6px;border-radius:2px;border:1px solid currentColor}
 small.part.pflow{color:#2b7673;background:#e6f1f0}
@@ -565,3 +568,31 @@ details.lane.folded[open]>summary{border-bottom:1px solid var(--line2)}
 details.lane.folded[open]>summary::before{content:"▾"}
 details.lane.folded:not([open]) .lanehead .kh{font-weight:500;color:var(--ink2)}
 .lanehead .en{flex:1 1 0;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Pick-up: a code with both stages asks for the Flow's own BA code, unless one shared Flow covers every code. */
+.workpick .flowown{display:none;align-items:center;gap:8px;margin-left:10px;font-weight:600;color:var(--ink)}
+.codeblock:has([name=bapart][value="Flow"]:checked):has([name=bapart][value="UI/UX"]:checked) .flowown{display:inline-flex}
+.pickmain section:has(.codeblock + .codeblock):has([name=oneflow]:checked) .flowown{display:none !important}
+.recform .workpick .flowown input{width:150px;text-transform:uppercase}
+/* Reference documents in a form: type + title + remove on one line, the share-drive path under them. */
+.refs{display:grid;gap:8px;justify-items:start}
+.refrow{display:grid;grid-template-columns:160px 1fr auto;gap:6px;width:100%;padding:8px;border:1px solid var(--line2);border-radius:2px;background:var(--paper)}
+.recform .refrow .refpath{grid-column:1/-1;font-size:12.5px}
+.recform .refrow select{border-left:4px solid var(--lc,var(--line));font-weight:600;color:var(--lc,var(--ink))}
+.refrow .x{border:0;background:none;padding:0 6px;font-size:16px;cursor:pointer;color:var(--ink2)}
+.refchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.refhead{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center}
+.refhead .path{grid-column:1/-1}
+.pathlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pathlist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;border:1px solid var(--line2);border-radius:2px;background:var(--paper)}
+.pathlist .path{font-size:12.5px;overflow-wrap:anywhere;color:var(--ink)}
+.pathlist .btn{white-space:nowrap;flex:none}
+/* Priority: one colour per level, on chips everywhere and as a picker in forms. */
+.prio.lchip,.bctop .prio.lchip,.pickfile .prio.lchip,.breakfile .prio.lchip{color:var(--lc);font-size:11.5px}
+.priopick{display:flex;flex-wrap:wrap;gap:6px}
+.priopick label{position:relative;cursor:pointer}
+.priopick input{position:absolute;opacity:0}
+.priopick span{display:inline-block;padding:3px 10px;border:1px solid var(--lc);border-left-width:4px;border-radius:2px;font-size:12.5px;font-weight:600;color:var(--lc);background:color-mix(in srgb,var(--lc) 9%,var(--sheet));opacity:.7}
+.priopick .none{--lc:var(--muted)}
+.priopick .none span{border-style:dashed;border-left-width:1px}
+.priopick input:checked+span{opacity:1;box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--lc)}
+.priopick input:focus-visible+span{outline:2px solid var(--lc);outline-offset:3px}
