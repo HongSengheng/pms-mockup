@@ -18,7 +18,7 @@ let currentPage = "dashboard";
 
 /* ---------- Saved data ---------- */
 const STORE_KEY = "dict-pms-mockup-v3";
-const state = { db, qa, workflows, builds, timesheet, officers, bureaus, BUREAUS, adminLog };
+const state = { db, qa, workflows, builds, officers, bureaus, BUREAUS, adminLog };
 function save() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -90,6 +90,12 @@ const OLD_DOC_TYPES = { "Business Requirement (BRD)": "System Requirement Docume
 for (const d of db.documents) if (!DOC_TYPES.includes(d.type)) d.type = OLD_DOC_TYPES[d.type] || "Other";
 // Document status is now whether the PM has collected it: signed-off and reviewed ones count as collected.
 for (const d of db.documents) if (!DOC_STATUS.includes(d.status)) { const done = ["Signed Off", "Reviewed"].includes(d.status); d.status = done ? "Collected" : "Missing"; d.collectedOn ||= done ? d.signedOn || "" : ""; delete d.signedOn; }
+// Timesheets now have two sign-offs: Submitted became In Review (the chief's turn); one "decided" pair became approved or returned.
+for (const t of db.timesheets || []) {
+  if (t.status === "Submitted") t.status = "In Review";
+  if (t.decidedOn) Object.assign(t, t.status === "Returned" ? { returnedBy: t.decidedBy, returnedOn: t.decidedOn } : { approvedBy: t.decidedBy, approvedOn: t.decidedOn });
+  delete t.decidedBy; delete t.decidedOn;
+}
 // BA's "Demo & Revising" step is now called In Review, like Development's.
 for (const r of [...db.actions, ...db.unplanned]) for (const a of r.assign || []) for (const x of [a, ...(a.codes || []), ...(a.streams || [])]) if (x.status === "Demo & Revising") x.status = "In Review";
 go("dashboard");

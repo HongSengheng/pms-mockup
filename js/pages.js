@@ -606,8 +606,6 @@ const versionLink = (v) => `<a class="link" onclick="openVersion('${v.id}')">Ope
 const taskScope = (t) => t.version || t.project || "Unassigned";
 
 /* ---------- Pages ---------- */
-const timeSection = (title, entries, empty) =>
-  exportPanel(title, sampleRows([["Date", "Officer", "Task", "Hours", "Status"], ...entries.map((t) => [t[0], esc(t[4]), esc(t[1]), t[2], status(t[3])])], empty));
 
 // Drops the heading that head() puts at the start of a screen.
 const withoutHead = (html) => html.slice(html.indexOf("</div></div>") + "</div></div>".length);
@@ -695,7 +693,7 @@ function workPage(unit) {
   else if (tab === "Task List") body = taskList(unit, mine);
   else if (tab === "Documents") body = register("documents", { filter: (d) => d.unit === unit, preset: { unit }, title: unit + " documents", hide: ["unit"], merge: DOC_MERGE, empty: "No documents yet. Add each document this team produces, such as a BRD, and link it to its ticket." });
   else if (tab === "Label List") body = register("labels", { filter: (l) => l.unit === unit, preset: { unit }, title: unit + " labels", hide: ["unit"], merge: [{ label: "Label", keys: ["name", "color"], cell: (r) => labelChip(r.name, r.unit) }], empty: "No labels yet. Labels group this team's tasks, for example Requirement or Bug." });
-  else if (tab === "Timesheet") body = timeSection(unit + " timesheet", timesheet.filter((t) => mine.some((m) => `${taskScope(m)} · ${m.title}` === t[1])), "No time recorded for this team's tasks yet. Officers record hours under Project Control, Timesheet.");
+  else if (tab === "Timesheet") body = timesheetView(staffOf(unit).map((o) => o.name), unit + " timesheet");
   else body = teamProjects(unit, mine, tickets);
   const thisMonth = today().slice(0, 7);
   const lateTickets = tickets.filter(({ t, a }) => a.status !== "Done" && a.status !== "Waiting" && t.target && t.target < today()).length;
@@ -729,7 +727,7 @@ function versionPage() {
   const content = {
     Overview: () => `<div class="cards">${metric("Status", show("status", v.status), "Version lifecycle")}${metric("Progress", Number(v.progress) + "%", "Recorded value")}${metric("Target", esc(v.target), "Started " + esc(v.start))}${metric("Open tasks", db.tasks.filter((t) => mine(t) && t.status !== "Completed").length, "All work units")}</div>` + register("charters", { filter: mine, preset: { version: name } }),
     Tasks: () => register("tasks", { filter: mine, preset: { version: name } }),
-    Timesheets: () => timeSection("Time recorded", timesheet.filter((t) => t[1].startsWith(name + " "))),
+    Timesheets: () => versionHours(name),
     Delivery: () => panel("Delivery screens", `<p>${link("sdlc", "SDLC Workflow")} covers every version. ${link("qarequest", "QA Request &amp; UAT")} and ${link("jenkins", "Jenkins Build &amp; Deploy")} use the Human Resource System sample.</p>`),
     "Risks & Documents": () => register("risks", { filter: mine, preset: { version: name } }) + register("documents", { filter: mine, preset: { version: name } }),
     "Audit History": () => panel("Audit history (all records)", auditTable()),
@@ -788,6 +786,11 @@ function waitingOnYou() {
   [...db.actions, ...db.unplanned].forEach((t) => (t.assign || []).filter((a) => a.status === "Open").forEach((a) =>
     add([a.team === "Quality Assurance" ? "qalead" : "chief"], t.id, `Pick up ${esc(t.title)} for ${esc(a.team)}`, `<span class="tag st-Open">Open</span>`, `go('${t.id.startsWith("AP") ? "action" : "unplanned"}')`)));
   db.tasks.filter(isOverdue).forEach((t) => add(["pm", "chief", "devlead", "qalead", "member", "tester"], t.id, `${esc(t.title)} (${esc(t.owner)})`, show("due", t.due, t), `go('${unitPage(t.unit)}')`));
+  // Weekly timesheets: the bureau chief reviews, then the PM approves; the officer fixes a returned one.
+  const sheetItem = (roles, verb, s, state) => add(roles, s.id, `${verb} ${esc(s.officer)}'s timesheet (week of ${weekLabel(s.week)}, ${hoursText(sheetTotal(s))})`, state, `sheetDialog('${esc(s.officer)}','${s.week}')`);
+  db.timesheets.filter((s) => s.status === "In Review" && canReviewFor(s.officer)).forEach((s) => sheetItem(["chief"], "Review", s, `Submitted ${shortDate(s.submittedOn)}`));
+  db.timesheets.filter((s) => s.status === "Reviewed").forEach((s) => sheetItem(["pm"], "Approve", s, `Reviewed ${shortDate(s.reviewedOn)}`));
+  db.timesheets.filter((s) => s.status === "Returned").forEach((s) => add(["member"], s.id, `Fix ${esc(s.officer)}'s timesheet (week of ${weekLabel(s.week)}): ${esc(s.reason)}`, status("Returned"), `sheetDialog('${esc(s.officer)}','${s.week}')`));
   const turn = QA_TURN[qa.step];
   if (turn) add([turn[0]], qa.ref || "QA request", `${turn[1]} for Human Resource System v1.0.0`, status(turn[0] === "deploy" ? "Awaiting deployment" : "Pending"), "go('qarequest')");
   items.sort((x, y) => x.rank - y.rank);
@@ -825,15 +828,6 @@ function managementPage() {
   const picker = `<select onchange="ui.group=this.value;go('managementreport')">${Object.entries(GROUPS).map(([k, label]) => `<option value="${k}" ${k === ui.group ? "selected" : ""}>Group by: ${label}</option>`).join("")}</select>`;
   return head("Report for Management", "Task delivery grouped as you choose.") +
     exportPanel("Management summary", sampleRows([[GROUPS[ui.group], "Tasks", "Completed", "Overdue", "Completion"], ...rows]), picker);
-}
-
-// Totals of timesheet hours per officer or per task.
-function timeReport(title, label, column) {
-  const rows = [...new Set(timesheet.map((t) => t[column]))].map((group) => {
-    const hours = (s) => timesheet.filter((t) => t[column] === group && t[3] === s).reduce((sum, t) => sum + t[2], 0);
-    return [esc(group), hours("Approved") + "h", hours("Submitted") + "h"];
-  });
-  return exportPanel(title, searchBox + sampleRows([[label, "Approved", "Pending"], ...rows]));
 }
 
 function adminReport() {

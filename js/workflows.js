@@ -38,7 +38,7 @@ const tone = (s) =>
   : /Fail|Blocked|Rejected/.test(s) ? "red"
   : /Pending|Returned|Retest|Delayed|Awaiting|Unstable/.test(s) ? "amber"
   : /Not |Draft/.test(s) ? "gray"
-  : /Progress|Testing|Deploying|Submitted|Running/.test(s) ? "blue" : "";
+  : /Progress|Testing|Deploying|Submitted|Running|Review/.test(s) ? "blue" : "";
 const status = (s) => pill(s, tone(s));
 
 /* ---------- QA Request, UAT and production release (section 9) ---------- */
@@ -193,26 +193,6 @@ function jenkinsPage() {
     panel("Execution history", sampleRows([["Build", "Version", "Branch / Tag", "Build result", "DEV deployment", "Time"], ...builds]));
 }
 
-/* ---------- Timesheet entry and approval (section 3.4) ---------- */
-const timesheet = [["10 Dec 2026", "Tax on Income - ToI e-Filing v1.3.3 · API implementation", 6, "Submitted", "Officer A"], ["09 Dec 2026", "Tax on Income - ToI e-Filing v1.3.3 · Code review", 2, "Approved", "Officer A"]];
-function addTime() {
-  const task = val("timeTask"), hours = Number(val("timeHours"));
-  if (!(hours > 0 && hours <= 24)) return alert("Enter hours between 0 and 24.");
-  timesheet.unshift([new Date().toLocaleDateString("en-GB", { dateStyle: "medium" }), task, hours, "Submitted", val("timeOfficer")]);
-  go("timesheet");
-}
-function approveTime(index) {
-  timesheet[index][3] = "Approved";
-  go("timesheet");
-}
-function timesheetPage() {
-  const sum = (s) => timesheet.filter((t) => t[3] === s).reduce((total, t) => total + t[2], 0);
-  const approver = ["admin", "pm", "chief"].includes(role);
-  return head("Timesheet", "Members confirm their own hours. GitLab activity is a reference only and never counts as hours worked.") +
-    `<div class="cards">${metric("Approved", sum("Approved") + "h", "Sample entries")}${metric("Awaiting approval", sum("Submitted") + "h", "PM / leader review")}</div>` +
-    panel("Record time", only("member", `<div class="formgrid"><div class="field"><label>Officer</label><select id="timeOfficer">${options(officerNames().map(esc))}</select></div><div class="field"><label>Assigned task</label><select id="timeTask">${options(db.tasks.map((t) => esc(`${taskScope(t)} · ${t.title}`)))}</select></div><div class="field"><label>Hours</label><input id="timeHours" type="number" min="0.5" max="24" step="0.5"></div></div>${button("Submit entry", "addTime()", true)}`)) +
-    panel("Entries", sampleRows([["Date", "Task", "Hours", "Status", ""], ...timesheet.map((t, i) => [t[0], esc(t[1]), t[2], status(t[3]), approver && t[3] === "Submitted" ? button("Approve", `approveTime(${i})`) : ""])]));
-}
 
 /* ---------- Six core management reports (section 12.2) ---------- */
 const REPORTS = {
@@ -247,11 +227,7 @@ const departmentDashboard = pages.dashboard;
 Object.assign(pages, {
   qarequest: qaPage,
   jenkins: jenkinsPage,
-  timesheet: () => {
-    const [tab, bar] = tabs("timesheet", ["My Entries", "By Member", "By Project"]);
-    const content = { "My Entries": timesheetPage, "By Member": () => timeReport("Hours by member", "Officer", 4), "By Project": () => timeReport("Hours by project and task", "Project / Task", 1) };
-    return tab === "My Entries" ? bar + content[tab]() : head("Timesheet", "Totals from all time entries.") + bar + content[tab]();
-  },
+  timesheet: () => timesheetMain(),
   dashboard: () => `<div class="continuity"><b>${ROLES[role]} workspace:</b> ${FOCUS[role][0]} ${FOCUS[role][1].map((k) => `<a class="link" onclick="go('${k}')">${LINKS[k]}</a>`).join(" · ")}</div>` + departmentDashboard(),
   managementreport: () => managementSummary() +
     `<div class="tabs">${Object.keys(REPORTS).map((name, i) => `<button class="${name === report ? "active" : ""}" onclick="showReport(${i})">${name}</button>`).join("")}</div>` +
