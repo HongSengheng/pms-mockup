@@ -85,4 +85,11 @@ for (const r of [...db.actions, ...db.unplanned]) {
 }
 // Older saved data used Medium; the scale is now Critical, High, Normal, Low, Lowest.
 for (const r of [...db.actions, ...db.unplanned]) if (r.priority === "Medium") r.priority = "Normal";
+// Document types were replaced by DICT's own list.
+const OLD_DOC_TYPES = { "Business Requirement (BRD)": "System Requirement Document", "Software Requirement Spec (SRS)": "System Requirement Document", "Process Map": "Business Flow Diagram", "Technical Design": "System Architecture Diagram", "Database Design": "Entity Relationship Diagram", "Test Report": "Testing Report", "Security Report": "Testing Report" };
+for (const d of db.documents) if (!DOC_TYPES.includes(d.type)) d.type = OLD_DOC_TYPES[d.type] || "Other";
+// Document status is now whether the PM has collected it: signed-off and reviewed ones count as collected.
+for (const d of db.documents) if (!DOC_STATUS.includes(d.status)) { const done = ["Signed Off", "Reviewed"].includes(d.status); d.status = done ? "Collected" : "Missing"; d.collectedOn ||= done ? d.signedOn || "" : ""; delete d.signedOn; }
+// BA's "Demo & Revising" step is now called In Review, like Development's.
+for (const r of [...db.actions, ...db.unplanned]) for (const a of r.assign || []) for (const x of [a, ...(a.codes || []), ...(a.streams || [])]) if (x.status === "Demo & Revising") x.status = "In Review";
 go("dashboard");
