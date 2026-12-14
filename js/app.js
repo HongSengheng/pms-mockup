@@ -90,6 +90,15 @@ const OLD_DOC_TYPES = { "Business Requirement (BRD)": "System Requirement Docume
 for (const d of db.documents) if (!DOC_TYPES.includes(d.type)) d.type = OLD_DOC_TYPES[d.type] || "Other";
 // Document status is now whether the PM has collected it: signed-off and reviewed ones count as collected.
 for (const d of db.documents) if (!DOC_STATUS.includes(d.status)) { const done = ["Signed Off", "Reviewed"].includes(d.status); d.status = done ? "Collected" : "Missing"; d.collectedOn ||= done ? d.signedOn || "" : ""; delete d.signedOn; }
+// Projects now record managers instead of one PM, and an owner instead of a lead bureau.
+for (const p of db.projects) {
+  if (p.pm !== undefined) { p.managers ||= p.pm === "To be assigned" ? "" : p.pm; delete p.pm; }
+  if (p.bureau !== undefined) { p.owner ||= p.bureau; delete p.bureau; }
+  p.leaders ||= {};
+}
+// Project lifecycle is now worked out from the versions; only "on hold" is kept. Versions have no Completed: it is Closed.
+for (const p of db.projects) { if (p.lifecycle === "On Hold" || p.onHold) p.pause ||= "On Hold"; delete p.lifecycle; delete p.onHold; }
+for (const v of db.versions) if (v.status === "Completed") v.status = "Closed";
 // Timesheets now have two sign-offs: Submitted became In Review (the chief's turn); one "decided" pair became approved or returned.
 for (const t of db.timesheets || []) {
   if (t.status === "Submitted") t.status = "In Review";

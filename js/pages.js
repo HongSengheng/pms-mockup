@@ -3,29 +3,38 @@
 const UNITS = { ba: "Business Analyst", db: "Database Management", dev: "Development", qa: "Quality Assurance", security: "Security Assurance", training: "Training", media: "Media", instruction: "Instruction", deployment: "Deployment", pm: "Project Management" };
 const TASK_STATUS = ["Not Started", "In Progress", "Completed", "Delayed", "Blocked"];
 const HEALTH = ["On Track", "At Risk", "Critical", "Not Assessed"];
-const LIFECYCLE = ["Planning", "In Progress", "On Hold", "Completed", "Closed"];
+// A version is Closed once it is signed off; there is no separate Completed.
+const VERSION_STATUS = ["Planning", "In Progress", "On Hold", "Closed"];
 
 const DEPUTY_DIRECTORS = ["DD. Sout Saret", "DD. Hak Pagna", "DD. Vanrin"];
 
 const db = {
   projects: [
-    { id: "SYS-001", name: "Tax on Income - ToI e-Filing", bureau: "R&DB", pm: "PM A", health: "At Risk", lifecycle: "In Progress" },
-    { id: "SYS-002", name: "GDT HomeTax / Cambodia Tax Administration System (Web)", bureau: "R&DB", pm: "PM B", health: "On Track", lifecycle: "In Progress" },
-    { id: "SYS-003", name: "Tax Certificate Management System", bureau: "R&DB", pm: "PM C", health: "On Track", lifecycle: "Closed" },
-    { id: "SYS-004", name: "Human Resource System", bureau: "R&DB", pm: "PM A", health: "On Track", lifecycle: "In Progress" },
-    { id: "SYS-005", name: "Receiving Payment System", bureau: "R&DB", pm: "PM B", health: "On Track", lifecycle: "In Progress" },
-    { id: "SYS-006", name: "Tax on Income - ToI e-Filing (Admin)", bureau: "R&DB", pm: "PM A", health: "On Track", lifecycle: "In Progress" },
-    { id: "SYS-007", name: "Tax Certificate Management System for Officer", bureau: "R&DB", pm: "PM C", health: "Not Assessed", lifecycle: "Planning" },
-    { id: "SYS-008", name: "Expense Management System", bureau: "R&DB", pm: "PM B", health: "At Risk", lifecycle: "In Progress" },
-    { id: "SYS-009", name: "Enterprise Audit System", bureau: "R&DB", pm: "PM C", health: "Not Assessed", lifecycle: "Planning" },
-    { id: "SYS-010", name: "GDT HomeTax / Cambodia Tax Administration System (App)", bureau: "R&DB", pm: "PM B", health: "On Track", lifecycle: "In Progress" },
+    { id: "SYS-001", code: "DICT-WEB-TOI", nameKh: "ប្រព័ន្ធដាក់លិខិតប្រកាសពន្ធលើប្រាក់ចំណូលតាមអេឡិចត្រូនិក", name: "Tax on Income - ToI e-Filing", shortcut: "TOI", platform: "Web", type: "External", owner: "DLT", targetUsers: "Taxpayers", managers: "PM A", coordinators: "Coordinator A", leaders: {"Business Analyst": "Officer B", "Development": "Officer A", "Database Management": "Officer C", "Quality Assurance": "QA Tester A", "Security Assurance": "Officer H"}, health: "At Risk", healthReason: "Regression defects still open and the code review is late; v1.3.3 may slip past 31 Dec.", healthOn: "2026-12-09", healthBy: "Project Manager" },
+    { id: "SYS-002", code: "DICT-WEB-HOMETAX", nameKh: "ប្រព័ន្ធរដ្ឋបាលសារពើពន្ធកម្ពុជា (គេហទំព័រ)", name: "GDT HomeTax / Cambodia Tax Administration System (Web)", shortcut: "HOMETAX", platform: "Web", type: "External", owner: "DSMT", targetUsers: "Taxpayers, Public", managers: "PM B", coordinators: "Coordinator B", leaders: {"Business Analyst": "Officer D", "Development": "Officer A", "Quality Assurance": "QA Tester A"}, health: "On Track" },
+    { id: "SYS-003", code: "DICT-WEB-TCM", nameKh: "ប្រព័ន្ធគ្រប់គ្រងវិញ្ញាបនបត្រពន្ធដារ", name: "Tax Certificate Management System", shortcut: "TCM", platform: "Web", type: "External", owner: "DLT", targetUsers: "Taxpayers", managers: "PM C", coordinators: "", leaders: {"Business Analyst": "Officer B", "Development": "Officer A"}, health: "On Track" },
+    { id: "SYS-004", code: "DICT-WEB-HRS", nameKh: "ប្រព័ន្ធគ្រប់គ្រងធនធានមនុស្ស", name: "Human Resource System", shortcut: "HRS", platform: "Web", type: "Internal", owner: "DAGA", targetUsers: "Internal officers", managers: "PM A", coordinators: "Coordinator A", leaders: {"Business Analyst": "Officer D", "Development": "Officer A", "Quality Assurance": "QA Tester A", "Deployment": "Officer H"}, health: "On Track" },
+    { id: "SYS-005", code: "DICT-WEB-RPS", nameKh: "ប្រព័ន្ធទទួលការបង់ប្រាក់", name: "Receiving Payment System", shortcut: "RPS", platform: "Web", type: "Internal", owner: "DAGA", targetUsers: "Internal officers", managers: "PM B", coordinators: "", leaders: {"Business Analyst": "Officer B"}, health: "On Track" },
+    { id: "SYS-006", code: "DICT-WEB-TOIADM", nameKh: "ប្រព័ន្ធដាក់លិខិតប្រកាសពន្ធលើប្រាក់ចំណូល (រដ្ឋបាល)", name: "Tax on Income - ToI e-Filing (Admin)", shortcut: "TOIADM", platform: "Web", type: "Internal", owner: "DLT", targetUsers: "Internal officers", managers: "PM A", coordinators: "Coordinator A", leaders: {"Business Analyst": "Officer D"}, health: "On Track" },
+    { id: "SYS-007", code: "DICT-WEB-TCMO", nameKh: "ប្រព័ន្ធគ្រប់គ្រងវិញ្ញាបនបត្រពន្ធដារសម្រាប់មន្ត្រី", name: "Tax Certificate Management System for Officer", shortcut: "TCMO", platform: "Web", type: "Internal", owner: "DLT", targetUsers: "Internal officers", managers: "PM C", coordinators: "", leaders: {}, health: "Not Assessed", pause: "On Hold", pausedOn: "2026-12-01", pausedBy: "Project Manager", pauseReason: "Waiting for the officer user list from the Tax Certificate office.", resumeOn: "2027-01-15" },
+    { id: "SYS-008", code: "DICT-WEB-EMS", nameKh: "ប្រព័ន្ធគ្រប់គ្រងការចំណាយ", name: "Expense Management System", shortcut: "EMS", platform: "Web", type: "Internal", owner: "DAGA", targetUsers: "Internal officers", managers: "PM B", coordinators: "Coordinator B", leaders: {"Business Analyst": "Officer D"}, health: "At Risk", healthReason: "Users asked for changes to the approval screens at the demo; BA is revising, so development cannot start yet.", healthOn: "2026-12-10", healthBy: "Project Manager" },
+    { id: "SYS-009", code: "DICT-API-EAS", nameKh: "ប្រព័ន្ធសវនកម្មសហគ្រាស", name: "Enterprise Audit System", shortcut: "EAS", platform: "API", type: "Internal", owner: "DSMT", targetUsers: "Other agencies", managers: "PM C", coordinators: "", leaders: {}, health: "Not Assessed" },
+    { id: "SYS-010", code: "DICT-APP-HOMETAX", nameKh: "ប្រព័ន្ធរដ្ឋបាលសារពើពន្ធកម្ពុជា (កម្មវិធីទូរស័ព្ទ)", name: "GDT HomeTax / Cambodia Tax Administration System (App)", shortcut: "HOMETAX", platform: "Mobile App", type: "External", owner: "DSMT", targetUsers: "Taxpayers, Public", managers: "PM B", coordinators: "Coordinator B", leaders: {"Development": "Officer A"}, health: "On Track" },
+    { id: "SYS-011", code: "DICT-DESK-KIOSK", nameKh: "ម៉ាស៊ីនបង់ពន្ធតាមអនឡាញ", name: "Online Tax Payment Kiosk", shortcut: "KIOSK", platform: "Desktop", type: "External", owner: "DAGA", targetUsers: "Public", managers: "PM C", coordinators: "", leaders: {}, health: "At Risk", pause: "Suspended", pausedOn: "2026-11-20", pausedBy: "Project Manager", pauseReason: "Director decision: stop until the new payment regulation is issued.", pauseRef: "DT 2026/1187 · MoM 19 Nov 2026" },
   ],
   versions: [
     { id: "VER-001", project: "Tax on Income - ToI e-Filing", version: "v1.3.3", start: "2026-09-01", target: "2026-12-31", status: "In Progress", progress: 65 },
-    { id: "VER-002", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "v2.1", start: "2026-09-15", target: "2026-12-30", status: "In Progress", progress: 82 },
+    { id: "VER-002", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "v2.1", start: "2026-09-15", target: "2026-12-10", status: "In Progress", progress: 82 },
     { id: "VER-003", project: "Tax Certificate Management System", version: "v1.7", start: "2026-06-01", target: "2026-11-30", status: "Closed", progress: 100 },
     { id: "VER-004", project: "Human Resource System", version: "v1.0.0", start: "2026-10-01", target: "2026-12-30", status: "In Progress", progress: 70 },
     { id: "VER-005", project: "Tax on Income - ToI e-Filing", version: "v1.3.4", start: "2026-12-06", target: "2026-12-31", status: "In Progress", progress: 40 },
+    // Samples for each project lifecycle: a closed version beside a live one, a project whose only version is on hold,
+    // one whose only version is still being planned, and an on-hold project whose version had started.
+    { id: "VER-006", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "v2.0", start: "2026-03-02", target: "2026-08-31", status: "Closed", progress: 100 },
+    { id: "VER-007", project: "Tax on Income - ToI e-Filing (Admin)", version: "v1.0", start: "2026-10-01", target: "2027-01-29", status: "On Hold", progress: 30 },
+    { id: "VER-008", project: "Enterprise Audit System", version: "v1.0", start: "2027-02-01", target: "2027-07-30", status: "Planning", progress: 0 },
+    { id: "VER-010", project: "Online Tax Payment Kiosk", version: "v1.0", start: "2026-08-03", target: "2026-12-18", status: "In Progress", progress: 25 },
+    { id: "VER-009", project: "Tax Certificate Management System for Officer", version: "v1.0", start: "2026-11-02", target: "2027-03-31", status: "In Progress", progress: 15 },
   ],
   actions: [
     { id: "AP-026", title: "កែលម្អរបាយការណ៍ ToI e-Filing", titleEn: "Improve ToI e-Filing reporting", priority: "High", start: "2026-11-05", target: "2027-01-20", actualStart: "2026-11-06", status: "In Progress", outcome: "Accurate reports", projects: ["Tax on Income - ToI e-Filing v1.3.3"],
@@ -116,7 +125,7 @@ const db = {
     { id: "DOC-115", type: "Other", title: "Vendor quotation for QR gateway", code: "", unit: "", ticket: "AP-028", version: "Receiving Payment System", updatedOn: "2026-12-09", status: "Collected (soft copy only)", collectedOn: "2026-12-09", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Receiving Payment System\\Quotation QR gateway.pdf" },
   ],
   risks: [{ id: "RSK-001", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Open regression defects", severity: "High", owner: "R&DB Lead", status: "Open" }],
-  signoffs: [{ id: "SO-026", version: "Tax Certificate Management System v1.7", preparedBy: "PM C", approver: "IT Director", date: "", openItems: 1, status: "Pending Sign-off" }],
+  signoffs: [{ id: "SO-021", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", preparedBy: "PM B", approver: "IT Director", date: "2026-09-10", openItems: 0, status: "Signed Off" }, { id: "SO-026", version: "Tax Certificate Management System v1.7", preparedBy: "PM C", approver: "IT Director", date: "", openItems: 1, status: "Pending Sign-off" }],
   tasks: [
     { id: "TSK-001", unit: "Development", ticket: "AP-026", project: "Tax on Income - ToI e-Filing", version: "Tax on Income - ToI e-Filing v1.3.3", title: "API implementation", owner: "Officer A", due: "2026-12-18", status: "In Progress", label: "Feature" },
     { id: "TSK-002", unit: "Development", ticket: "AP-026", project: "Tax on Income - ToI e-Filing", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Code review", owner: "Officer A", due: "2026-12-05", status: "Delayed", label: "" },
@@ -168,6 +177,11 @@ const ui = { project: "SYS-001", version: "VER-001", tab: {}, group: "bureau" };
 
 const versionNames = () => db.versions.map((v) => `${v.project} ${v.version}`);
 const officerNames = () => officers.filter((o) => o.active).map((o) => o.name);
+// Project people: managers and coordinators are officers with that account role; leaders are picked per SDLC team.
+const namesWithAccess = (access) => officers.filter((o) => o.active && o.access === access).map((o) => o.name);
+const PLATFORMS = { Web: "WEB", "Mobile App": "APP", Desktop: "DESK", API: "API" }; // platform → its part of the project code
+const TARGET_USERS = ["Internal officers", "Other departments", "Taxpayers", "Other agencies", "Public"];
+const projectCode = (r) => (r.platform && r.shortcut ? `DICT-${PLATFORMS[r.platform]}-${r.shortcut}` : "");
 
 // Requesting units offered in the Unplanned Request form, by group. "" is the ungrouped external units.
 const REQUEST_UNITS = () => ({ "": ["DAGA", "DSMT", "DLT"], Internal: BUREAUS }); // BUREAUS loads later, so read it on demand
@@ -258,8 +272,15 @@ function ownerText(box) {
 }
 // Field: [key, label, type or list of choices, optional?]
 const REG = {
-  projects: { prefix: "SYS", title: "Project", fields: [["name", "Project name"], ["bureau", "Lead bureau", () => BUREAUS], ["pm", "Project Manager"], ["health", "Health", HEALTH], ["lifecycle", "Lifecycle", LIFECYCLE]] },
-  versions: { prefix: "VER", title: "Version", fields: [["project", "Project", () => db.projects.map((p) => p.name)], ["version", "Version"], ["start", "Start date", "date"], ["target", "Target date", "date"], ["status", "Status", LIFECYCLE], ["progress", "Progress %", "number"]] },
+  projects: { prefix: "SYS", title: "Project", fields: [["nameKh", "Project name (KH)"], ["name", "Project name (EN)"],
+    ["shortcut", "Shortcut", "text", false, { hint: "TOI — letters and digits, becomes part of the project code" }], ["platform", "Platform", ["", ...Object.keys(PLATFORMS)]], ["type", "Type", ["", "Internal", "External"]],
+    ["owner", "Project owner", { pick: () => REQUEST_UNITS(), other: "Type another department" }], ["targetUsers", "Target users", { pick: () => ({ "": TARGET_USERS }), other: "Type another user group" }],
+    ["managers", "Project managers", { owners: () => namesWithAccess("Project Manager") }], ["coordinators", "Project coordinators", { owners: () => namesWithAccess("Project Coordinator") }, true],
+    ["leaders", "Leaders (one per team)", { leaders: true }, true],
+    ["health", "Health", HEALTH], ["healthReason", "Why this health", "textarea", true, { needed: true }],
+    ["pause", "Paused", ["", "On Hold", "Suspended"], true], ["pauseReason", "Reason for the pause", "textarea", true, { needed: true }],
+    ["resumeOn", "Expected resume date", "date", true], ["pauseRef", "Decision reference (DT / MoM)", "text", true, { hint: "DT 2026/1187 · MoM 19 Nov 2026", needed: true }]], onchange: "projectFields" },
+  versions: { prefix: "VER", title: "Version", fields: [["project", "Project", () => db.projects.map((p) => p.name)], ["version", "Version"], ["start", "Start date", "date"], ["target", "Target date", "date"], ["status", "Status", VERSION_STATUS], ["progress", "Progress %", "number"]] },
   actions: { prefix: "AP", title: "Action", fields: [["title", "Action title (KH)"], ["titleEn", "Action title (EN)", "text", true], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date"], ["target", "Planned finish", "date"], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["outcome", "Expected outcome", "textarea", true], ["remark", "PM remark", "textarea", true]] },
   unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title (KH)"], ["titleEn", "Request title (EN)", "text", true], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["requestedOn", "Requested date", "date", true], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date", true], ["target", "Planned finish", "date", true], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["status", "Status (after approval)", ["Not started", "In Progress", "Completed", "On Hold"]], ["impact", "Impact / justification", "textarea"], ["refDocs", "Reference documents", { refs: true }, true], ["remark", "PM remark", "textarea", true]] },
   charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["objective", "Objective and scope", "textarea"], ["target", "Target completion", "date"], ["status", "Approval status", ["Draft", "Submitted for Approval", "Pending Approval", "Approved by Management", "Returned for Revision"]], ["file", "Signed copy (file name)", "text", true]] },
@@ -276,7 +297,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const isOverdue = (t) => t.status !== "Completed" && !!t.due && t.due < today();
 // One colour scale for every status: grey not started, blue in progress, amber needs attention, red blocked, green done.
 const statusColor = (value) =>
-  /Critical|Blocked|Rejected|Missing|^High$/.test(value) ? "red"
+  /Critical|Blocked|Rejected|Missing|Suspended|^High$/.test(value) ? "red"
   : /Risk|Pending|Delayed|Returned|^Open$|^Medium$|soft copy only/.test(value) ? "amber"
   : /On Track|Approved|Completed|Reviewed|Signed|Closed|^Collected$/.test(value) ? "green"
   : /In Progress|Submitted|Monitoring|Planning/.test(value) ? "blue"
@@ -351,24 +372,25 @@ const quickSelect = (name, r, [key, label, list]) =>
 // `merge` folds several fields into one table column, e.g. KH + EN titles: [{ label, keys, cell(r) }].
 // The merged column takes the place of its first field; the form still shows every field.
 // `hide` drops columns that say the same thing on every row of that page; `empty` is what to show with no rows.
-function register(name, { filter, preset = {}, title, extra, derived, quick = [], merge = [], hide = [], empty, can = canManage, sort, tools = "", form } = {}) {
+function register(name, { filter, preset = {}, title, extra, derived, quick = [], merge = [], hide = [], empty, can = canManage, sort, tools = "", form, ref } = {}) {
   // `form(id)` returns the onclick code for Add ("") and Edit (id) when a page has its own form.
   const open = (id) => (form ? form(id) : id ? `openForm('${name}','${id}')` : `openForm('${name}','',${esc(JSON.stringify(preset))})`);
   const reg = REG[name];
+  const derivedCols = derived ? (Array.isArray(derived[0]) ? derived : [derived]) : []; // one [label, cell] pair or a list of them
   const mergeOf = (key) => merge.find((m) => m.keys.includes(key));
   const columns = reg.fields.filter((f) => f[2] !== "textarea" && !hide.includes(f[0]) && (!mergeOf(f[0]) || mergeOf(f[0]).keys[0] === f[0]))
     .map((f) => mergeOf(f[0]) ? [f[0], mergeOf(f[0]).label, mergeOf(f[0]).cell] : f);
   const rows = db[name].filter(filter || (() => true)).sort(sort || (() => 0)).map((r) => [
-    r.id,
+    ref ? ref[1](r) : r.id,
     ...columns.map((f) => (typeof f[2] === "function" && mergeOf(f[0]) ? f[2](r) : can() && quick.includes(f[0]) ? quickSelect(name, r, f) : show(f[0], r[f[0]], r))),
-    ...(derived ? [derived[1](r)] : []),
+    ...derivedCols.map((d) => d[1](r)),
     rowLinks(r.id, [
       ...((extra && extra(r).match(/<a [^>]*>.*?<\/a>/g)) || []),
       ...(can() ? [`<a class="link" onclick="${open(r.id)}">Edit</a>`, `<a class="link danger" onclick="removeRecord('${name}','${r.id}')">Delete</a>`] : []),
     ]),
   ]);
   const add = can() ? `<button class="btn primary" onclick="${open("")}">＋ Add ${reg.title}</button>` : "";
-  return exportPanel(title || reg.title + " Register", (tools ? searchBox.replace("</div>", tools + "</div>") : searchBox) + sampleRows([["Reference code", ...columns.map((f) => f[1]), ...(derived ? [derived[0]] : []), ""], ...rows], empty), add);
+  return exportPanel(title || reg.title + " Register", (tools ? searchBox.replace("</div>", tools + "</div>") : searchBox) + sampleRows([[ref ? ref[0] : "Reference code", ...columns.map((f) => f[1]), ...derivedCols.map((d) => d[0]), ""], ...rows], empty), add);
 }
 // Text of a cell or row as the user sees it: a dropdown counts as its chosen option only.
 function shownText(el) {
@@ -442,7 +464,7 @@ function openForm(name, id, preset = {}) {
       const box = (o) => `<label class="pickrow"><input type="checkbox" name="${key}" value="${esc(o)}" ${picked.includes(o) ? "checked" : ""}><span>${esc(o)}</span></label>`;
       const lists = Object.entries(groups).map(([group, list]) => (group ? `<div class="pickgroup">${esc(group)}</div>` : "") + list.map(box).join("")).join("");
       const other = picked.filter((x) => !known.includes(x)).join(", ");
-      return `<details class="pick" onchange="pickText(this)"><summary>${esc(picked.join(", ")) || "Select…"}</summary><div class="picklist">${lists}<div class="pickgroup">Other</div><input type="text" class="other" name="${key}" value="${esc(other)}" placeholder="Type another unit" oninput="pickText(this.closest('details'))"></div></details>`;
+      return `<details class="pick" onchange="pickText(this)"><summary>${esc(picked.join(", ")) || "Select…"}</summary><div class="picklist">${lists}<div class="pickgroup">Other</div><input type="text" class="other" name="${key}" value="${esc(other)}" placeholder="${esc(type.other || "Type another unit")}" oninput="pickText(this.closest('details'))"></div></details>`;
     }
     // Reference documents: type, title and the path on the internal share drive (P:\...). Files themselves are not uploaded.
     if (type.refs) return `<div class="refs">${(Array.isArray(value) && value.length ? value : [{}]).map((v) => refRow(key, v)).join("")}<button type="button" class="link addpath" onclick="this.insertAdjacentHTML('beforebegin',refRow('${key}'))">＋ Add another document</button></div><small class="muted">Give the type and title, and the folder or file on the share drive, e.g. P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\e-Filing for Web Application\\v1\\14\\0\\Init &amp; Others</small>`;
@@ -464,14 +486,17 @@ function openForm(name, id, preset = {}) {
       const all = value && !list.includes(value) ? [value, ...list] : list;
       return `<select ${attrs}>${all.map((o) => `<option value="${esc(o)}" ${o === value ? "selected" : ""}>${esc(o) || "—"}</option>`).join("")}</select>`;
     }
+    if (type.leaders) return `<div class="leadgrid">${Object.keys(TEAMS).map((t) => { const now = (record.leaders || {})[t] || "", staff = staffOf(t).map((o) => o.name); return `<label><span title="${esc(t)}">${esc(t)}</span><select name="lead|${esc(t)}"><option value="">—</option>${[...new Set([...(now && !staff.includes(now) ? [now] : []), ...staff])].map((n) => `<option ${n === now ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`; }).join("")}</div>`;
+    if (type.check) return `<label class="checkrow"><input type="checkbox" name="${key}" value="yes" ${value ? "checked" : ""}><span>${esc(type.check)}</span></label>`;
     if (type === "textarea") return `<textarea rows="3" ${attrs}>${esc(value)}</textarea>`;
     const limits = type === "number" ? `min="0" max="${key === "progress" ? 100 : 999}"` : "";
     return `<input type="${type}" ${limits} value="${esc(value)}" ${attrs}${f4(key).hint ? ` placeholder="${esc(f4(key).hint)}" spellcheck="false"` : ""}>`;
   };
   const dialog = document.getElementById("dialog");
-  const wide = (f) => f[2]?.priority || f[2]?.refs || f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2] === "textarea";
-  const label = (f) => `<label>${f[1]}${f[3] ? ' <em>optional</em>' : ' <b class="req">*</b>'}</label>`;
-  dialog.innerHTML = `<form class="recform" onsubmit="saveForm(event,'${name}','${id}')"${reg.onchange ? ` onchange="${reg.onchange}(this, event.target.name)"` : ""}><header><div><h3>${id ? "Edit" : "Add"} ${reg.title}</h3><small>${id ? esc(id) : "Reference code is generated on save"} · <b class="req">*</b> required</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="formgrid">${reg.fields.map((f) => (f[4]?.show && !f[4].show(record) ? (record[f[0]] ? `<input type="hidden" name="${f[0]}" value="${esc(record[f[0]])}">` : "") : `<div class="field${wide(f) ? " wide" : ""}">${label(f)}${control(f)}</div>`)).join("")}</div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
+  const wide = (f) => f[2]?.priority || f[2]?.refs || f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2]?.check || f[2]?.leaders || f[2] === "textarea";
+  const label = (f) => `<label>${f[1]}${f[3] && !f[4]?.needed ? ' <em>optional</em>' : ' <b class="req">*</b>'}</label>`; // needed: required whenever it is shown
+  dialog.innerHTML = `<form class="recform" onsubmit="saveForm(event,'${name}','${id}')"${reg.onchange ? ` onchange="${reg.onchange}(this, event.target.name)"` : ""}><header><div><h3>${id ? "Edit" : "Add"} ${reg.title}</h3><small>${id ? esc(record.code || id) : name === "projects" ? "Project code is built from the platform and shortcut" : "Reference code is generated on save"} · <b class="req">*</b> required</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="formgrid">${reg.fields.map((f) => (f[4]?.show && !f[4].show(record) ? (record[f[0]] ? `<input type="hidden" name="${f[0]}" value="${esc(record[f[0]])}">` : "") : `<div class="field${wide(f) ? " wide" : ""}">${label(f)}${control(f)}</div>`)).join("")}</div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
+  if (reg.onchange) window[reg.onchange](dialog.querySelector("form"), ""); // set the form's starting state
   dialog.showModal();
 }
 const isUsed = (v) => ["charters", "documents", "risks", "signoffs", "tasks"].some((n) => db[n].some((r) => r.version === `${v.project} ${v.version}`));
@@ -539,7 +564,12 @@ function saveForm(event, name, id) {
     const bad = record[k].find((x) => !x.type || !x.title || !x.path);
     if (bad) return alert(`Each reference document needs a type, a title and its path on the share drive.${bad.title ? ` Check "${bad.title}".` : ""}`);
   }
-  for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.labels || f[2]?.owners) && !record[f[0]]) record[f[0]] = "";
+  // Leaders come back as one "lead|Team" value per team; keep the ones picked.
+  if (REG[name].fields.some((f) => f[2]?.leaders)) {
+    record.leaders = {};
+    for (const k of Object.keys(record).filter((x) => x.startsWith("lead|"))) { if (record[k]) record.leaders[k.slice(5)] = record[k]; delete record[k]; }
+  }
+  for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.labels || f[2]?.owners || f[2]?.check) && !record[f[0]]) record[f[0]] = "";
   if (REG[name].fields.some((f) => !f[3] && !record[f[0]])) return alert("Fill in all required fields.");
   if (name === "tasks" && record.start && record.due && record.due < record.start) return alert("The expected finish date cannot be before the start date.");
   if (name === "tasks" && record.assignedOn && record.due && record.due < record.assignedOn) return alert("The expected finish date cannot be before the assign date.");
@@ -555,6 +585,23 @@ function saveForm(event, name, id) {
     record.collectedOn ||= today();
   }
   if (name === "documents" && record.code) { const c = baCodes().find((x) => x.code === record.code); if (c && record.ticket && c.ticket !== record.ticket) return alert(`${record.code} belongs to ${c.ticket}, not ${record.ticket}. Choose the ticket again or another BA code.`); if (c) record.ticket = c.ticket; }
+  if (name === "projects") {
+    const was = db.projects.find((r) => r.id === id) || {};
+    record.shortcut = (record.shortcut || "").toUpperCase().replace(/\s+/g, "");
+    if (!/^[A-Z0-9]{2,12}$/.test(record.shortcut)) return alert("The shortcut takes 2 to 12 letters or digits, e.g. TOI or HOMETAX.");
+    record.code = projectCode(record);
+    const twin = db.projects.find((r) => r.id !== id && r.code === record.code);
+    if (twin) return alert(`${record.code} is already the code of ${twin.name}. Use another shortcut, or check the platform.`);
+    if (/Risk|Critical/.test(record.health) && !record.healthReason) return alert(`Say why the project is ${record.health}, so the Director knows what to act on.`);
+    if (!/Risk|Critical/.test(record.health)) record.healthReason = "";
+    if (record.health !== was.health || record.healthReason !== (was.healthReason || "")) Object.assign(record, { healthOn: today(), healthBy: ROLES[role] });
+    if (record.pause && !record.pauseReason) return alert(`Say why the project is ${record.pause === "Suspended" ? "suspended" : "on hold"}.`);
+    if (record.pause === "Suspended" && !record.pauseRef) return alert("A suspension is a formal decision. Add its reference: the DT number or the MoM.");
+    if (record.pause !== "On Hold") record.resumeOn = "";
+    if (record.pause !== "Suspended") record.pauseRef = "";
+    if (!record.pause) record.pauseReason = "";
+    if (record.pause !== (was.pause || "")) Object.assign(record, record.pause ? { pausedOn: today(), pausedBy: ROLES[role] } : { pausedOn: "", pausedBy: "" });
+  }
   const message = problem(name, record, id);
   if (message) return alert(message);
   if (id) {
@@ -706,33 +753,133 @@ function workPage(unit) {
   return head(unit, team ? "Tickets assigned to this team, its tasks and the documents it delivers." : "Tasks, documents, labels and time for this work unit.") + `<div class="cards">${cards}</div>` + bar + body;
 }
 
+/* ---------- Projects & Versions: a version always belongs to its project ---------- */
+const vName = (v) => `${v.project} ${v.version}`;
+const versionsOf = (p) => db.versions.filter((v) => v.project === p.name).sort((a, b) => (a.start || "").localeCompare(b.start || "")); // oldest first
+const projectOfVersion = (name) => db.versions.find((v) => vName(v) === name)?.project;
+// Every project and version a ticket touches: the versions it names, its initialization lines, its BA codes and its tasks.
+const ticketLinks = (t) => [
+  ...(t.projects || []).map((x) => ({ project: projectOfVersion(x) || x, version: projectOfVersion(x) ? x : "" })),
+  ...(t.inits || []).map((i) => ({ project: i.project, version: i.version ? `${i.project} ${i.version}` : "" })),
+  ...(t.assign || []).flatMap((a) => a.codes || []).map((c) => ({ project: c.project, version: "" })),
+  ...db.tasks.filter((k) => k.ticket === t.id).map((k) => ({ project: k.project || projectOfVersion(k.version) || "", version: k.version || "" })),
+];
+const ticketsFor = (project, version) => [...db.actions, ...db.unplanned].filter((t) => ticketLinks(t).some((l) => (version ? l.version === version : l.project === project)));
+// A project's lifecycle comes from its versions; only "on hold" is set by hand.
+function projectLifecycle(p) {
+  if (p.pause) return p.pause; // On Hold or Suspended, set on the project
+  const st = versionsOf(p).map((v) => v.status);
+  return !st.length ? "Planning" : st.includes("In Progress") ? "In Progress" : st.includes("Planning") ? "Planning" : st.includes("On Hold") ? "On Hold" : "Closed";
+}
+const lifecycleNote = (p) => (p.pause === "Suspended" ? "Suspended by decision" : p.pause ? "Put on hold" + (p.resumeOn ? `, back ${shortDate(p.resumeOn)}` : "") : !versionsOf(p).length ? "No version yet" : "From its versions");
+// On a paused project: since when, why, and either the decision (suspended) or when it should resume (on hold).
+const pauseBanner = (p) => !p.pause ? "" : `<div class="pausebanner ${p.pause === "Suspended" ? "susp" : ""}"><b>${p.pause}</b>${p.pausedOn ? ` since ${shortDate(p.pausedOn)}` : ""}${p.pausedBy ? `, recorded by ${esc(p.pausedBy)}` : ""}.
+  ${p.pauseReason ? esc(p.pauseReason) : ""}${p.pause === "Suspended" ? (p.pauseRef ? ` <span class="muted">Decision: ${esc(p.pauseRef)}.</span>` : "") + " Restarting needs a new decision." : p.resumeOn ? ` <span class="muted">Expected to resume ${shortDate(p.resumeOn)}.</span>` : ""}</div>`;
+// Project form: show only the fields the chosen health and pause need.
+function projectFields(form) {
+  if (!form.pause) return;
+  const v = form.pause.value, row = (n) => form[n]?.closest(".field");
+  for (const [n, on] of [["healthReason", /Risk|Critical/.test(form.health.value)], ["pauseReason", !!v], ["resumeOn", v === "On Hold"], ["pauseRef", v === "Suspended"]]) if (row(n)) row(n).hidden = !on;
+}
+/* ---------- Health: the PM's judgement, with the warning signs the data shows beside it ---------- */
+const healthJudged = (p) => !["Closed", "Suspended"].includes(projectLifecycle(p)); // no health for a closed or suspended project
+function healthSigns(p) {
+  const vs = versionsOf(p).filter((v) => v.status !== "Closed"), names = versionsOf(p).map(vName);
+  const late = vs.filter((v) => v.target && v.target < today()).map((v) => `${v.version} is past its target date (${shortDate(v.target)})`);
+  const tasks = db.tasks.filter((k) => (k.project === p.name || names.includes(k.version)) && isOverdue(k));
+  const risks = db.risks.filter((r) => names.includes(r.version) && r.severity === "High" && r.status !== "Closed");
+  return [...late, ...(tasks.length ? [`${plural(tasks.length, "overdue task")}: ${tasks.map((k) => esc(k.title)).join(", ")}`] : []), ...(risks.length ? [`${plural(risks.length, "open High risk")}: ${risks.map((r) => esc(r.title)).join(", ")}`] : [])];
+}
+// The health stamp; "check" beside it when the data shows warning signs the PM's health does not reflect.
+function healthCell(p) {
+  if (!healthJudged(p)) return `<span class="muted" title="No health for a ${projectLifecycle(p).toLowerCase()} project">—</span>`;
+  const signs = healthSigns(p), calm = ["On Track", "Not Assessed"].includes(p.health);
+  const why = [p.healthReason, p.healthOn && `Assessed ${shortDate(p.healthOn)}${p.healthBy ? " by " + p.healthBy : ""}`].filter(Boolean).join(" · ");
+  return `<span class="healthcell" title="${esc(why)}">${show("health", p.health)}${signs.length && calm ? `<span class="hcheck" title="Check the health: ${esc(signs.join("; ").replace(/<[^>]+>/g, ""))}">check</span>` : ""}</span>`;
+}
+// Project Detail: the reason, when it was assessed, and the warning signs.
+function healthBox(p) {
+  if (!healthJudged(p)) return "";
+  const signs = healthSigns(p);
+  if (!p.healthReason && !signs.length) return "";
+  return `<div class="healthbox">${p.healthReason ? `<p><b>Health: ${esc(p.health)}.</b> ${esc(p.healthReason)}${p.healthOn ? ` <span class="muted">Assessed ${shortDate(p.healthOn)}${p.healthBy ? " by " + esc(p.healthBy) : ""}.</span>` : ""}</p>` : ""}${signs.length ? `<p class="signs"><b>Warning signs from the data:</b></p><ul>${signs.map((x) => `<li>${x}</li>`).join("")}</ul>${["On Track", "Not Assessed"].includes(p.health) ? '<p class="muted">Health says ' + esc(p.health) + ". Check whether it still holds.</p>" : ""}` : ""}</div>`;
+}
+const isOpenTicket = (t) => t.status !== "Completed" && t.decision !== "Rejected";
+// The tickets panel of a project or a version: ticket, its teams, the BA codes for this project, status.
+function ticketPanel(list, project) {
+  const rows = list.map((t) => {
+    const codes = (t.assign || []).flatMap((a) => a.codes || []).filter((c) => c.project === project).map((c) => `<span class="code">${esc(c.code)}</span>`).join(" ");
+    return [`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`, `<span class="kh">${esc(t.title)}</span>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}`, t.priority ? prioChip(t.priority) : "—", teamsCell(t), codes || "—", show("status", t.status)];
+  });
+  return exportPanel(`Tickets (${list.length})`, sampleRows([["Ticket", "Title", "Priority", "Teams", "BA code", "Status"], ...rows], "No Action Plan or Unplanned ticket touches this yet."));
+}
+// The list: one row per project, its versions under its name.
+const PROJECT_MERGE = [{ label: "Project and its versions", keys: ["nameKh", "name"], cell: (p) => {
+  const vs = versionsOf(p);
+  return `<div class="pcell"><a class="link kh" onclick="openProject('${p.id}')">${esc(p.nameKh || p.name)}</a>${p.nameKh ? `<small class="en">${esc(p.name)}</small>` : ""}<span class="vlist">${vs.length ? vs.map((v) => `<a class="vchip" onclick="openVersion('${v.id}')" title="${esc(v.status)} · ${Number(v.progress)}% · target ${shortDate(v.target)}">${esc(v.version)}<small>${v.status === "In Progress" ? Number(v.progress) + "%" : esc(v.status.toLowerCase())}</small></a>`).join("") : '<span class="muted">No version yet</span>'}</span></div>`;
+} }];
+const peopleText = (s) => (s ? esc(String(s).split(",").map((x) => x.trim()).join(", ")) : "—");
+// Project Detail: who runs the project.
+function projectTeam(p) {
+  const leads = Object.keys(TEAMS).filter((t) => (p.leaders || {})[t]).map((t) => `<span class="leadchip"><b>${TEAMS[t].label}</b> ${esc(p.leaders[t])}</span>`).join("");
+  return panel("Project team", `<dl class="pteam"><dt>Project managers</dt><dd>${peopleText(p.managers)}</dd><dt>Project coordinators</dt><dd>${peopleText(p.coordinators)}</dd><dt>Leaders</dt><dd>${leads || '<span class="muted">No leaders set yet.</span>'}</dd></dl>`);
+}
+const projectsPage = () => head("Projects &amp; Versions", "Each project and its versions. Open a project to add a version.") +
+  register("projects", { merge: [...PROJECT_MERGE, { label: "Health", keys: ["health"], cell: healthCell }], extra: projectLink, ref: ["Project code", (p) => `<span class="pcode">${esc(p.code || p.id)}</span>${p.type ? `<small class="en">${esc(p.type)}</small>` : ""}`], hide: ["platform", "type", "shortcut", "targetUsers", "coordinators", "leaders", "pause", "resumeOn", "pauseRef"], derived: [["Lifecycle", (p) => `<span title="${lifecycleNote(p)}">${show("lifecycle", projectLifecycle(p))}</span>`], ["Open tickets", (p) => ticketsFor(p.name).filter(isOpenTicket).length || '<span class="muted">—</span>']] });
+
 function workspacePage() {
   const p = db.projects.find((x) => x.id === ui.project) || db.projects[0];
-  if (!p) return head("Project Detail", "Add a project under Project &amp; Version first.");
-  const mine = (r) => r.version.startsWith(p.name + " ");
-  return head("Project Detail · " + esc(p.name), "Shared information and all versions of this project.") +
-    `<div class="filters"><select onchange="openProject(this.value)">${db.projects.map((x) => `<option value="${x.id}" ${x === p ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>${canManage() ? button("Edit project", `openForm('projects','${p.id}')`) : ""}</div>` +
-    `<div class="cards">${metric("Lead bureau", esc(p.bureau), p.id)}${metric("Project Manager", esc(p.pm), "Coordinator")}${metric("Lifecycle", show("lifecycle", p.lifecycle), "Project")}${metric("Health", show("health", p.health), "Separate from lifecycle")}</div>` +
-    register("versions", { filter: (v) => v.project === p.name, preset: { project: p.name }, extra: versionLink }) +
-    register("risks", { filter: mine }) + register("documents", { filter: mine });
+  if (!p) return head("Project Detail", "Add a project under Projects &amp; Versions first.");
+  const names = versionsOf(p).map(vName), tickets = ticketsFor(p.name);
+  const ofProject = (r) => names.includes(r.version) || r.version === p.name;
+  const docOfProject = (d) => ofProject(d) || (!d.version && d.code && baCodes().find((c) => c.code === d.code)?.project === p.name);
+  return head(esc(p.nameKh || p.name), `${p.nameKh ? esc(p.name) + " · " : ""}<a class="link" onclick="go('projectversion')">‹ All projects</a>`) +
+    `<div class="filters"><select aria-label="Project" onchange="openProject(this.value)">${db.projects.map((x) => `<option value="${x.id}" ${x === p ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>${canManage() ? button("Edit project", `openForm('projects','${p.id}')`) : ""}</div>` +
+    pauseBanner(p) + `<div class="cards">${metric("Project code", `<span class="pcode big">${esc(p.code || p.id)}</span>`, [p.platform, p.type].filter(Boolean).map(esc).join(" · "))}${metric("Project owner", peopleText(p.owner), "For " + peopleText(p.targetUsers))}${metric("Lifecycle", show("lifecycle", projectLifecycle(p)), `${lifecycleNote(p)} · ${plural(names.length, "version")}`)}${metric("Health", healthCell(p), healthJudged(p) && p.healthOn ? `Assessed ${shortDate(p.healthOn)}` : plural(tickets.filter(isOpenTicket).length, "open ticket"))}</div>` + healthBox(p) + projectTeam(p) +
+    register("versions", { title: "Versions", filter: (v) => v.project === p.name, preset: { project: p.name }, extra: versionLink, hide: ["project"], empty: "No version yet. Add the first version of this project." }) +
+    ticketPanel(tickets, p.name) +
+    register("risks", { filter: ofProject }) + register("documents", { title: "Documents", filter: docOfProject, merge: DOC_MERGE, hide: ["unit"] });
 }
 
 function versionPage() {
   const v = db.versions.find((x) => x.id === ui.version) || db.versions[0];
   if (!v) return head("Version Detail", "Add a version first.");
-  const name = `${v.project} ${v.version}`;
-  const mine = (r) => r.version === name;
+  const name = vName(v), p = db.projects.find((x) => x.name === v.project);
+  const mine = (r) => r.version === name, tickets = ticketsFor("", name);
   const [tab, bar] = tabs("version", ["Overview", "Tasks", "Timesheets", "Delivery", "Risks & Documents", "Audit History"]);
-  const link = (page, text) => `<a class="link" onclick="go('${page}')">${text}</a>`;
+  // Switch between versions, grouped under their projects.
+  const picker = `<select aria-label="Version" onchange="openVersion(this.value)">${db.projects.filter((x) => versionsOf(x).length).map((x) => `<optgroup label="${esc(x.name)}">${versionsOf(x).map((o) => `<option value="${o.id}" ${o === v ? "selected" : ""}>${esc(o.version)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+  const missing = db.documents.filter((d) => mine(d) && d.status === "Missing");
   const content = {
-    Overview: () => `<div class="cards">${metric("Status", show("status", v.status), "Version lifecycle")}${metric("Progress", Number(v.progress) + "%", "Recorded value")}${metric("Target", esc(v.target), "Started " + esc(v.start))}${metric("Open tasks", db.tasks.filter((t) => mine(t) && t.status !== "Completed").length, "All work units")}</div>` + register("charters", { filter: mine, preset: { version: name } }),
-    Tasks: () => register("tasks", { filter: mine, preset: { version: name } }),
+    Overview: () => `<div class="cards">${metric("Status", show("status", v.status), "Version lifecycle")}${metric("Progress", Number(v.progress) + "%", "Recorded by the PM")}${metric("Target", shortDate(v.target), "Started " + shortDate(v.start))}${metric("Open tasks", db.tasks.filter((t) => mine(t) && t.status !== "Completed").length, "All work units")}</div>` +
+      ticketPanel(tickets, v.project) +
+      (missing.length ? panel(`Documents still missing (${missing.length})`, sampleRows([["Document", "Type", "Ticket"], ...missing.map((d) => [esc(d.title || d.type), esc(d.type), d.ticket ? `<a class="link" onclick="traceReference('${d.ticket}')">${d.ticket}</a>` : "—"])])) : "") +
+      register("charters", { filter: mine, preset: { version: name } }),
+    Tasks: () => register("tasks", { filter: mine, preset: { project: v.project, version: name } }),
     Timesheets: () => versionHours(name),
-    Delivery: () => panel("Delivery screens", `<p>${link("sdlc", "SDLC Workflow")} covers every version. ${link("qarequest", "QA Request &amp; UAT")} and ${link("jenkins", "Jenkins Build &amp; Deploy")} use the Human Resource System sample.</p>`),
-    "Risks & Documents": () => register("risks", { filter: mine, preset: { version: name } }) + register("documents", { filter: mine, preset: { version: name } }),
-    "Audit History": () => panel("Audit history (all records)", auditTable()),
+    Delivery: () => versionDelivery(v),
+    "Risks & Documents": () => register("risks", { filter: mine, preset: { version: name } }) + register("documents", { title: "Documents", filter: mine, preset: { version: name }, merge: DOC_MERGE, hide: ["unit"] }),
+    "Audit History": () => panel("Audit history of this version", versionAudit(v, tickets)),
   };
-  return head("Version Detail · " + esc(name), "Parent project: " + esc(v.project)) + bar + content[tab]();
+  return head("Version Detail · " + esc(name), `Version of <a class="link" onclick="openProject('${p?.id || ""}')">${esc(v.project)}</a>`) +
+    `<div class="filters">${picker}${canManage() ? button("Edit version", `openForm('versions','${v.id}')`) : ""}</div>` + bar + content[tab]();
+}
+// Where the version is in the SDLC: the phase strip, then each activity of its workflow.
+function versionDelivery(v) {
+  const flow = workflows[v.id], w = whereIs(v);
+  const strip = w ? `<div class="vphase">${phaseStrip(w)}</div>` : `<p><b>Signed off.</b> This version is closed and signed off.</p>`;
+  if (!flow) return panel("Delivery", strip + `<p class="muted">No SDLC workflow yet for this version.</p>`);
+  const rows = flow.map((a) => [esc(info(a.key)[1]), esc(info(a.key)[2]), a.on ? status(statusOf(a, v)) : '<span class="muted">Not required</span>']);
+  return panel("Delivery", strip + sampleRows([["SDLC activity", "Bureau", "Status"], ...rows]) + `<p><a class="link" onclick="pickSdlcVersion('${v.id}')">Open in SDLC Workflow</a></p>`);
+}
+// Audit history of one version: its tickets' history, then system log lines that name the version or one of its tickets.
+function versionAudit(v, tickets) {
+  const name = vName(v), ids = tickets.map((t) => t.id), when = (s) => Date.parse(String(s).replace(",", "")) || 0;
+  const rows = [
+    ...tickets.flatMap((t) => (t.history || []).map((h) => [h.at, esc(h.by), `<a class="link" onclick="traceReference('${t.id}')">${t.id}</a> ${esc(h.event)}${h.detail ? ": " + esc(h.detail) : ""}`])),
+    ...adminLog.filter((r) => r[2].includes(esc(name)) || r[2].includes(v.id) || ids.some((id) => r[2].includes(id))),
+  ].sort((x, y) => when(y[0]) - when(x[0]));
+  return rows.length ? `<div class="wrapcells">${sampleRows([["Time", "By", "What happened"], ...rows])}</div>` : `<div class="empty">Nothing recorded for this version yet.</div>`;
 }
 
 /* ---------- Dashboard: what is waiting on me, then where each version stands, then totals ---------- */
@@ -802,19 +949,19 @@ function waitingOnYou() {
 
 function dashboardPage() {
   const count = (list, test) => list.filter(test).length;
-  const healthOf = (v) => db.projects.find((p) => p.name === v.project)?.health;
+  const projectOf = (v) => db.projects.find((p) => p.name === v.project);
   const live = db.versions.map((v) => [v, whereIs(v)]).filter(([, w]) => w);
   const rows = live.map(([v, w]) => [
     `<a class="link pn" onclick="openVersion('${v.id}')">${esc(`${v.project} ${v.version}`)}</a>`,
     phaseStrip(w),
     show("progress", v.progress),
-    show("health", healthOf(v)),
+    projectOf(v) ? (projectOf(v).pause ? show("lifecycle", projectOf(v).pause) : healthCell(projectOf(v))) : "—",
     show("target", v.target, v),
   ]);
   return head("Department Dashboard", "What needs action, and where each project version stands.") +
     waitingOnYou() +
     panel("Project versions in progress", sampleRows([["Project / version", "Stage", "Progress", "Health", "Target"], ...rows])) +
-    `<div class="cards">${metric("Projects", db.projects.length, "Counted once")}${metric("Queue items", db.actions.length + db.unplanned.length, `${db.actions.length} planned, ${db.unplanned.length} unplanned`)}${metric("Open versions", count(db.versions, (v) => v.status !== "Closed"), "Not closed")}${metric("At risk or critical", count(db.projects, (p) => /Risk|Critical/.test(p.health)), "Projects needing attention")}</div>`;
+    `<div class="cards">${metric("Projects", db.projects.length, "Counted once")}${metric("Queue items", db.actions.length + db.unplanned.length, `${db.actions.length} planned, ${db.unplanned.length} unplanned`)}${metric("Open versions", count(db.versions, (v) => v.status !== "Closed"), "Not closed")}${metric("At risk or critical", count(db.projects, (p) => healthJudged(p) && /Risk|Critical/.test(p.health)), "Projects needing attention")}</div>`;
 }
 
 const GROUPS = { bureau: "Bureau", unit: "Work unit", version: "Project / Version", owner: "Officer" };
@@ -849,7 +996,7 @@ const pages = {
   action: () => head("Action Plan", "Planned DICT work. Approve a ticket, then assign it to the SDLC teams that should work on it.") + register("actions", { extra: ticketExtra, derived: ["Teams", teamsCell], quick: ["status"], merge: ACTION_MERGE }),
   unplanned: () => head("Unplanned Requests", "Urgent or new work outside the Action Plan. Once approved, assign it to the SDLC teams.") + register("unplanned", { extra: ticketExtra, derived: ["Teams", teamsCell], merge: UNPLANNED_MERGE }),
   charter: () => head("Project Charter", "Draft, submit and track approval. Fields are pending confirmation against the DICT template.") + register("charters"),
-  projectversion: () => head("Project &amp; Version", "Master project and version records.") + register("projects", { extra: projectLink }) + register("versions", { extra: versionLink }),
+  projectversion: projectsPage,
   workspace: workspacePage,
   versiondetail: versionPage,
   documents: () => head("Document Tracking", "Documents each team produces, where they are on the share drive, and their review status.") + register("documents", { merge: DOC_MERGE }),

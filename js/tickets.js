@@ -147,7 +147,7 @@ const peopleOf = (a) => (codeCrews(a) ? a.codes.map((c) => `${c.code} (${c.proje
 const canPick = (team) => role === "admin" || (CHIEF_TEAMS[role] || []).includes(team);
 const canWork = () => ["admin", "chief", "devlead", "qalead", "member", "tester"].includes(role);
 const canReview = () => role === "admin" || role === "devlead";
-const staffOf = (team) => officers.filter((o) => o.active && o.bureau === TEAMS[team].bureau);
+const staffOf = (team) => officers.filter((o) => o.active && o.bureau === TEAMS[team].bureau && !["Project Manager", "Project Coordinator"].includes(o.access));
 const finish = (message, id) => { document.getElementById("dialog").close(); logAdmin(message, currentPage); };
 
 const ticketExtra = (r) =>
@@ -795,7 +795,8 @@ function ensureProject(t, ini) {
   let p = db.projects.find((x) => x.name.toLowerCase() === ini.project.toLowerCase());
   if (!p) {
     const first = String(t.bureau || t.requester || "").split(",")[0].trim();
-    p = { id: newReference("projects"), name: ini.project, bureau: BUREAUS.includes(first) ? first : "R&DB", pm: "To be assigned", health: "Not Assessed", lifecycle: "Planning" };
+    // Made from an initialization: the PM fills in the code, platform and people later.
+    p = { id: newReference("projects"), name: ini.project, nameKh: "", shortcut: "", platform: "", type: "", owner: first, targetUsers: "", managers: "", coordinators: "", leaders: {}, health: "Not Assessed" };
     db.projects.push(p);
   }
   if (ini.version && !db.versions.some((v) => v.project === p.name && v.version === ini.version))
@@ -861,7 +862,7 @@ function setVersion(id, i) {
 }
 function createCharter(id, i) {
   const t = findTicket(id), ini = t.inits[i], p = ensureProject(t, ini);
-  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: p.pm, objective: `${ini.scope}\nDimension: ${ini.dimension}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "" };
+  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", objective: `${ini.scope}\nDimension: ${ini.dimension}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "" };
   db.charters.push(charter);
   ini.charterId = charter.id;
   addHistory(id, "PM created project charter", `${charter.id} for ${charter.version}`);
