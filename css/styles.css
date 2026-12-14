@@ -770,3 +770,212 @@ ul.checks li.note::before { content: "!"; color: #b7791f; }
 .minibar i { display: block; height: 100%; background: #2f7a4f; }
 .tpct { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
 .tpct input { width: 56px; padding: 2px 4px; }
+
+/* =====================================================================
+   "Workspace" theme: the layout conventions of Jira and OpenProject.
+   A light sidebar under a white top bar, white pages, blue for actions and the current place,
+   subtle lozenge statuses, underline tabs, grey board columns with raised cards.
+   Only the look changes; switch back with the Style picker in the top bar (html[data-theme]).
+   ===================================================================== */
+html[data-theme=work]{
+  --paper:#f7f8f9; --sheet:#ffffff;
+  --ink:#172b4d; --ink2:#44546f; --muted:#626f86;
+  --line:#dcdfe4; --line2:#ebecf0;
+  --cloth:#fafbfc; --cloth2:#f1f2f4;
+  --manila:#e9f2ff; --manila2:#f7f8f9;
+  --seal:#c9372c; --ok:#216e4e; --wait:#7f5f01; --go:#0055cc;
+  --brand:#0c66e4; --brand2:#0055cc; --sel:#e9f2ff; --hover:#091e420f;
+  --doc:var(--ui);
+  --field:#c1c7d0;
+}
+html[data-theme=work] body{background:#fff;font-size:14px}
+html[data-theme=work] :focus-visible{outline:2px solid #388bff;outline-offset:2px}
+
+/* Sidebar: light, under the brand row that lines up with the top bar */
+html[data-theme=work] .sidebar{background:var(--cloth);color:var(--ink2);border-right:1px solid var(--line)}
+html[data-theme=work] .brand{height:56px;padding:0 16px;border-bottom:1px solid var(--line);column-gap:10px}
+html[data-theme=work] .brand::before{width:28px;height:28px;font:700 12px/1 var(--ui);background:var(--brand);color:#fff;border-radius:4px;box-shadow:none}
+html[data-theme=work] .brand b{color:var(--ink);font:600 15px/1.2 var(--ui)}
+html[data-theme=work] .brand small{color:var(--muted);font-size:11px}
+html[data-theme=work] .nav{padding:10px 8px}
+html[data-theme=work] .nav button{color:var(--ink2);border-radius:3px;padding:7px 10px;font-size:13.5px}
+html[data-theme=work] .nav button:hover{background:var(--hover);color:var(--ink)}
+html[data-theme=work] .nav button.menu-toggle{color:var(--muted);font-size:12px;font-weight:600;margin-top:10px;padding:4px 10px}
+html[data-theme=work] .nav button.menu-toggle .txt::before{width:6px;height:6px;border-radius:50%;margin-right:8px}
+html[data-theme=work] .nav button.child{padding-left:24px;color:var(--ink2);font-size:13.5px}
+html[data-theme=work] .nav button.active,html[data-theme=work] .nav button.child.active{background:var(--sel);color:var(--brand);font-weight:600}
+html[data-theme=work] .nav button.active::before{left:0;top:8px;bottom:8px;width:3px;background:var(--brand);border-radius:0 2px 2px 0}
+html[data-theme=work] .nav .chevron{color:var(--muted)}
+html[data-theme=work] .sidefoot{border-top:1px solid var(--line);color:var(--muted)}
+html[data-theme=work] .navcount{background:var(--brand)}
+
+/* Top bar */
+html[data-theme=work] .top{height:56px;background:#fff;border-bottom:1px solid var(--line);padding:0 24px}
+html[data-theme=work] .crumb{color:var(--muted);font-size:13px}
+html[data-theme=work] .crumb b{color:var(--ink);font-weight:500}
+html[data-theme=work] .user select{border:1px solid var(--field);border-radius:3px;background:#fff;padding:5px 8px}
+html[data-theme=work] .avatar{background:var(--brand);color:#fff;border:0;font-size:11px}
+html[data-theme=work] .content{padding:20px 32px 40px}
+
+/* Page head: breadcrumb-sized phase above a plain title */
+html[data-theme=work] .head{border-bottom:0;padding-bottom:0;margin-bottom:20px}
+html[data-theme=work] .filetab{background:none;border-left:0;padding:0;margin-bottom:4px;color:var(--muted);font-size:12.5px;font-weight:500}
+html[data-theme=work] .filetab::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--ph,var(--ph-control));margin-right:7px;vertical-align:0}
+html[data-theme=work] .head h1{font:600 24px/1.25 var(--ui);letter-spacing:-.01em;color:var(--ink)}
+html[data-theme=work] .head p{color:var(--ink2)}
+
+/* Buttons and links */
+html[data-theme=work] .btn{background:var(--hover);border:0;border-radius:3px;padding:7px 12px;color:var(--ink2);font-weight:500;font-size:14px}
+html[data-theme=work] .btn:hover{background:#091e4224;color:var(--ink)}
+html[data-theme=work] .btn.primary{background:var(--brand);color:#fff}
+html[data-theme=work] .btn.primary:hover{background:var(--brand2)}
+html[data-theme=work] .btn.ghost{background:transparent;border:1px dashed var(--field)}
+html[data-theme=work] .btn.small{padding:3px 8px;font-size:12.5px}
+html[data-theme=work] .link{color:var(--brand);font-weight:500;text-decoration:none}
+html[data-theme=work] .link:hover{text-decoration:underline;text-decoration-color:currentColor}
+html[data-theme=work] .rowmenu .menu .link.danger{color:var(--seal)}
+
+/* Panels: plain bordered boxes */
+html[data-theme=work] .panel{border:1px solid var(--line);border-radius:6px;padding:16px 20px}
+html[data-theme=work] .panel h3{font:600 16px/1.3 var(--ui)}
+html[data-theme=work] .cards{background:none;border:0;gap:12px}
+html[data-theme=work] .metric{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+html[data-theme=work] .metric:first-child{border-left:1px solid var(--line)}
+html[data-theme=work] .metric small:first-child{color:var(--muted);font-weight:500}
+html[data-theme=work] .metric strong{font:600 26px/1.2 var(--ui)}
+
+/* Statuses: lozenges */
+html[data-theme=work] .pill{border:0;border-radius:3px;padding:0 5px;font-size:11px;font-weight:700;line-height:18px;text-transform:uppercase;letter-spacing:.01em;color:#44546f;background:#dcdfe4}
+html[data-theme=work] .pill.gray{color:#44546f;background:#dcdfe4}
+html[data-theme=work] .pill.blue{color:#0055cc;background:#cce0ff}
+html[data-theme=work] .pill.amber{color:#7f5f01;background:#f8e6a0}
+html[data-theme=work] .pill.red{color:#ae2e24;background:#ffd5d2}
+html[data-theme=work] .pill.green{color:#216e4e;background:#baf3db}
+html[data-theme=work] select.pill.quick{font-size:11px;line-height:18px;padding:0 18px 0 5px}
+html[data-theme=work] .metric strong .pill{font-size:13px;line-height:22px;padding:0 8px}
+
+/* Tables: work-package lists */
+html[data-theme=work] th{color:var(--muted);font-weight:600;border-bottom:2px solid var(--line);background:#fff;padding:8px 10px}
+html[data-theme=work] td{border-bottom:1px solid var(--line2);padding:8px 10px}
+html[data-theme=work] tbody tr:hover td{background:#f7f8f9}
+html[data-theme=work] time.late{color:var(--seal)}
+html[data-theme=work] .permtable thead th{border-bottom:2px solid var(--line)}
+html[data-theme=work] .permtable tr.permgroup th{background:#f7f8f9}
+html[data-theme=work] table.sheet tfoot th{border-top:2px solid var(--line)}
+
+/* Fields */
+html[data-theme=work] .filters input,html[data-theme=work] .filters select,html[data-theme=work] .field input,html[data-theme=work] .field select,html[data-theme=work] .field textarea,
+html[data-theme=work] .recform input:not([type=checkbox]):not([type=radio]),html[data-theme=work] .recform select,html[data-theme=work] .recform textarea{border:1px solid var(--field);border-radius:3px;background:#fff}
+html[data-theme=work] .recform input:focus,html[data-theme=work] .recform select:focus,html[data-theme=work] .recform textarea:focus,html[data-theme=work] .filters input:focus,html[data-theme=work] .filters select:focus{outline:0;border-color:#388bff;box-shadow:inset 0 0 0 1px #388bff}
+html[data-theme=work] .recform .field input[type=checkbox],html[data-theme=work] .recform .field input[type=radio],html[data-theme=work] .permtable .pcheck input{accent-color:var(--brand)}
+html[data-theme=work] .notice,html[data-theme=work] .nowat{background:var(--sel);border-left:0;border-radius:3px;color:var(--ink)}
+
+/* Tabs: underline */
+html[data-theme=work] .tabs{gap:4px;border-bottom:2px solid var(--line);padding-left:0}
+html[data-theme=work] .tabs button{background:none;border:0;border-radius:0;padding:6px 8px 8px;margin-bottom:-2px;border-bottom:2px solid transparent;color:var(--ink2);font-weight:500;font-size:14px}
+html[data-theme=work] .tabs button:hover{background:none;color:var(--ink);border-bottom-color:#091e4224}
+html[data-theme=work] .tabs button.active{background:none;color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+
+/* Stage lines and the lifecycle strip */
+html[data-theme=work] .phasebar li{background:#f1f2f4;border-top-width:3px;border-radius:0 0 3px 3px}
+html[data-theme=work] .phasebar li.now{background:var(--sel);color:var(--brand)}
+html[data-theme=work] .phasebar li.stuck{background:#ffeceb}
+html[data-theme=work] .stage span{border-radius:3px;background:#f1f2f4;border-color:transparent}
+html[data-theme=work] .stage .done{background:#dcfff1;color:var(--ok);border-color:transparent}
+html[data-theme=work] .stage .current{background:var(--sel);color:var(--brand);border-color:#cce0ff}
+html[data-theme=work] .check,html[data-theme=work] .flowline span,html[data-theme=work] .integration-card,html[data-theme=work] .module-tags span{border-radius:3px}
+html[data-theme=work] .continuity{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:3px}
+html[data-theme=work] .steps li i{border-radius:50%}
+html[data-theme=work] .steps li.active i{background:var(--brand);border-color:var(--brand)}
+html[data-theme=work] .steps li.active b{color:var(--brand);text-decoration:none}
+html[data-theme=work] .timeline li::before{border-radius:50%;background:var(--muted)}
+
+/* Dialogs, menus, toast */
+html[data-theme=work] dialog{border:0;border-radius:6px;box-shadow:0 8px 12px #091e4226,0 0 1px #091e424f}
+html[data-theme=work] dialog::backdrop{background:#091e427d}
+html[data-theme=work] .recform header{border-bottom:0;padding:20px 24px 8px}
+html[data-theme=work] .recform h3{font:600 20px/1.3 var(--ui)}
+html[data-theme=work] .recform footer{background:#fff;border-top:0;padding:12px 24px 20px}
+html[data-theme=work] .recform .formgrid{padding:12px 24px}
+html[data-theme=work] .rowmenu summary{border-radius:3px;border-color:transparent;background:var(--hover)}
+html[data-theme=work] .rowmenu[open] summary,html[data-theme=work] .rowmenu summary:hover{background:#091e4224;border-color:transparent}
+html[data-theme=work] .rowmenu .menu,html[data-theme=work] details.lpop[open] .lpicks{border:0;border-radius:4px;box-shadow:0 8px 12px #091e4226,0 0 1px #091e424f}
+html[data-theme=work] .rowmenu .menu .link{color:var(--ink);font-weight:400}
+html[data-theme=work] .rowmenu .menu .link:hover{background:#f1f2f4;text-decoration:none}
+html[data-theme=work] .toast{background:#fff;color:var(--ink);border-left:4px solid var(--brand);border-radius:4px;box-shadow:0 8px 12px #091e4226,0 0 1px #091e424f}
+
+/* Chips, tags, segmented controls */
+html[data-theme=work] .chip span,html[data-theme=work] .pbtn span,html[data-theme=work] .vchip,html[data-theme=work] .bchip,html[data-theme=work] .tag,html[data-theme=work] .leadchip{border-radius:3px}
+html[data-theme=work] .chip:has(input:checked) span{background:var(--sel);border-color:var(--brand);color:var(--brand)}
+html[data-theme=work] .pbtn:has(input:checked) span,html[data-theme=work] .roleseg input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
+html[data-theme=work] .seg,html[data-theme=work] .roleseg{border-radius:3px}
+html[data-theme=work] .seg button[aria-pressed="true"]{background:var(--sel);color:var(--brand)}
+html[data-theme=work] .tag.st-InReview{background:var(--sel);border-color:#cce0ff}
+html[data-theme=work] .code{border:0;border-radius:3px;background:#f1f2f4;color:var(--ink2)}
+html[data-theme=work] .kindstamp{transform:none;border-radius:3px}
+html[data-theme=work] .formtag{border:0;border-radius:3px;background:#f1f2f4;font-family:var(--ui)}
+html[data-theme=work] .vchip:hover{border-color:var(--brand)}
+
+/* Boards: grey columns, raised cards */
+html[data-theme=work] .bcol{background:#f7f8f9;border:0;border-radius:6px;padding:8px}
+html[data-theme=work] .bcol h4{color:var(--muted);font-size:12px;font-weight:600}
+html[data-theme=work] .bcol.over{outline:2px dashed var(--brand);background:var(--sel)}
+html[data-theme=work] .bcard,html[data-theme=work] .tcard{border:0;border-left:3px solid transparent;border-radius:4px;box-shadow:0 1px 1px #091e4240,0 0 1px #091e424f}
+html[data-theme=work] .bcard:hover,html[data-theme=work] .tcard:hover{background:#f7f8f9}
+html[data-theme=work] .bcard.late,html[data-theme=work] .tcard.late{border-left-color:var(--seal)}
+html[data-theme=work] .bcard.percode{border-left-color:var(--brand)}
+html[data-theme=work] .lane{border-color:var(--line);border-radius:6px;overflow:hidden}
+html[data-theme=work] .lanehead{background:#f7f8f9}
+html[data-theme=work] .codeblock{border-left-color:var(--brand);border-radius:4px}
+html[data-theme=work] .bar i{background:var(--brand)}
+html[data-theme=work] .bar,html[data-theme=work] .minibar{border-radius:3px;overflow:hidden}
+html[data-theme=work] .minibar i{background:#22a06b}
+html[data-theme=work] .signchain li{border-radius:4px}
+html[data-theme=work] .signchain li.next{background:#fff7d6}
+
+/* Style picker */
+.themepick{border:1px solid var(--line);border-radius:3px;padding:5px 8px;background:var(--sheet);font-size:12.5px}
+html[data-theme=work] .lchip,html[data-theme=work] .priopick span,html[data-theme=work] .swatch span{border-radius:3px}
+
+/* ---------- Workspace menu: icons, plain section headings, collapsible icon rail ---------- */
+.navcollapse{display:none}
+html[data-theme=work] .nav .ico{display:inline-grid;place-items:center;width:20px;flex:none;color:var(--muted)}
+html[data-theme=work] .nav .num{display:none}
+html[data-theme=work] .nav button{gap:10px;padding:6px 10px;min-height:34px;transition:background .12s}
+html[data-theme=work] .nav button.child{padding-left:10px}
+html[data-theme=work] .nav button:hover .ico{color:var(--ink)}
+html[data-theme=work] .nav button.active .ico{color:var(--brand)}
+html[data-theme=work] .nav button.active::before{left:-8px;top:6px;bottom:6px;width:4px;border-radius:0 3px 3px 0}
+html[data-theme=work] .nav>button[data-page]{margin-bottom:2px}
+html[data-theme=work] .nav button.menu-toggle{min-height:0;margin-top:14px;padding:4px 10px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+html[data-theme=work] .nav button.menu-toggle:hover{background:none;color:var(--ink)}
+html[data-theme=work] .nav button.menu-toggle .txt::before{width:6px;height:6px;margin-right:8px;vertical-align:1px}
+html[data-theme=work] .nav button.menu-toggle .chevron{opacity:0;transition:opacity .12s,transform .18s}
+html[data-theme=work] .nav button.menu-toggle:hover .chevron,html[data-theme=work] .nav button.menu-toggle:focus-visible .chevron,html[data-theme=work] .nav button.menu-toggle[aria-expanded="false"] .chevron{opacity:1}
+html[data-theme=work] .navcount{min-width:20px;line-height:18px;border-radius:9px;margin-left:auto}
+html[data-theme=work] .sidefoot{display:flex;flex-direction:column;gap:8px;padding:10px 8px 12px}
+html[data-theme=work] .sidefoot .footnote{padding:0 10px;font-size:11px}
+html[data-theme=work] .navcollapse{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink2);padding:6px 10px;border-radius:3px;cursor:pointer;font-size:13px}
+html[data-theme=work] .navcollapse:hover{background:var(--hover);color:var(--ink)}
+html[data-theme=work] .navcollapse svg{flex:none;transition:transform .18s}
+
+/* Collapsed: a 64px rail of icons; names show as tooltips; groups become thin dividers. */
+html[data-theme=work].navmin .sidebar{width:64px}
+html[data-theme=work].navmin .brand{grid-template-columns:auto;padding:0;justify-content:center}
+html[data-theme=work].navmin .brand b,html[data-theme=work].navmin .brand small{display:none}
+html[data-theme=work].navmin .brand::before{grid-row:auto}
+html[data-theme=work].navmin .nav{padding:8px 10px;overflow-x:hidden}
+html[data-theme=work].navmin .nav button{justify-content:center;padding:8px 0;position:relative}
+html[data-theme=work].navmin .nav button .txt,html[data-theme=work].navmin .nav .chevron{display:none}
+html[data-theme=work].navmin .nav button.menu-toggle{min-height:0;height:1px;padding:0;margin:10px 4px;background:var(--line);pointer-events:none}
+html[data-theme=work].navmin .nav .submenu.is-collapsed{display:block}
+html[data-theme=work].navmin .nav button.active::before{left:-10px}
+html[data-theme=work].navmin .navcount{position:absolute;top:2px;right:0;min-width:16px;padding:0 4px;font-size:10px;line-height:15px;margin:0}
+html[data-theme=work].navmin .sidefoot .footnote,html[data-theme=work].navmin .navcollapse span{display:none}
+html[data-theme=work].navmin .navcollapse{justify-content:center;padding:8px 0}
+html[data-theme=work].navmin .navcollapse svg{transform:rotate(180deg)}
+@media (max-width:680px){
+  html[data-theme=work] .navcollapse{display:none}
+  html[data-theme=work].navmin .sidebar{width:100%}
+  html[data-theme=work].navmin .nav button .txt{display:inline}
+}

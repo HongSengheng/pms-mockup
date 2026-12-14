@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="work">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DICT IT-PMS – Menu-by-Menu Mockup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Serif+Khmer:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("dict-pms-theme") || "work";</script>
 </head>
 <body>
 <div class="app">
@@ -58,8 +59,8 @@
 <button data-page="bureaus" class="child"><span class="txt">Bureaus</span></button>
 <button data-page="systemsettings" class="child"><span class="txt">System Settings</span></button>
 </div>
-</nav><div class="sidefoot">DICT · IT Department<br>UI concept · Sample data only</div></aside>
-<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><span>♧</span><span class="avatar">PA</span><select id="role" aria-label="View as role"></select></div></header><div class="content" id="view"></div></main>
+</nav><div class="sidefoot"><span class="footnote">DICT · IT Department<br>UI concept · Sample data only</span></div></aside>
+<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><select id="theme" class="themepick" aria-label="Style"><option value="work">Style: Workspace</option><option value="registry">Style: Registry</option></select><span class="avatar">PA</span><select id="role" aria-label="View as role"></select></div></header><div class="content" id="view"></div></main>
 </div>
 <dialog id="dialog"></dialog>
 <script src="js/components.js"></script>
