@@ -1,4 +1,6 @@
-// SDLC workflow per project version: the PM sets it up, teams track progress (sections 6 and 7).
+// SDLC plan per project version. The PM plans it while drafting the version's charter; management's approval freezes
+// it as the baseline; the teams then track progress on Version Detail → Delivery. SDLC Overview lists every running version.
+// A version that needs no charter is planned on its Delivery tab, without an approval step.
 
 const BUREAUS = ["R&DB", "DMB", "QAB", "TRNB", "MMB", "ITSB", "ITIB"];
 const WORK_STATUS = ["Not Started", "In Progress", "Completed", "Delayed", "Blocked"];
@@ -24,24 +26,28 @@ const workflows = {}; // version id -> activities
 const newWorkflow = () =>
   ACTIVITIES.map(([key, , , after]) => ({ key, on: true, due: "", after: [...after], status: "Not Started", members: [], deliverable: "", evidence: "" }));
 
-// Samples: ToI e-Filing is in development; Human Resource System has reached QA.
-function seed(id, done, current) {
+// Samples: ToI e-Filing's charter waits for approval; Human Resource System's was approved and two dates slipped since;
+// Enterprise Audit System's charter is still a draft with dates missing.
+function seed(id, done, current, due, off = []) {
   workflows[id] = newWorkflow();
   workflows[id].forEach((a) => {
     if (done.includes(a.key)) a.status = "Completed";
     if (current.includes(a.key)) a.status = "In Progress";
+    a.due = due[a.key] || "";
+    if (off.includes(a.key)) a.on = false;
   });
 }
-seed("VER-001", ["ba", "dbd"], ["dev"]);
-seed("VER-004", ["ba", "dbd", "dev", "roll", "sec"], []);
+seed("VER-001", ["ba", "dbd"], ["dev"], { ba: "2026-09-30", dbd: "2026-10-15", dev: "2026-12-16", roll: "2026-12-18", qa: "2026-12-24", sec: "2026-12-22", ins: "2026-12-22", media: "2026-12-26", train: "2026-12-29", prod: "2026-12-31" });
+seed("VER-004", ["ba", "dbd", "dev", "roll", "sec"], [], { ba: "2026-10-20", dbd: "2026-10-31", dev: "2026-11-27", roll: "2026-12-02", qa: "2026-12-16", sec: "2026-12-05", ins: "2026-12-10", media: "2026-12-15", train: "2026-12-22", prod: "2026-12-30" });
+seed("VER-008", [], [], { ba: "2027-03-15", dbd: "2027-04-05", dev: "2027-06-11" }, ["media"]);
 workflows["VER-001"][2].members.push("Officer A");
 
 const info = (key) => ACTIVITIES.find((a) => a[0] === key);
 const sdlcVersion = () => db.versions.find((v) => v.id === ui.sdlcVersion) || db.versions[0];
 const flow = () => (workflows[sdlcVersion().id] ||= newWorkflow());
 const activity = (key) => flow().find((a) => a.key === key);
-const canSetup = () => role === "pm" || role === "admin";
-const canUpdate = () => ["admin", "pm", "chief", "member"].includes(role);
+const canSetup = () => allowed("sdlcSetup");
+const canUpdate = () => allowed("sdlcUpdate");
 // Bureau Chiefs assign their own bureau only (the demo chief belongs to R&DB).
 const canAssign = (bureau) => canSetup() || (role === "chief" && bureau === "R&DB");
 
@@ -63,12 +69,48 @@ function waitingFor(a) {
 }
 
 function changed(message) {
-  const v = sdlcVersion();
-  logAdmin(`${v.project} ${v.version}: ${message}`, "sdlc");
+  logAdmin(`${vName(sdlcVersion())}: ${message}`, currentPage);
 }
+// Open a version's Delivery tab, where its plan and progress are.
 function pickSdlcVersion(id) {
-  ui.sdlcVersion = id;
-  go("sdlc");
+  Object.assign(ui, { version: id, sdlcVersion: id });
+  ui.tab.version = "Delivery";
+  go("versiondetail");
+}
+
+/* ---------- The plan, the charter that approves it, and its baseline ---------- */
+const charterFor = (v) => db.charters.find((c) => c.version === vName(v));
+const versionOfCharter = (c) => db.versions.find((v) => vName(v) === c.version);
+const planTarget = (v) => (workflows[v.id] || []).filter((a) => a.on && a.due).map((a) => a.due).sort().pop() || "";
+const charterTarget = (c) => { const v = versionOfCharter(c); return (v && planTarget(v)) || c.target || ""; };
+const awaitingApproval = (c) => !!c && /Pending|Submitted/.test(c.status);
+const baselineOf = (c) => (c?.status === "Approved by Management" && c.baseline) || null;
+const dayDiff = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+// What stops the plan from going to management: nothing chosen, or a required activity without a due date.
+function planGaps(v) {
+  const req = (workflows[v.id] || []).filter((a) => a.on);
+  if (!req.length) return "Choose the SDLC activities this version needs.";
+  const undated = req.filter((a) => !a.due).map((a) => info(a.key)[1]);
+  return undated.length ? `Give a due date to ${undated.join(", ")}.` : "";
+}
+// Management's approval freezes the plan: each required activity's due date and the target.
+function captureBaseline(c) {
+  const v = versionOfCharter(c);
+  if (!v) return;
+  c.baseline = Object.fromEntries((workflows[v.id] || []).filter((a) => a.on).map((a) => [a.key, a.due]));
+  c.baselineTarget = c.target = planTarget(v);
+}
+function submitCharter(id) {
+  const c = db.charters.find((x) => x.id === id), v = versionOfCharter(c);
+  const gaps = v ? planGaps(v) : "The charter's version no longer exists.";
+  if (gaps) return alert("The delivery plan is not ready. " + gaps);
+  Object.assign(c, { status: "Submitted for Approval", submittedOn: today(), target: planTarget(v) });
+  toast(`${c.id} submitted. Record management's decision when it comes.`);
+  logAdmin(`Submitted charter ${c.id} with its delivery plan for approval`, currentPage);
+}
+function openCharter(id) {
+  ui.charter = id;
+  go("charterdetail");
 }
 function applyTemplate(name) {
   if (!confirm(`Apply the "${name}" template? It changes which activities are required and resets their dependencies.`)) return;
@@ -101,20 +143,37 @@ function removeMember(key, index) {
   changed(`removed ${name} from ${info(key)[1]}`);
 }
 
-function setupTab() {
-  const edit = canSetup() ? "" : "disabled";
+// The delivery plan: which activities, their due dates and order. Locked while the charter waits for management;
+// after approval every change is shown against the approved baseline.
+function planEditor(v) {
+  ui.sdlcVersion = v.id;
+  const c = charterFor(v), locked = awaitingApproval(c), base = baselineOf(c), can = canSetup() && !locked, edit = can ? "" : "disabled";
+  const templates = can && !base ? `<div class="filters"><span class="muted">Start from template:</span>${Object.keys(TEMPLATES).map((n) => button(n, `applyTemplate('${n}')`)).join("")}</div>` : "";
+  const note = locked ? `<div class="notice">Charter ${c.id} is waiting for management's approval, so the plan is locked. Record the decision to change it.</div>`
+    : base ? `<p class="muted">Approved${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}${c.decidedBy ? " by " + esc(c.decidedBy) : ""}. Changes are compared with the approved baseline.</p>`
+    : !canSetup() ? `<p class="muted">Read only. The Project Manager plans the SDLC.</p>` : "";
+  if (!workflows[v.id]) return panel("Delivery plan (SDLC)", note + (can ? `<p class="muted">No plan yet. Start from a template, then set the due dates.</p>` + templates : `<div class="empty">No plan yet.</div>`));
+  const was = (a) => {
+    if (!base) return [];
+    if (!a.on) return [base[a.key] !== undefined ? pill("Dropped after approval", "amber") : "—"];
+    if (base[a.key] === undefined) return [pill("Added after approval", "amber")];
+    const d = a.due && base[a.key] ? dayDiff(base[a.key], a.due) : 0;
+    return [(base[a.key] ? shortDate(base[a.key]) : "—") + (d ? ` ${pill((d > 0 ? "+" : "") + d + " days", d > 0 ? "red" : "green")}` : "")];
+  };
   const rows = flow().map((a, i) => {
     const [, name, bureau] = info(a.key);
     const depends = ACTIVITIES.slice(0, i).map(([key, label]) => `<label class="dep"><input type="checkbox" ${edit} ${a.after.includes(key) ? "checked" : ""} onchange="toggleDependency('${a.key}','${key}',this.checked)"> ${label}</label>`).join("");
     return [
       `<label><input type="checkbox" ${edit} ${a.on ? "checked" : ""} onchange="setSetup('${a.key}','on',this.checked)"> <b>${name}</b></label>`,
       bureau,
-      a.on ? `<input type="date" ${edit} value="${esc(a.due)}" onchange="setSetup('${a.key}','due',this.value)">` : "Not required",
+      a.on ? (can ? `<input type="date" value="${esc(a.due)}" onchange="setSetup('${a.key}','due',this.value)">` : a.due ? shortDate(a.due) : '<span class="muted">Not set</span>') : '<span class="muted">Not required</span>',
       !a.on || !i ? "—" : `<details><summary>${a.after.map((k) => info(k)[1]).join(", ") || "Nothing"}</summary>${depends}</details>`,
+      ...was(a),
     ];
   });
-  const templates = canSetup() ? `<div class="filters"><span class="muted">Start from template:</span>${Object.keys(TEMPLATES).map((n) => button(n, `applyTemplate('${n}')`)).join("")}</div>` : `<div class="notice">Read only. The Project Manager sets up the workflow.</div>`;
-  return panel("Which activities does this version need?", templates + sampleRows([["Activity", "Bureau", "Due date", "Starts after"], ...rows]));
+  const target = planTarget(v), late = base && c.baselineTarget && target && target !== c.baselineTarget ? ` <span class="muted">(approved ${shortDate(c.baselineTarget)})</span>` : "";
+  return panel("Delivery plan (SDLC)", note + templates + sampleRows([["Activity", "Bureau", "Due date", "Starts after", ...(base ? ["Approved date"] : [])], ...rows]) +
+    `<p>Target from the plan: <b>${target ? shortDate(target) : "not set"}</b>${late}</p>`);
 }
 
 function activityCard(a) {
@@ -137,12 +196,13 @@ function activityCard(a) {
     : "";
   const text = (field, label) => `<div class="field"><label>${label}</label><input ${edit} value="${esc(a[field])}" onchange="setSetup('${a.key}','${field}',this.value)"></div>`;
   const late = a.due && current !== "Completed" && a.due < today() ? pill("Overdue", "red") : "";
-  return `<section class="panel"><div class="panelhead"><h3>${name} <span class="muted">· ${bureau}${a.due ? " · due " + esc(a.due) : ""}</span> ${late}</h3><div>${state}</div></div>${warning}<p>${members} ${assign}</p><div class="formgrid">${text("deliverable", "Deliverable")}${text("evidence", "Evidence (link or reference)")}</div></section>`;
+  return `<section class="panel"><div class="panelhead"><h3>${name} <span class="muted">· ${bureau}${a.due ? " · due " + shortDate(a.due) : ""}</span> ${late}</h3><div>${state}</div></div>${warning}<p>${members} ${assign}</p><div class="formgrid">${text("deliverable", "Deliverable")}${text("evidence", "Evidence (link or reference)")}</div></section>`;
 }
 
-function progressTab() {
+function progressTab(v) {
+  ui.sdlcVersion = v.id;
   const required = flow().filter((a) => a.on);
-  if (!required.length) return panel("Progress", `<div class="empty">No activities are required. Select them in Setup.</div>`);
+  if (!required.length) return panel("Progress", `<div class="empty">No activities are required. Choose them in the delivery plan.</div>`);
   const done = required.filter((a) => statusOf(a) === "Completed").length;
   const line = required.map((a) => {
     const state = statusOf(a);
@@ -154,10 +214,42 @@ function progressTab() {
     `<section class="panel"><div class="stage">${line}</div></section>` + required.map(activityCard).join("");
 }
 
+// SDLC Overview: every running version, where it is and what needs attention. Plans live in charters; progress on each version.
 pages.sdlc = () => {
-  const v = sdlcVersion();
-  if (!v) return head("SDLC Workflow", "Add a project version first.");
-  const [tab, bar] = tabs("sdlc", ["Progress", "Setup"]);
-  const picker = `<div class="filters"><label>Version <select onchange="pickSdlcVersion(this.value)">${db.versions.map((x) => `<option value="${x.id}" ${x === v ? "selected" : ""}>${esc(`${x.project} ${x.version}`)}</option>`).join("")}</select></label></div>`;
-  return head("SDLC Workflow", "Set up the activities for a version, then track and staff them.") + picker + bar + (tab === "Setup" ? setupTab() : progressTab());
+  const rows = db.versions.filter((v) => v.status !== "Closed").map((v) => {
+    const c = charterFor(v), base = baselineOf(c), req = (workflows[v.id] || []).filter((a) => a.on), w = whereIs(v);
+    const done = req.filter((a) => statusOf(a, v) === "Completed").length, open = req.filter((a) => statusOf(a, v) !== "Completed");
+    const late = open.filter((a) => a.due && a.due < today()).length, slipped = base ? req.filter((a) => base[a.key] && a.due > base[a.key]).length : 0;
+    const next = open.filter((a) => a.due).sort((x, y) => (x.due < y.due ? -1 : 1))[0];
+    return [
+      `<a class="link" onclick="pickSdlcVersion('${v.id}')">${esc(vName(v))}</a>`,
+      c ? `<span class="stack"><a class="link" onclick="openCharter('${c.id}')">${c.id}</a>${show("status", c.status)}</span>` : `<span class="muted">${req.length ? "No charter" : "Not planned"}</span>`,
+      !req.length || !w ? "—" : `<span class="stack">${w.at < 0 ? "—" : `<b>${PHASES[w.at].name}</b>`}<small class="en">${w.note}</small></span>`,
+      req.length ? `<span class="stack"><span>${Math.round((done / req.length) * 100)}% <small class="muted">${done} of ${req.length}</small></span>${[late ? pill(`${late} overdue`, "red") : "", slipped ? pill(`${slipped} later than approved`, "amber") : ""].filter(Boolean).join(" ")}</span>` : "—",
+      next ? `${esc(info(next.key)[1])}<small class="en">${shortDate(next.due)}</small>` : "—",
+    ];
+  });
+  return head("SDLC Overview", "Where every running version stands. The PM plans a version in its charter; teams update progress on the version's Delivery tab.") +
+    exportPanel("Running versions", searchBox + `<div class="wrapcells">${sampleRows([["Version", "Charter", "Stage", "Progress", "Next due"], ...rows])}</div>`);
+};
+
+// Charter Detail: the charter, its delivery plan, and management's decision on both.
+pages.charterdetail = () => {
+  const c = db.charters.find((x) => x.id === ui.charter) || db.charters[0];
+  if (!c) return head("Project Charter", "No charter yet.");
+  const v = versionOfCharter(c), edit = allowed("projects"), drafting = /Draft|Returned/.test(c.status);
+  const gaps = v ? planGaps(v) : "The charter's version no longer exists.", req = v ? (workflows[v.id] || []).filter((a) => a.on) : [];
+  const actions = [
+    edit ? button("Edit details", `openForm('charters','${c.id}')`) : "",
+    edit && drafting ? button("Submit for approval", `submitCharter('${c.id}')`, true) : "",
+    decisionLinks("charters", c).length ? button("Record decision", `decideDialog('charters','${c.id}')`, true) : "",
+  ].filter(Boolean).join(" ");
+  const base = baselineOf(c);
+  return head(`Charter ${esc(c.id)} · ${esc(c.version)}`, v ? `Plans <a class="link" onclick="openVersion('${v.id}')">${esc(c.version)}</a>. Draft the scope and the SDLC plan together, submit them, then record management's decision.` : "") +
+    (c.status === "Returned for Revision" && c.decisionNote ? `<p class="sheetreason"><b>Returned by ${esc(c.decidedBy || "management")}${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}:</b> ${esc(c.decisionNote)}</p>` : "") +
+    `<div class="cards">${metric("Approval status", show("status", c.status) + decisionLine("charters", c), c.submittedOn ? "Submitted " + shortDate(c.submittedOn) : "")}${metric("Target", charterTarget(c) ? shortDate(charterTarget(c)) : "Not set", base && c.baselineTarget ? "Approved " + shortDate(c.baselineTarget) : "From the delivery plan")}${metric("SDLC activities", req.length, v && workflows[v.id] ? `${workflows[v.id].length - req.length} not required` : "No plan yet")}${metric("Project Manager", esc(c.pm || "—"), "")}</div>` +
+    (actions ? `<div class="filters">${actions}</div>` : "") +
+    (edit && drafting && gaps ? `<div class="notice">Before submitting: ${gaps}</div>` : "") +
+    panel("Objective and scope", `<p class="prewrap">${esc(c.objective || "")}</p>${c.file ? `<p class="muted">Signed copy: ${esc(c.file)}</p>` : ""}`) +
+    (v ? planEditor(v) : "");
 };

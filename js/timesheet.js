@@ -58,15 +58,15 @@ function suggestHours(rows, week) {
 }
 // The bureau chief of the officer's team reviews; the PM approves. The administrator can do both.
 const bureauOf = (name) => officers.find((o) => o.name === name)?.bureau;
-const canReviewFor = (name) => role === "admin" || Object.keys(TEAMS).some((t) => TEAMS[t].bureau === bureauOf(name) && canPick(t));
-const canApproveSheets = () => ["admin", "pm"].includes(role);
+const canReviewFor = (name) => role === "admin" || (allowed("tsReview") && Object.keys(TEAMS).some((t) => TEAMS[t].bureau === bureauOf(name) && (!CHIEF_TEAMS[role] || CHIEF_TEAMS[role].includes(t))));
+const canApproveSheets = () => allowed("tsApprove");
 // The step the current role can take on a sheet now: "review", "approve" or nothing.
 const sheetTurn = (s) => (s?.status === "In Review" && canReviewFor(s.officer) ? "review" : s?.status === "Reviewed" && canApproveSheets() ? "approve" : "");
 const TURN_BUTTON = { review: "Mark reviewed", approve: "Approve" };
 // Who did what, for the sheet's header: submitted · reviewed · approved or returned.
 const sheetTrail = (s) => [s.submittedOn && `submitted ${shortDate(s.submittedOn)}`, s.reviewedOn && `reviewed ${shortDate(s.reviewedOn)} by ${esc(s.reviewedBy)}`,
   s.approvedOn && `approved ${shortDate(s.approvedOn)} by ${esc(s.approvedBy)}`, s.status === "Returned" && s.returnedOn && `returned ${shortDate(s.returnedOn)} by ${esc(s.returnedBy)}`].filter(Boolean).map((x) => " · " + x).join("");
-const canEditSheet = (s) => canWork() && (!s || ["Draft", "Returned"].includes(s.status));
+const canEditSheet = (s) => allowed("tsFill") && (!s || ["Draft", "Returned"].includes(s.status));
 
 /* ---------- The sheet window ---------- */
 function sheetDialog(officer, week) {
@@ -146,7 +146,7 @@ function timesheetView(people, title, showBureau) {
   const week = (ui.tsWeek ||= mondayOf(today())), days = weekDays(week);
   const rows = people.map((name) => {
     const s = sheetOf(name, week);
-    const act = [`<a class="link" onclick="sheetDialog('${esc(name)}','${week}')">${s && canEditSheet(s) ? "Edit" : !s && canWork() ? "Fill in" : "Open"}</a>`, ...(sheetTurn(s) ? [`<a class="link" onclick="decideSheet(null,'${s.id}','${sheetTurn(s)}')">${TURN_BUTTON[sheetTurn(s)]}</a>`] : [])].join(" · ");
+    const act = [`<a class="link" onclick="sheetDialog('${esc(name)}','${week}')">${s && canEditSheet(s) ? "Edit" : !s && allowed("tsFill") ? "Fill in" : "Open"}</a>`, ...(sheetTurn(s) ? [`<a class="link" onclick="decideSheet(null,'${s.id}','${sheetTurn(s)}')">${TURN_BUTTON[sheetTurn(s)]}</a>`] : [])].join(" · ");
     return [esc(name), ...(showBureau ? [esc(bureauOf(name) || "—")] : []), ...days.map((d, i) => (s ? hoursText(dayTotal(s, i)) : '<span class="muted">—</span>')), s ? `<b>${hoursText(sheetTotal(s))}</b>` : '<span class="muted">—</span>', status(s ? s.status : "Not started") + (s && s.status === "Returned" ? `<small class="en" title="${esc(s.reason)}">${esc(s.reason)}</small>` : ""), act];
   });
   const counts = [...SHEET_STEPS, "Returned"].map((x) => [x, people.filter((n) => sheetOf(n, week)?.status === x).length]);

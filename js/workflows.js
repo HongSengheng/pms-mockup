@@ -44,7 +44,7 @@ const status = (s) => pill(s, tone(s));
 /* ---------- QA Request, UAT and production release (section 9) ---------- */
 const qa = {
   step: "draft", // draft, review, returned, forwarded, testing, verify, fix, closed, approved, deploying, released, failed
-  ref: "", note: "", telegram: "", approvalDoc: "", failReason: "",
+  ref: "", note: "", decision: null, approvalDoc: "", failReason: "",
   items: [
     { id: "F-001", name: "User Login", inScope: true, tester: "QA Tester A", result: "Not Tested", remark: "", attempts: [] },
     { id: "F-002", name: "User Profile", inScope: true, tester: "QA Tester A", result: "Not Tested", remark: "", attempts: [] },
@@ -102,10 +102,17 @@ function qaRetest() {
   scope().filter((i) => i.result === "Fail").forEach((i) => Object.assign(i, { result: "Retest Required", remark: "" }));
   qaMove("testing", "Fix rolled out to UAT again: " + ref);
 }
-function qaApprove() {
-  qa.telegram = val("telegram");
-  qaMove("approved", "Recorded Management approval. Telegram reference: " + (qa.telegram || "not available"));
+// Management approves the production release outside the system (the Secretary announces it on Telegram); the PM records it.
+function qaDecide(form) {
+  const outcome = form.outcome.value, on = form.on.value, note = form.note.value.trim();
+  if (!on || on > today()) return alert("Enter the date management decided. It cannot be in the future.");
+  if (outcome !== "Approved" && !note) return alert("Give the reason management gave.");
+  qa.decision = { outcome, by: form.by.value, on, ref: form.ref.value.trim(), note, recordedBy: ROLES[role], recordedOn: today() };
+  const line = `${outcome} by ${qa.decision.by} on ${shortDate(on)}${qa.decision.ref ? " · " + qa.decision.ref : ""}${note ? " — " + note : ""}`;
+  logAdmin(`Recorded production decision for QA-REQ-2026-001: ${line}`, currentPage);
+  qaMove(outcome === "Approved" ? "approved" : "closed", "Recorded management decision: " + line);
 }
+const qaDecisionText = () => qa.decision ? `${esc(qa.decision.by)}, ${shortDate(qa.decision.on)}${qa.decision.ref ? " · " + esc(qa.decision.ref) : ""}` : "";
 function qaUpload() {
   const file = document.getElementById("approvalFile").files[0];
   if (!file) return alert("Choose the approval document.");
@@ -142,7 +149,15 @@ function qaActions() {
     case "fix":
       return only("devlead", refField("New UAT rollout reference after the fix") + button("Record rollout and request retest", "qaRetest()", true));
     case "closed":
-      return only("pm", `<div class="notice">Management grants the approval (announced by the Secretary on Telegram). The PM only records it here.</div><div class="field"><label>Telegram confirmation reference / time (if available)</label><input id="telegram"></div>${button("Record Management Approved", "qaApprove()", true)}`);
+      return (qa.decision?.outcome === "Not approved" ? `<div class="notice">Management did not approve the release (${qaDecisionText()}): ${esc(qa.decision.note)}</div>` : "") +
+        (allowed("decide") ? `<form class="recform" onsubmit="event.preventDefault();qaDecide(this)" onchange="this.note.required=this.outcome.value!=='Approved'">
+        <p class="muted">Management approves the production release (the Secretary announces it on Telegram). Record what they decided and the date they decided it.</p>
+        <div class="formgrid"><div class="field wide"><label>Outcome <b class="req">*</b></label><div class="chips">${["Approved", "Not approved"].map((v, i) => `<label class="chip"><input type="radio" name="outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("")}</div></div>
+        <div class="field"><label>Decided by <b class="req">*</b></label><select name="by">${MANAGEMENT.map((m) => `<option>${m}</option>`).join("")}</select></div>
+        <div class="field"><label>Date of the decision <b class="req">*</b></label><input type="date" name="on" required max="${today()}" value="${today()}"></div>
+        <div class="field wide"><label>Reference <em>optional</em></label><input name="ref" placeholder="Telegram message 14 Dec 09:12 · DT 2026/1201"></div>
+        <div class="field wide"><label>Reason or note <em>required if not approved</em></label><textarea name="note" rows="2"></textarea></div></div>
+        <button class="btn primary">Record decision</button></form>` : `<p class="muted">Waiting for the PM to record management's decision.</p>`);
     case "approved":
       return only("deploy", button("Start production deployment", "qaMove('deploying','Production deployment started')", true));
     case "deploying":
@@ -159,7 +174,7 @@ function qaPage() {
   const at = { draft: 0, returned: 0, review: 1, forwarded: 2, testing: 2, fix: 2, verify: 3, closed: 5, approved: 6, deploying: 6, failed: 6, released: 7 }[qa.step];
   const requestStatus = { draft: "Draft", review: "Under PM Review", returned: "Returned to Developer Leader" }[qa.step] || "Forwarded to QA";
   const uat = { forwarded: "Awaiting QA", testing: "Testing In Progress", fix: "Retest Required", verify: "Awaiting QA Leader Verification" }[qa.step] || (at >= 5 ? "UAT Closed" : "Not Started");
-  const prod = { closed: "Pending Approval from Management", approved: "Approved", deploying: "Deploying", released: "Released", failed: "Failed" }[qa.step] || "Not Started";
+  const prod = { closed: qa.decision?.outcome === "Not approved" ? "Not approved" : "Pending Approval from Management", approved: "Approved", deploying: "Deploying", released: "Released", failed: "Failed" }[qa.step] || "Not Started";
   // Unverified results are visible to QA only.
   const qaSide = ["admin", "tester", "qalead"].includes(role);
   const rows = scope().map((i) => {
@@ -174,7 +189,7 @@ function qaPage() {
     : "";
   return head("QA Request &amp; UAT · Human Resource System v1.0.0", "QA-REQ-2026-001: from UAT rollout to production release.") +
     `<section class="panel"><div class="stage">${stages.map((s, n) => `<span class="${n < at ? "done" : n === at ? "current" : ""}">${s}</span>`).join("")}</div></section>` +
-    `<div class="cards">${metric("QA Request", status(requestStatus), qa.ref ? "UAT ref: " + esc(qa.ref) : "Not submitted")}${metric("UAT Testing", status(uat), scope().length + " items in scope")}${metric("Production", status(prod), "Executed by ITIB")}${metric("Your role", ROLES[role], "Change at the top right")}</div>` +
+    `<div class="cards">${metric("QA Request", status(requestStatus), qa.ref ? "UAT ref: " + esc(qa.ref) : "Not submitted")}${metric("UAT Testing", status(uat), scope().length + " items in scope")}${metric("Production", status(prod), qa.decision ? qaDecisionText() : "Executed by ITIB")}${metric("Your role", ROLES[role], "Change at the top right")}</div>` +
     panel("Scope under test", sampleRows([["Item", "Feature / Task", "Tester", "Result", "Verified attempts", "Remark"], ...rows])) +
     panel("Next action", qaActions()) + upload +
     panel("Audit history", qa.log.length ? sampleRows([["Time", "User role", "Action"], ...qa.log]) : `<div class="empty">No activity yet.</div>`);
@@ -221,7 +236,7 @@ const FOCUS = {
   member: ["Your tasks and time.", ["timesheet"]],
   director: ["Portfolio delivery, critical risks and decisions required.", ["managementreport"]],
 };
-const LINKS = { sdlc: "SDLC Workflow", qarequest: "QA Request & UAT", jenkins: "Jenkins Build & Deploy", timesheet: "Timesheet", managementreport: "Management Reports" };
+const LINKS = { sdlc: "SDLC Overview", qarequest: "QA Request & UAT", jenkins: "Jenkins Build & Deploy", timesheet: "Timesheet", managementreport: "Management Reports" };
 const departmentDashboard = pages.dashboard;
 
 Object.assign(pages, {

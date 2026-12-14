@@ -6,14 +6,14 @@
 
 const TEAMS = {
   "Business Analyst": { label: "BA", bureau: "R&DB", review: false, codes: true, demo: true }, // pick-up needs BA codes, each for one project; work ends with a demo to users
-  Development: { label: "DEV", bureau: "R&DB", review: true },
-  "Database Management": { label: "DB", bureau: "DMB", review: false },
-  "Quality Assurance": { label: "QA", bureau: "QAB", review: false },
-  "Security Assurance": { label: "SEC", bureau: "ITIB", review: false },
-  Instruction: { label: "INS", bureau: "ITSB", review: false },
-  Media: { label: "MED", bureau: "MMB", review: false },
-  Training: { label: "TRN", bureau: "TRNB", review: false },
-  Deployment: { label: "DEP", bureau: "ITIB", review: false },
+  Development: { label: "DEV", bureau: "R&DB", review: true, init: true }, // init: drafts project initialization before work starts
+  "Database Management": { label: "DB", bureau: "DMB", review: true },
+  "Quality Assurance": { label: "QA", bureau: "QAB", review: true },
+  "Security Assurance": { label: "SEC", bureau: "ITIB", review: true },
+  Instruction: { label: "INS", bureau: "ITSB", review: true },
+  Media: { label: "MED", bureau: "MMB", review: true },
+  Training: { label: "TRN", bureau: "TRNB", review: true },
+  Deployment: { label: "DEP", bureau: "ITIB", review: true },
 };
 // One chief can control several teams (the R&D chief controls both BA and Development).
 const CHIEF_TEAMS = { chief: ["Business Analyst", "Development", "Database Management", "Security Assurance", "Instruction", "Media", "Training", "Deployment"], qalead: ["Quality Assurance"] };
@@ -144,9 +144,12 @@ const crewOf = (a) => [...new Set(codeCrews(a) ? [...a.codes.map((c) => c.leader
 const peopleOf = (a) => (codeCrews(a) ? a.codes.map((c) => `${c.code} (${c.project}${weightText(a, c)})${(c.parts || []).length ? " " + c.parts.join(" + ") : ""}${c.status && a.status !== "Done" ? `, ${c.status}` : ""}: ${crewText(c)}`).join(" · ")
   + (a.streams || []).filter((s) => s.own).map((s) => ` · Flow ${s.own} for ${s.codes.join(" + ")}`).join("")
   : [a.codes && a.codes.length && `BA code: ${codeText(a)}`, a.leader && `Leader: ${a.leader}`, a.members && a.members.length && `Members: ${memberText(a)}`].filter(Boolean).join(" · ")) || "—";
-const canPick = (team) => role === "admin" || (CHIEF_TEAMS[role] || []).includes(team);
-const canWork = () => ["admin", "chief", "devlead", "qalead", "member", "tester"].includes(role);
-const canReview = () => role === "admin" || role === "devlead";
+// A chief or QA lead picks up only for the teams they lead; any other role given "pickup" can pick up for every team.
+const canPick = (team) => role === "admin" || (allowed("pickup") && (!CHIEF_TEAMS[role] || CHIEF_TEAMS[role].includes(team)));
+const canWork = () => allowed("work");
+// The team's leader completes the review: a Team Leader for any team, a chief or QA chief only for the teams they lead.
+const canReview = (team) => role === "admin" || (allowed("review") && (!team || !CHIEF_TEAMS[role] || CHIEF_TEAMS[role].includes(team)));
+const canDraftInit = () => allowed("initDraft");
 const staffOf = (team) => officers.filter((o) => o.active && o.bureau === TEAMS[team].bureau && !["Project Manager", "Project Coordinator"].includes(o.access));
 const finish = (message, id) => { document.getElementById("dialog").close(); logAdmin(message, currentPage); };
 
@@ -432,50 +435,112 @@ const taskRow = (t, task = {}) => {
   <button type="button" class="x" aria-label="Remove task" onclick="this.parentElement.remove()">×</button></div>`;
 };
 const addTaskRow = (button, id) => button.previousElementSibling.insertAdjacentHTML("beforeend", taskRow(findTicket(id)));
-const initFields = (t, ini = {}) => {
+// Size of the work: Small / Medium / Large plus an estimated effort. Older drafts kept one free-text "dimension".
+const SIZES = ["Small", "Medium", "Large"];
+const dimText = (x) => (x.size ? `${x.size}${x.effort ? ` · ${x.effort} ${x.effortUnit || "days"}` : ""}` : x.dimension || "—");
+const knownProject = (name) => db.projects.find((p) => p.name.toLowerCase() === String(name || "").toLowerCase().trim());
+const INIT_STATE = { Submitted: "Waiting for PM", Returned: "Returned", Approved: "Finalized" };
+const initPill = (x) => pill(INIT_STATE[x.status] || x.status, statusColor(x.status === "Submitted" ? "Pending" : x.status));
+const iniOf = (t, iniId) => (t.inits || []).find((x) => x.id === iniId);
+// Version choices of a project: its versions, "not decided yet", or a new one.
+const versionChoices = (project, current = "") => {
+  const p = knownProject(project), vs = p ? versionsOf(p).map((v) => v.version) : [];
+  return `<option value="">Not decided yet</option>${vs.map((v) => `<option ${v === current ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="__new" ${current && !vs.includes(current) ? "selected" : ""}>＋ New version…</option>`;
+};
+// When the project changes: show the new-project fields if needed and list that project's versions.
+function initProjectChanged(sel) {
+  const block = sel.closest(".initfields"), isNew = sel.value === "__new";
+  const pnew = block.querySelector("[name=pnew]");
+  pnew.hidden = !isNew; pnew.required = isNew;
+  block.querySelector("[name=vpick]").innerHTML = versionChoices(isNew ? "" : sel.value);
+  initVersionChanged(block.querySelector("[name=vpick]"));
+  const np = block.querySelector(".newproj");
+  if (np) { np.hidden = !isNew; np.querySelectorAll("[data-need]").forEach((x) => (x.required = isNew)); }
+}
+function initVersionChanged(sel) {
+  const vnew = sel.closest(".initfields").querySelector("[name=vnew]");
+  vnew.hidden = sel.value !== "__new"; vnew.required = sel.value === "__new";
+}
+// Finalize only: what a new project needs before it is created (the same as on the project form).
+const newProjectFields = (ini, isNew) => {
+  const n = ini.newProject || {}, need = isNew ? "required" : "";
+  const managers = String(n.managers || "").split(",").map((x) => x.trim());
+  return `<fieldset class="field wide newproj" ${isNew ? "" : "hidden"}><legend>New project details <small class="muted">needed to create it</small></legend><div class="formgrid inner">
+    <div class="field"><label>Project name (KH) <b class="req">*</b></label><input name="npkh" data-need ${need} value="${esc(n.nameKh || "")}"></div>
+    <div class="field"><label>Shortcut <b class="req">*</b></label><input name="npshort" data-need ${need} placeholder="e.g. QRPAY" value="${esc(n.shortcut || "")}"></div>
+    <div class="field"><label>Platform <b class="req">*</b></label><select name="npplat" data-need ${need}><option value="">—</option>${Object.keys(PLATFORMS).map((x) => `<option ${x === n.platform ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    <div class="field"><label>Type <b class="req">*</b></label><select name="nptype" data-need ${need}><option value="">—</option>${["Internal", "External"].map((x) => `<option ${x === n.type ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    <div class="field wide"><label>Project managers <b class="req">*</b></label><div class="chips">${namesWithAccess("Project Manager").map((m) => `<label class="chip"><input type="checkbox" name="npmgr" value="${esc(m)}" ${managers.includes(m) ? "checked" : ""}><span>${esc(m)}</span></label>`).join("")}</div></div></div></fieldset>`;
+};
+const initFields = (t, ini = {}, finalize = false) => {
   const charter = ini.charter || (t.id.startsWith("AP") ? "Required" : "Not required");
+  const known = knownProject(ini.project), isNew = !!ini.project && !known;
+  const related = ini.projects || [];
   return `<div class="formgrid initfields">
-  <div class="field"><label>Project <b class="req">*</b></label><input name="project" list="dlProjects" required placeholder="Existing or new project" value="${esc(ini.project || "")}"></div>
-  <div class="field"><label>Version <em>optional</em></label><input name="version" placeholder="Can be set later" value="${esc(ini.version || "")}"></div>
+  <div class="field"><label>Project <b class="req">*</b></label><select name="ppick" required onchange="initProjectChanged(this)"><option value="">Choose a project…</option>${db.projects.map((p) => `<option value="${esc(p.name)}" ${known === p ? "selected" : ""}>${esc(p.name)}</option>`).join("")}<option value="__new" ${isNew ? "selected" : ""}>＋ New project…</option></select>
+    <input name="pnew" placeholder="New project name (EN)" aria-label="New project name" value="${isNew ? esc(ini.project) : ""}" ${isNew ? "required" : "hidden"}></div>
+  <div class="field"><label>Version <em>optional</em></label><select name="vpick" onchange="initVersionChanged(this)">${versionChoices(known ? known.name : "", ini.version)}</select>
+    <input name="vnew" placeholder="e.g. v1.4.0" aria-label="New version" value="${ini.version && !(known && versionsOf(known).some((v) => v.version === ini.version)) ? esc(ini.version) : ""}" ${ini.version && !(known && versionsOf(known).some((v) => v.version === ini.version)) ? "required" : "hidden"}></div>
+  ${finalize ? newProjectFields(ini, isNew) : ""}
   <div class="field wide"><label>Scope <b class="req">*</b></label><textarea name="scope" rows="2" required>${esc(ini.scope || "")}</textarea></div>
-  <div class="field"><label>Dimension <b class="req">*</b></label><input name="dimension" required placeholder="Size / effort / scale" value="${esc(ini.dimension || "")}"></div>
+  <div class="field"><label>Size <b class="req">*</b></label><div class="sizerow"><select name="size" required aria-label="Size"><option value="">—</option>${SIZES.map((x) => `<option ${x === ini.size ? "selected" : ""}>${x}</option>`).join("")}</select>
+    <input type="number" name="effort" min="0.5" step="0.5" placeholder="Effort" aria-label="Estimated effort" value="${esc(ini.effort || "")}"><select name="effortUnit" aria-label="Effort unit">${["days", "weeks", "months"].map((x) => `<option ${x === (ini.effortUnit || "days") ? "selected" : ""}>${x}</option>`).join("")}</select></div>${!ini.size && ini.dimension ? `<small class="muted">Was: ${esc(ini.dimension)}</small>` : ""}</div>
   <div class="field"><label>Charter</label><select name="charter">${["Required", "Not required"].map((o) => `<option ${o === charter ? "selected" : ""}>${o}</option>`).join("")}</select></div>
   <div class="field wide"><label>Deliverable <b class="req">*</b></label><textarea name="deliverable" rows="2" required>${esc(ini.deliverable || "")}</textarea></div>
-  <div class="field wide"><label>Related projects that may be involved <em>optional</em></label><div class="chips">${db.projects.map((p) => `<label class="chip"><input type="checkbox" name="rproject" value="${esc(p.name)}" ${(ini.projects || []).includes(p.name) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}</div></div>
+  <div class="field wide"><label>Related projects that may be involved <em>optional</em></label><details class="pick" onchange="this.querySelector('summary').textContent=[...this.querySelectorAll(':checked')].map((c)=>c.value).join(', ')||'None'"><summary>${esc(related.join(", ")) || "None"}</summary><div class="picklist">${db.projects.map((p) => `<label class="pickrow"><input type="checkbox" name="rproject" value="${esc(p.name)}" ${related.includes(p.name) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}</div></details></div>
   <div class="field wide"><label>Related teams to involve <em>optional</em></label><div class="chips">${Object.keys(TEAMS).filter((team) => team !== "Development").map((team) => `<label class="chip"><input type="checkbox" name="related" value="${esc(team)}" ${(ini.teams || []).includes(team) ? "checked" : ""}><span>${esc(team)}</span></label>`).join("")}</div></div>
   <div class="field wide"><label>Tasks to do and assigned member <em>optional</em></label><div class="tasklist">${(ini.tasks || [{}]).map((task) => taskRow(t, task)).join("")}</div><button type="button" class="btn" onclick="addTaskRow(this,'${t.id}')">＋ Add task</button></div></div>`;
 };
 const initBlock = (t, ini) => `<div class="initblock">${initFields(t, ini)}<a class="link" onclick="this.closest('.initblock').remove()">Remove this project</a></div>`;
-const initLists = () => `<datalist id="dlProjects">${db.projects.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
 const readInits = (form) => [...form.querySelectorAll(".initfields")].map((block) => {
-  const value = (el, name) => el.querySelector(`[name=${name}]`).value.trim();
-  const ini = Object.fromEntries(["project", "version", "scope", "dimension", "charter", "deliverable"].map((key) => [key, value(block, key)]));
+  const value = (el, name) => (el.querySelector(`[name=${name}]`)?.value || "").trim();
+  const pick = value(block, "ppick"), vpick = value(block, "vpick");
+  const typed = pick === "__new" ? value(block, "pnew") : pick;
+  const ini = { project: knownProject(typed)?.name || typed, version: vpick === "__new" ? value(block, "vnew") : vpick };
+  for (const key of ["scope", "size", "effort", "effortUnit", "charter", "deliverable"]) ini[key] = value(block, key);
   ini.tasks = [...block.querySelectorAll(".taskrow")].map((row) => ({ unit: value(row, "tunit"), title: value(row, "ttitle"), owner: value(row, "towner"), start: value(row, "tstart"), due: value(row, "tdue") })).filter((x) => x.title);
   ini.projects = [...block.querySelectorAll("[name=rproject]:checked")].map((c) => c.value).filter((p) => p.toLowerCase() !== ini.project.toLowerCase());
   // A team that was given a task is involved, even if it was not ticked.
   const teams = [...block.querySelectorAll("[name=related]:checked")].map((c) => c.value).concat(ini.tasks.map((x) => x.unit));
   ini.teams = [...new Set(teams)].filter((team) => team !== "Development");
+  const np = block.querySelector(".newproj");
+  if (np && !np.hidden) ini.newProject = { nameKh: value(np, "npkh"), shortcut: value(np, "npshort").toUpperCase().replace(/\s+/g, ""), platform: value(np, "npplat"), type: value(np, "nptype"), managers: [...np.querySelectorAll("[name=npmgr]:checked")].map((c) => c.value).join(", ") };
   return ini;
 });
+// Problems with a set of drafts, or "" when they are fine. Finalizing a new project also needs its details.
+function initProblem(list, form) {
+  if (!list.length) return "Add at least one project.";
+  if ([...form.querySelectorAll(".taskrow")].some((r) => !r.querySelector("[name=ttitle]").value.trim() && ["towner", "tstart", "tdue"].some((n) => r.querySelector(`[name=${n}]`).value))) return "Describe the task for every line that has a member or a date.";
+  for (const x of list) {
+    if (!x.project) return "Choose the project, or type the name of the new one.";
+    if (x.tasks.some((k) => k.start && k.due && k.due < k.start)) return "A task's expected finish date cannot be before its start date.";
+    const n = x.newProject;
+    if (n) {
+      if (!n.nameKh || !n.platform || !n.type || !n.managers) return `Fill in the new project's details for ${x.project}: KH name, platform, type and at least one manager.`;
+      if (!/^[A-Z0-9]{2,12}$/.test(n.shortcut)) return "The shortcut takes 2 to 12 letters or digits, e.g. QRPAY.";
+      const code = projectCode(n), twin = db.projects.find((p) => p.code === code);
+      if (twin) return `${code} is already the code of ${twin.name}. Use another shortcut.`;
+    }
+  }
+  return "";
+}
 function draftDialog(id, team) {
   const t = findTicket(id), returned = teamInits(t, team).filter((x) => x.status === "Returned");
   const note = returned.map((x) => `<p class="muted"><b>Returned by PM:</b> ${esc(x.note || "no reason given")}</p>`).join("");
   const dialog = document.getElementById("dialog");
   dialog.innerHTML = `<form class="recform" onsubmit="confirmDraft(event,'${id}','${esc(team)}')"><header><div><h3>Draft project initialization · ${esc(id)}</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
-    <div class="trace"><p class="muted">One ticket can lead to several projects. Add one block per project. Development starts after the PM finalizes this.</p>${note}${initLists()}
+    <div class="trace"><p class="muted">One ticket can lead to several projects. Add one block per project. Development starts after the PM finalizes this.</p>${note}
     <div id="initBlocks">${returned.length ? returned.map((x) => initBlock(t, x)).join("") : initBlock(t)}</div><template id="initTpl">${initBlock(t)}</template><button type="button" class="btn" onclick="initBlocks.append(initTpl.content.cloneNode(true))">＋ Add another project</button></div>
     <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Submit to PM</button></footer></form>`;
   dialog.showModal();
 }
 function confirmDraft(event, id, team) {
   event.preventDefault();
-  const t = findTicket(id), list = readInits(event.target);
-  if (!list.length) return alert("Add at least one project.");
-  if ([...event.target.querySelectorAll(".taskrow")].some((r) => !r.querySelector("[name=ttitle]").value.trim() && ["towner", "tstart", "tdue"].some((n) => r.querySelector(`[name=${n}]`).value))) return alert("Describe the task for every line that has a member or a date.");
-  if (list.some((x) => x.tasks.some((k) => k.start && k.due && k.due < k.start))) return alert("A task's expected finish date cannot be before its start date.");
+  const t = findTicket(id), list = readInits(event.target), problem = initProblem(list, event.target);
+  if (problem) return alert(problem);
   let n = Math.max(0, ...(t.inits || []).map((x) => Number(x.id.split("-")[2]) || 0));
   t.inits = (t.inits || []).filter((x) => !(x.team === team && x.status === "Returned"));
-  for (const x of list) t.inits.push({ id: `${id}-${++n}`, team, ...x, status: "Submitted", by: ROLES[role] });
+  for (const x of list) t.inits.push({ id: `${id}-${++n}`, team, ...x, status: "Submitted", by: ROLES[role], submittedOn: today() });
   addHistory(id, `${team}: project initialization drafted`, `${list.length} project${list.length > 1 ? "s" : ""} sent to the PM to finalize`);
   finish(`Project initialization drafted for ${id}`);
 }
@@ -525,15 +590,15 @@ function nextStep(t, unit, a, c) {
   const go = (label, fn, to) => ({ label, fn: `${fn}('${t.id}','${unit}'${fn === "advance" ? `,'${to === "In Progress" ? "begin" : to === DEMO && TEAMS[unit].demo ? "demo" : "finish"}'${codeArg(c && (c.key || c.code))}` : ""})`, to });
   if (c) a = { status: c.status }; // a stream moves on its own
   // Development cannot start or continue until the PM has finalized project initialization.
-  if (TEAMS[unit].review && ["Assigned", "In Progress", "In Review"].includes(a.status) && !initReady(t, unit))
+  if (TEAMS[unit].init && ["Assigned", "In Progress", "In Review"].includes(a.status) && !initReady(t, unit))
     return !needsDraft(t, unit) ? { note: "Waiting for the PM to finalize project initialization" }
-      : canReview() ? { label: "Draft project initialization", fn: `draftDialog('${t.id}','${unit}')` } : { note: "Waiting for the leader's project initialization" };
+      : canDraftInit() ? { label: "Draft project initialization", fn: `draftDialog('${t.id}','${unit}')` } : { note: "Waiting for the leader's project initialization" };
   if (a.status === "Open") return canPick(unit) ? go("Pick up", "pickDialog", "Assigned") : { note: STATE_NOTE.Open };
   if (a.status === "Assigned") return canWork() ? go("Start work", "advance", "In Progress") : { note: STATE_NOTE.Assigned };
   if (a.status === "In Progress" && TEAMS[unit].demo) return canWork() ? go("Send for review", "advance", DEMO) : { note: STATE_NOTE["In Progress"] };
   if (a.status === DEMO && TEAMS[unit].demo) return canWork() ? go("Printed, mark done", "advance", "Done") : { note: USER_REVIEW };
   if (a.status === "In Progress") return canWork() ? go(TEAMS[unit].review ? "Send for review" : "Mark done", "advance", TEAMS[unit].review ? "In Review" : "Done") : { note: STATE_NOTE["In Progress"] };
-  if (a.status === "In Review") return canReview() ? go("Complete review", "completeReview", "Done") : { note: STATE_NOTE["In Review"] };
+  if (a.status === "In Review") return canReview(unit) ? go("Complete review", "completeReview", "Done") : { note: STATE_NOTE["In Review"] };
   return { note: "" };
 }
 const BOARD_FILTERS = ["All", "Waiting on me", "Late", "Critical & High"];
@@ -757,7 +822,7 @@ function taskStatusChanged(k, old) {
 function startWork(t, unit, k) {
   const a = (t.assign || []).find((x) => x.team === unit);
   if (!a) return;
-  if (TEAMS[unit].review && !initReady(t, unit)) return;
+  if (TEAMS[unit].init && !initReady(t, unit)) return;
   if (codeCrews(a)) ensureStreams(a);
   const targets = codeCrews(a) ? streamsOf(a).filter((s) => inStream(k, s, a)) : [a];
   for (const w of targets.filter((x) => x.status === "Assigned")) {
@@ -791,21 +856,24 @@ function dropCard(event, unit, state) {
 }
 
 /* ---------- Step 5: the PM finalizes project initialization and compiles charters ---------- */
+// Every link here names the draft by its id (AP-028-1), not its position, so a resubmitted draft cannot shift them.
 function ensureProject(t, ini) {
-  let p = db.projects.find((x) => x.name.toLowerCase() === ini.project.toLowerCase());
+  let p = knownProject(ini.project);
   if (!p) {
-    const first = String(t.bureau || t.requester || "").split(",")[0].trim();
-    // Made from an initialization: the PM fills in the code, platform and people later.
-    p = { id: newReference("projects"), name: ini.project, nameKh: "", shortcut: "", platform: "", type: "", owner: first, targetUsers: "", managers: "", coordinators: "", leaders: {}, health: "Not Assessed" };
+    const first = String(t.bureau || t.requester || "").split(",")[0].trim(), n = ini.newProject || {};
+    p = { id: newReference("projects"), name: ini.project, nameKh: n.nameKh || "", shortcut: n.shortcut || "", platform: n.platform || "", type: n.type || "", owner: first, targetUsers: "", managers: n.managers || "", coordinators: "", leaders: {}, health: "Not Assessed" };
+    p.code = projectCode(p);
     db.projects.push(p);
+    addHistory(t.id, "Project created", `${p.code || p.name} from project initialization`);
   }
   if (ini.version && !db.versions.some((v) => v.project === p.name && v.version === ini.version))
     db.versions.push({ id: newReference("versions"), project: p.name, version: ini.version, start: t.start || today(), target: t.target || today(), status: "Planning", progress: 0 });
   return p;
 }
-function approveInit(id, i) {
-  const t = findTicket(id), ini = t.inits[i], p = ensureProject(t, ini);
-  ini.status = "Approved";
+function approveInit(id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId), p = ensureProject(t, ini);
+  Object.assign(ini, { status: "Approved", finalizedOn: today(), finalizedBy: ROLES[role] });
+  delete ini.newProject;
   const label = `${p.name} ${ini.version}`.trim();
   (t.projects ||= []).includes(label) || t.projects.push(label);
   addHistory(id, "PM finalized project initialization", label);
@@ -816,40 +884,56 @@ function approveInit(id, i) {
       addHistory(id, `Assigned to ${team}`, "From project initialization — waits until the PM starts it");
     }
   for (const x of ini.tasks || [])
-    db.tasks.push({ id: newReference("tasks"), ...x, ticket: id, project: p.name, version: ini.version ? label : "", init: ini.id, status: "Not Started", label: "" });
+    db.tasks.push({ id: newReference("tasks"), ...x, ticket: id, project: p.name, version: ini.version ? label : "", init: ini.id, assignedOn: x.owner ? today() : "", status: "Not Started", label: "" });
   if ((ini.tasks || []).length) addHistory(id, "Tasks created", `${ini.tasks.length} for ${label}`);
   logAdmin(`Finalized project initialization ${ini.id}`, currentPage);
 }
-function finalizeDialog(id, i) {
-  const t = findTicket(id), ini = t.inits[i];
+const initDialog = (title, sub, body, submit, button) => {
   const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform" onsubmit="confirmFinalize(event,'${id}',${i})"><header><div><h3>Finalize project initialization · ${esc(ini.id)}</h3><small>${esc(t.title)} · drafted by ${esc(ini.by)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
-    <div class="trace"><p class="muted">Correct the draft if needed. Finalizing creates the project and version if they are new, adds the related teams to the ticket and creates the tasks.</p>${initLists()}${initFields(t, ini)}</div>
-    <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Finalize</button></footer></form>`;
+  dialog.innerHTML = `<form class="recform" onsubmit="event.preventDefault();${submit}"><header><div><h3>${title}</h3><small>${sub}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">${body}</div>
+    <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">${button ? "Cancel" : "Close"}</button>${button ? `<button class="btn primary">${button}</button>` : ""}</footer></form>`;
   dialog.showModal();
+};
+function finalizeDialog(id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId);
+  initDialog(`Finalize project initialization · ${esc(ini.id)}`, `${esc(t.title)} · drafted by ${esc(ini.by)}`,
+    `<p class="muted">Correct the draft if needed. Finalizing creates the project and version if they are new, adds the related teams to the ticket and creates the tasks.</p>${initFields(t, ini, true)}`,
+    `confirmFinalize(this,'${id}','${iniId}')`, "Finalize");
 }
-function confirmFinalize(event, id, i) {
-  event.preventDefault();
-  const ini = readInits(event.target)[0];
-  if (ini.tasks.some((k) => k.start && k.due && k.due < k.start)) return alert("A task's expected finish date cannot be before its start date.");
-  Object.assign(findTicket(id).inits[i], ini);
+function confirmFinalize(form, id, iniId) {
+  const list = readInits(form), problem = initProblem(list, form);
+  if (problem) return alert(problem);
+  const ini = iniOf(findTicket(id), iniId);
+  delete ini.dimension; // replaced by size and effort
+  Object.assign(ini, list[0]);
   document.getElementById("dialog").close();
-  approveInit(id, i);
+  approveInit(id, iniId);
 }
-function returnInit(id, i) {
-  const reason = prompt("Why is it returned to the team?");
-  if (reason === null) return;
-  const t = findTicket(id), ini = t.inits[i];
-  ini.status = "Returned";
-  ini.note = reason;
-  addHistory(id, "PM returned project initialization", `${`${ini.project} ${ini.version}`.trim()}: ${reason || "no reason given"}`);
+function returnDialog(id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId);
+  initDialog(`Return to the team · ${esc(ini.id)}`, `${esc(ini.project)} ${esc(ini.version || "")}`,
+    `<div class="field"><label>What should the team change? <b class="req">*</b></label><textarea name="reason" rows="3" required></textarea></div>`,
+    `confirmReturn(this,'${id}','${iniId}')`, "Return");
+}
+function confirmReturn(form, id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId), reason = form.reason.value.trim();
+  if (!reason) return alert("Say what the team should change.");
+  Object.assign(ini, { status: "Returned", note: reason, returnedOn: today(), returnedBy: ROLES[role] });
+  document.getElementById("dialog").close();
+  addHistory(id, "PM returned project initialization", `${`${ini.project} ${ini.version || ""}`.trim()}: ${reason}`);
   logAdmin(`Returned project initialization ${ini.id}`, currentPage);
 }
-// The version can be left empty at initialization and filled in once it is decided.
-function setVersion(id, i) {
-  const version = (prompt("Version (e.g. v1.4.0)") || "").trim();
-  if (!version) return;
-  const t = findTicket(id), ini = t.inits[i];
+// The version can be left empty at initialization and set once it is decided.
+function versionDialog(id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId);
+  initDialog(`Set version · ${esc(ini.id)}`, esc(ini.project),
+    `<div class="initfields"><div class="field"><label>Version <b class="req">*</b></label><select name="vpick" required onchange="initVersionChanged(this)">${versionChoices(ini.project)}</select><input name="vnew" placeholder="e.g. v1.4.0" aria-label="New version" hidden></div></div>`,
+    `confirmVersion(this,'${id}','${iniId}')`, "Set version");
+}
+function confirmVersion(form, id, iniId) {
+  const version = form.vpick.value === "__new" ? form.vnew.value.trim() : form.vpick.value;
+  if (!version) return alert("Choose a version, or type the new one.");
+  const t = findTicket(id), ini = iniOf(t, iniId);
   ini.version = version;
   const p = ensureProject(t, ini), label = `${p.name} ${version}`;
   const at = (t.projects || []).indexOf(p.name);
@@ -857,33 +941,66 @@ function setVersion(id, i) {
   if (at >= 0 && !t.inits.some((x) => x.status === "Approved" && !x.version && x.project.toLowerCase() === p.name.toLowerCase())) t.projects.splice(at, 1);
   (t.projects ||= []).includes(label) || t.projects.push(label);
   for (const task of db.tasks) if (task.init === ini.id) task.version = label;
+  document.getElementById("dialog").close();
   addHistory(id, "PM set version", label);
   logAdmin(`Set version of ${ini.id}`, currentPage);
 }
-function createCharter(id, i) {
-  const t = findTicket(id), ini = t.inits[i], p = ensureProject(t, ini);
-  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", objective: `${ini.scope}\nDimension: ${ini.dimension}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "" };
+function createCharter(id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId), p = ensureProject(t, ini);
+  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", objective: `${ini.scope}\nSize: ${dimText(ini)}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "" };
   db.charters.push(charter);
   ini.charterId = charter.id;
   addHistory(id, "PM created project charter", `${charter.id} for ${charter.version}`);
-  toast(`Charter ${charter.id} created as a draft. Open Project Charter to complete it.`);
-  logAdmin(`Created charter ${charter.id} from ${ini.id}`, currentPage);
+  toast(`Charter ${charter.id} created as a draft. Plan the SDLC in it, then submit it.`);
+  ui.charter = charter.id;
+  logAdmin(`Created charter ${charter.id} from ${ini.id}`, "charterdetail");
+}
+// Everything in one draft, read-only.
+function viewInit(id, iniId) {
+  const t = findTicket(id), ini = iniOf(t, iniId);
+  const row = (k, v) => `<dt>${k}</dt><dd>${v || "—"}</dd>`;
+  initDialog(`Project initialization · ${esc(ini.id)}`, `${esc(t.title)} · ${initPill(ini)}`,
+    `${ini.status === "Returned" ? `<p class="sheetreason"><b>Returned:</b> ${esc(ini.note || "")}</p>` : ""}<dl class="pteam">${row("Project", esc(ini.project) + (knownProject(ini.project) ? "" : ' <small class="muted">new project</small>'))}${row("Version", esc(ini.version) || '<span class="muted">Not decided yet</span>')}${row("Scope", esc(ini.scope))}${row("Size", esc(dimText(ini)))}${row("Deliverable", esc(ini.deliverable))}${row("Charter", esc(ini.charterId || ini.charter))}${row("Related projects", esc((ini.projects || []).join(", ")))}${row("Related teams", esc((ini.teams || []).join(", ")))}${row("Tasks", (ini.tasks || []).map((x) => `${TEAMS[x.unit]?.label || esc(x.unit)}: ${esc(x.title)}${x.owner ? ` <small class="muted">${esc(x.owner)}</small>` : ""}`).join("<br>"))}${row("Drafted by", `${esc(ini.by)}${ini.submittedOn ? ", " + shortDate(ini.submittedOn) : ""}`)}${ini.finalizedOn ? row("Finalized", `${shortDate(ini.finalizedOn)} by ${esc(ini.finalizedBy)}`) : ""}</dl>`);
+}
+const allInits = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.inits || []).map((ini) => ({ t, ini })));
+// Tickets where a team that drafts project initialization (Development) has been picked up but has no draft yet.
+const awaitingDraft = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).filter((a) => TEAMS[a.team].init && WORKING.includes(a.status) && !teamInits(t, a.team).length).map((a) => ({ t, a })));
+function draftRows() {
+  return awaitingDraft().map(({ t, a }) => [`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`,
+    `<span class="iwrap kh">${esc(t.title)}</span>${t.titleEn ? `<small class="en iwrap">${esc(t.titleEn)}</small>` : ""}`,
+    t.priority ? prioChip(t.priority) : "—", esc(a.team), esc(crewText(a)) || '<span class="muted">—</span>', show("target", t.target, t),
+    canDraftInit() ? `<a class="link" onclick="draftDialog('${t.id}','${esc(a.team)}')">Draft</a>` : '<span class="muted">Waiting for the leader</span>']);
 }
 function initPage() {
-  const rows = [];
-  for (const t of [...db.actions, ...db.unplanned]) (t.inits || []).forEach((ini, i) => {
-    const link = (fn, text) => `<a class="link" onclick="${fn}('${t.id}',${i})">${text}</a>`;
-    let act = "";
-    if (canManage()) {
-      if (ini.status === "Submitted") act = link("finalizeDialog", "Finalize") + " · " + link("returnInit", "Return");
-      if (ini.status === "Approved" && !ini.version) act = link("setVersion", "Set version");
-      else if (ini.status === "Approved" && ini.charter === "Required" && !ini.charterId) act = link("createCharter", "Create charter");
-    }
-    const charter = ini.charterId ? `${pill(ini.charterId, "green")}` : ini.charter === "Required" ? "Required" : "Not required";
-    rows.push([`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`, esc(ini.team), esc(ini.project), esc(ini.version) || '<span class="muted">Not set yet</span>', esc(ini.scope), esc(ini.dimension), esc(ini.deliverable), esc((ini.projects || []).join(", ")) || "—", esc((ini.teams || []).join(", ")) || "—", (ini.tasks || []).map((x) => esc(`${TEAMS[x.unit].label}: ${x.title}`)).join("<br>") || "—", charter, pill(ini.status, ini.status === "Approved" ? "green" : ini.status === "Returned" ? "red" : "amber"), act]);
+  const all = allInits(), count = (st) => all.filter(({ ini }) => ini.status === st).length;
+  // Tabs follow the flow for everyone; each role opens on its own step: the leader on drafts, the PM on finalizing.
+  ui.tab.init ||= canDraftInit() && !allowed("initFinalize") ? "Waiting for draft" : "Waiting for PM";
+  const [tab, bar] = tabs("init", ["Waiting for draft", "Waiting for PM", "Returned", "Finalized", "All"]);
+  const summary = `<p class="muted tssum">${awaitingDraft().length} waiting for a draft · ${count("Submitted")} waiting for the PM · ${count("Returned")} returned · ${count("Approved")} finalized</p>`;
+  if (tab === "Waiting for draft") return head("Project Initialization", "Development drafts scope, size, deliverables, related teams and tasks for each project. The PM finalizes them before development starts, and creates the charter where one is required.") + bar + summary +
+    exportPanel("Waiting for a draft", `<p class="muted">Development has picked up these tickets but has not drafted their project initialization yet. Work cannot start until the PM finalizes it.</p>` + searchBox + sampleRows([["Ticket", "Title", "Priority", "Team", "Crew", "Target", ""], ...draftRows()], "Every picked-up ticket has a draft."));
+  const want = { "Waiting for PM": "Submitted", Returned: "Returned", Finalized: "Approved" }[tab];
+  const can = allowed("initFinalize");
+  const rows = all.filter(({ ini }) => !want || ini.status === want).map(({ t, ini }) => {
+    const link = (fn, text) => `<a class="link" onclick="${fn}('${t.id}','${ini.id}')">${text}</a>`;
+    const acts = [link("viewInit", "View")];
+    if (can && ini.status === "Submitted") acts.push(link("finalizeDialog", "Finalize"), link("returnDialog", "Return"));
+    if (ini.status === "Returned" && canDraftInit()) acts.push(`<a class="link" onclick="draftDialog('${t.id}','${esc(ini.team)}')">Revise</a>`);
+    if (can && ini.status === "Approved" && !ini.version) acts.push(link("versionDialog", "Set version"));
+    else if (can && ini.status === "Approved" && ini.charter === "Required" && !ini.charterId) acts.push(link("createCharter", "Create charter"));
+    const tasks = ini.tasks || [];
+    return [`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a><small class="en">${esc(ini.id)}</small>`,
+      `<span class="iwrap">${esc(ini.project)}${knownProject(ini.project) ? "" : ' <small class="tag">new project</small>'}</span><small class="en">${esc(ini.version) || "Version not decided yet"}</small>`,
+      `<span class="iwrap">${esc(ini.scope)}</span><small class="en iwrap">Deliverable: ${esc(ini.deliverable)}</small>`,
+      esc(dimText(ini)),
+      tasks.length ? `<span title="${esc(tasks.map((x) => `${TEAMS[x.unit]?.label || x.unit}: ${x.title}`).join("\n"))}">${plural(tasks.length, "task")}</span>` : "—",
+      ini.charterId ? pill(ini.charterId, "green") : ini.charter === "Required" ? "Required" : '<span class="muted">Not required</span>',
+      initPill(ini) + (ini.status === "Returned" && ini.note ? `<small class="en iwrap">${esc(ini.note)}</small>` : ""),
+      rowLinks(ini.id, [...acts.slice(1, 2), acts[0], ...acts.slice(2)])]; // the step to take first, then View
   });
-  return head("Project Initialization", "The Development leader drafts scope, dimension, deliverables, related teams and tasks. The PM finalizes them before development starts, and compiles the project charter where one is required.") +
-    exportPanel("Project initialization", searchBox + sampleRows([["Ticket", "From team", "Project", "Version", "Scope", "Dimension", "Deliverable", "Related projects", "Related teams", "Tasks", "Charter", "Status", ""], ...rows]));
+  return head("Project Initialization", "The Development leader drafts scope, size, deliverables, related teams and tasks for each project. The PM finalizes them before development starts, and creates the charter where one is required.") +
+    bar + summary +
+    exportPanel("Project initialization", searchBox + sampleRows([["Ticket", "Project and version", "Scope", "Size", "Tasks", "Charter", "Status", ""], ...rows], { "Waiting for PM": "Nothing is waiting for the PM.", Returned: "No draft is waiting for the team to revise.", Finalized: "Nothing finalized yet." }[tab] || "No project initialization yet."));
 }
 
 /* ---------- Trace: the whole journey of one ticket ---------- */
@@ -893,13 +1010,14 @@ function journey(item) {
   const assign = item.assign || [], inits = item.inits || [], request = item.decision !== undefined;
   const steps = [{ label: "Registered", state: "done", note: item.id }];
   // Approval: named for what is waiting until it has happened.
-  if (request) steps.push(item.decision === "Approved" ? { label: "Approved", state: "done", note: "By the Director" }
-    : item.decision === "Pending Director" ? { label: "Director decision", state: "active", note: "Waiting for the Director" }
-    : { label: item.decision, state: "stop", note: "Director decision" });
-  else steps.push(item.status === "Draft" ? { label: "Approval", state: "active", note: "Waiting for approval" } : { label: "Approved", state: "done", note: "By the PM" });
+  const decided = [item.decidedBy || "Management", item.decisionOn && shortDate(item.decisionOn)].filter(Boolean).join(", ");
+  if (request) steps.push(item.decision === "Approved" ? { label: "Approved", state: "done", note: decided }
+    : item.decision === "Pending Director" ? { label: "Management decision", state: "active", note: "Waiting for the PM to record it" }
+    : { label: item.decision, state: "stop", note: decided });
+  else steps.push(item.status === "Draft" ? { label: "Management approval", state: "active", note: "Waiting for the PM to record it" } : { label: "Approved", state: "done", note: item.decisionOn ? decided : "By management" });
   const approved = steps[1].state === "done";
   // Teams
-  const blocked = (a) => TEAMS[a.team].review && a.status === "Assigned" && !initReady(item, a.team);
+  const blocked = (a) => TEAMS[a.team].init && a.status === "Assigned" && !initReady(item, a.team);
   const done = assign.filter((a) => a.status === "Done").length;
   const working = assign.filter((a) => WORKING.includes(a.status) && !blocked(a));
   const toPick = assign.filter((a) => a.status === "Open");
@@ -908,7 +1026,7 @@ function journey(item) {
     : done === assign.length ? { label: "Teams", state: "done", note: assign.length === 1 ? "Done" : `All ${assign.length} done` }
     : { label: "Teams", state: working.length || toPick.length ? "active" : "todo", note: [`${done}/${assign.length} done`, working.length && `${label(working)} working`, toPick.length && `${label(toPick)} to pick up`].filter(Boolean).join(", ") });
   // Project initialization and charter: only needed once Development is involved.
-  const dev = assign.find((a) => TEAMS[a.team].review), waiting = inits.filter((x) => x.status !== "Approved").length;
+  const dev = assign.find((a) => TEAMS[a.team].init), waiting = inits.filter((x) => x.status !== "Approved").length;
   steps.push(!inits.length ? { label: "Project initialization", state: dev && dev.status === "Assigned" ? "active" : dev ? "todo" : "skip", note: dev ? "Waiting for the leader's draft" : "Only when Development is assigned" }
     : waiting ? { label: "Project initialization", state: "active", note: `${waiting} waiting for the PM to finalize` } : { label: "Project initialization", state: "done", note: `${inits.length} finalized` });
   const need = inits.filter((x) => x.charter === "Required"), made = need.filter((x) => x.charterId).length;
@@ -973,7 +1091,7 @@ function traceReference(id, fromForm = false) {
     <h4>Teams (${assign.length})</h4>${assign.length ? sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a))])]) : '<p class="muted">No teams assigned yet.</p>'}
     ${tasksOf.length ? `<h4>Tasks (${tasksOf.length})</h4>${sampleRows([["Team", "Task", "Owner", "Due", "Status"], ...tasksOf.map((k) => [TEAMS[k.unit] ? TEAMS[k.unit].label : esc(k.unit), esc(k.title), esc(k.owner) || "—", show("due", k.due, k), show("status", k.status)])])}` : ""}
     ${docsOf.length ? `<h4>Documents (${docsOf.length})</h4>${sampleRows([["Team", "Document", "Last updated", "Status"], ...docsOf.map((d) => [TEAMS[d.unit] ? TEAMS[d.unit].label : esc(d.unit || "—"), `${esc(d.title || d.type)}${d.title ? ` <small class="muted">${esc(d.type)}</small>` : ""}`, d.updatedOn ? shortDate(d.updatedOn) : "—", show("status", d.status) + (d.collectedOn ? ` <small class="muted">${shortDate(d.collectedOn)}</small>` : "")])])}` : ""}
-    ${inits.length ? `<h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Dimension", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version), esc(x.scope), esc(x.dimension), esc(x.deliverable), esc((x.projects || []).join(", ")) || "—", esc(x.charterId || x.charter), pill(x.status, x.status === "Approved" ? "green" : x.status === "Returned" ? "red" : "amber")])])}` : ""}
+    ${inits.length ? `<h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Size", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version) || "—", esc(x.scope), esc(dimText(x)), esc(x.deliverable), esc((x.projects || []).join(", ")) || "—", esc(x.charterId || x.charter), initPill(x)])])}` : ""}
     <h4>Timeline <small class="muted">newest first</small></h4>${hist.length ? `<ul class="timeline">${hist.map((h) => `<li><small>${esc(h.at)}, ${esc(h.by)}</small><b>${esc(h.event)}</b>${h.detail ? `<span>${esc(h.detail)}</span>` : ""}${h.remark ? `<span class="hremark">Team remark: ${esc(h.remark)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted">No events recorded yet for this item.</p>'}
     </div><footer>${fromForm ? '<button type="button" class="btn primary" onclick="backToForm()">Back to pick-up</button>' : '<button class="btn primary">Close</button>'}</footer></form>`;
   if (!dialog.open) dialog.showModal();
