@@ -58,7 +58,7 @@ function suggestHours(rows, week) {
 }
 // The bureau chief of the officer's team reviews; the PM approves. The administrator can do both.
 const bureauOf = (name) => officers.find((o) => o.name === name)?.bureau;
-const canReviewFor = (name) => role === "admin" || (allowed("tsReview") && Object.keys(TEAMS).some((t) => TEAMS[t].bureau === bureauOf(name) && (!CHIEF_TEAMS[role] || CHIEF_TEAMS[role].includes(t))));
+const canReviewFor = (name) => role === "admin" || (allowed("tsReview") && Object.keys(TEAMS).some((t) => TEAMS[t].bureau === bureauOf(name) && inScope(t)));
 const canApproveSheets = () => allowed("tsApprove");
 // The step the current role can take on a sheet now: "review", "approve" or nothing.
 const sheetTurn = (s) => (s?.status === "In Review" && canReviewFor(s.officer) ? "review" : s?.status === "Reviewed" && canApproveSheets() ? "approve" : "");

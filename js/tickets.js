@@ -16,7 +16,12 @@ const TEAMS = {
   Deployment: { label: "DEP", bureau: "ITIB", review: true },
 };
 // One chief can control several teams (the R&D chief controls both BA and Development).
-const CHIEF_TEAMS = { chief: ["Business Analyst", "Development", "Database Management", "Security Assurance", "Instruction", "Media", "Training", "Deployment"], qalead: ["Quality Assurance"] };
+const CHIEF_TEAMS = Object.fromEntries(CHIEF_ROLES.map((r) => [r, Object.keys(TEAMS).filter((t) => TEAMS[t].bureau === CHIEF_BUREAU[r])]));
+// The chief role that controls a team (R&D Chief for BA and Development, ITIB Chief for Security and Deployment...).
+const chiefOf = (team) => CHIEF_ROLES.find((r) => CHIEF_TEAMS[r].includes(team));
+// The teams a role acts for: a chief their bureau's teams, a leader or member their own team. Management is not limited.
+const ROLE_TEAMS = { ...CHIEF_TEAMS, ...Object.fromEntries(Object.entries(TEAM_ROLE_KEYS).flatMap(([t, [l, m]]) => [[l, [t]], [m, [t]]])) };
+const inScope = (team, r = role) => r === "admin" || !team || !ROLE_TEAMS[r] || ROLE_TEAMS[r].includes(team);
 const STATE_NOTE = { Waiting: "Waiting for the PM to start it", Open: "Waiting for the chief to pick it up", Assigned: "Assigned, not started", "In Progress": "Work in progress", "In Review": "Waiting for the leader's review", Done: "Done" };
 // BA's last step shares the name In Review with Development's, but there the users review a demo and BA revises from their feedback.
 const DEMO = "In Review";
@@ -52,12 +57,24 @@ const memberText = (a) => (a.members || []).map((m) => (m === a.main ? `${m} (P)
 const codeCrews = (a) => (a.codes || []).some((c) => c.leader);
 const crewText = (c) => [c.leader && `Lead ${c.leader}`, (c.members || []).length && memberText(c)].filter(Boolean).join(" · ");
 const weightText = (a, c) => ((a.codes || []).length > 1 && c.weight ? ` · ${c.weight}%` : "");
-// BA progress on a ticket with several codes: a done code counts its full weight, an open one its share of tasks done.
+// A task's progress: 0 before it starts, 100 once Completed, otherwise the % its owner or team last recorded.
+const taskPct = (k) => (k.status === "Completed" ? 100 : k.status === "Not Started" ? 0 : Math.max(0, Math.min(100, Number(k.progress) || 0)));
+const avgPct = (list) => (list.length ? Math.round(list.reduce((sum, k) => sum + taskPct(k), 0) / list.length) : null);
+const pctBar = (pct) => `<span class="minibar" title="${pct}% done"><i style="width:${pct}%"></i></span>`;
+function setTaskPct(id, value) {
+  const k = db.tasks.find((x) => x.id === id), pct = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  if (!k || taskPct(k) === pct) return;
+  k.progress = pct;
+  if (k.ticket) addHistory(k.ticket, `${k.unit}: task progress`, `${k.id} ${k.title}: ${pct}%`);
+  toast(pct === 100 ? `${k.id} is at 100%. Mark it Completed when it is really done.` : `${k.id}: ${pct}% done.`);
+  go(currentPage);
+}
+// BA progress on a ticket with several codes: a done code counts its full weight, an open one the average % of its tasks.
 function codeProgress(t, a) {
   if (!codeCrews(a) || a.codes.length < 2) return null;
   return Math.round(a.codes.reduce((sum, c) => {
     const tasks = tasksOf(t.id, a.team, c.code), done = tasks.filter((k) => k.status === "Completed").length;
-    return sum + (c.weight || 0) * (c.status === "Done" ? 1 : tasks.length ? done / tasks.length : 0);
+    return sum + (c.weight || 0) * (c.status === "Done" ? 1 : tasks.length ? avgPct(tasks) / 100 : 0);
   }, 0));
 }
 // BA work after pick-up is split into streams, each one card on the board:
@@ -144,11 +161,11 @@ const crewOf = (a) => [...new Set(codeCrews(a) ? [...a.codes.map((c) => c.leader
 const peopleOf = (a) => (codeCrews(a) ? a.codes.map((c) => `${c.code} (${c.project}${weightText(a, c)})${(c.parts || []).length ? " " + c.parts.join(" + ") : ""}${c.status && a.status !== "Done" ? `, ${c.status}` : ""}: ${crewText(c)}`).join(" · ")
   + (a.streams || []).filter((s) => s.own).map((s) => ` · Flow ${s.own} for ${s.codes.join(" + ")}`).join("")
   : [a.codes && a.codes.length && `BA code: ${codeText(a)}`, a.leader && `Leader: ${a.leader}`, a.members && a.members.length && `Members: ${memberText(a)}`].filter(Boolean).join(" · ")) || "—";
-// A chief or QA lead picks up only for the teams they lead; any other role given "pickup" can pick up for every team.
-const canPick = (team) => role === "admin" || (allowed("pickup") && (!CHIEF_TEAMS[role] || CHIEF_TEAMS[role].includes(team)));
-const canWork = () => allowed("work");
-// The team's leader completes the review: a Team Leader for any team, a chief or QA chief only for the teams they lead.
-const canReview = (team) => role === "admin" || (allowed("review") && (!team || !CHIEF_TEAMS[role] || CHIEF_TEAMS[role].includes(team)));
+// Chiefs, leaders and members act only for their own teams; a management role given the permission acts for every team.
+const canPick = (team) => allowed("pickup") && inScope(team);
+const canWork = (team) => allowed("work") && inScope(team);
+// The team's leader or its bureau's chief completes the review.
+const canReview = (team) => allowed("review") && inScope(team);
 const canDraftInit = () => allowed("initDraft");
 const staffOf = (team) => officers.filter((o) => o.active && o.bureau === TEAMS[team].bureau && !["Project Manager", "Project Coordinator"].includes(o.access));
 const finish = (message, id) => { document.getElementById("dialog").close(); logAdmin(message, currentPage); };
@@ -211,8 +228,9 @@ function crewList(team) {
   const staff = staffOf(team), n = ++crewSeq;
   if (!staff.length) return `<p class="muted">No active officers in ${esc(TEAMS[team].bureau)}. Add one under Officer List first.</p>`;
   // Team leaders first, so the usual choice for Leader is at the top.
-  const crew = [...staff.filter((o) => o.access === "Team Leader"), ...staff.filter((o) => o.access !== "Team Leader")];
-  return `<div class="crew">${crew.map((o, i) => `<div class="crewrow" data-name="${esc(o.name)}"><span class="who"><b>${esc(o.name)}</b>${o.access === "Team Leader" ? "<small>Team leader</small>" : ""}</span>
+  const rank = (o) => (officerTeam(o) !== team ? 2 : o.access === "Team Leader" ? 0 : 1); // this team's leader, its members, then the bureau's others
+  const crew = [...staff].sort((x, y) => rank(x) - rank(y));
+  return `<div class="crew">${crew.map((o, i) => `<div class="crewrow" data-name="${esc(o.name)}"><span class="who"><b>${esc(o.name)}</b>${rank(o) === 0 ? "<small>Team leader</small>" : officerTeam(o) !== team ? `<small>${esc(officerTeam(o) || o.access)}</small>` : ""}</span>
     <span class="roleseg" role="radiogroup" aria-label="Role of ${esc(o.name)}">${[["", "Not on it"], ["member", "Member"], ["leader", "Leader"]].map(([v, l]) => `<label><input type="radio" name="role${n}-${i}" value="${v}" ${v ? "" : "checked"} onchange="crewRole(this)"><span>${l}</span></label>`).join("")}</span>
     <label class="pbtn" title="Main focus (P): the member this work is mainly for"><input type="radio" class="pmain" name="main${n}" value="${esc(o.name)}" disabled onclick="pToggle(this)"><span>P</span></label></div>`).join("")}</div>`;
 }
@@ -591,13 +609,13 @@ function nextStep(t, unit, a, c) {
   if (c) a = { status: c.status }; // a stream moves on its own
   // Development cannot start or continue until the PM has finalized project initialization.
   if (TEAMS[unit].init && ["Assigned", "In Progress", "In Review"].includes(a.status) && !initReady(t, unit))
-    return !needsDraft(t, unit) ? { note: "Waiting for the PM to finalize project initialization" }
+    return !needsDraft(t, unit) ? (allowed("initFinalize") ? { label: "Finalize project initialization", fn: `finalizeDialog('${t.id}','${teamInits(t, unit).find((x) => x.status === "Submitted")?.id}')` } : { note: "Waiting for the PM to finalize project initialization" })
       : canDraftInit() ? { label: "Draft project initialization", fn: `draftDialog('${t.id}','${unit}')` } : { note: "Waiting for the leader's project initialization" };
   if (a.status === "Open") return canPick(unit) ? go("Pick up", "pickDialog", "Assigned") : { note: STATE_NOTE.Open };
-  if (a.status === "Assigned") return canWork() ? go("Start work", "advance", "In Progress") : { note: STATE_NOTE.Assigned };
-  if (a.status === "In Progress" && TEAMS[unit].demo) return canWork() ? go("Send for review", "advance", DEMO) : { note: STATE_NOTE["In Progress"] };
-  if (a.status === DEMO && TEAMS[unit].demo) return canWork() ? go("Printed, mark done", "advance", "Done") : { note: USER_REVIEW };
-  if (a.status === "In Progress") return canWork() ? go(TEAMS[unit].review ? "Send for review" : "Mark done", "advance", TEAMS[unit].review ? "In Review" : "Done") : { note: STATE_NOTE["In Progress"] };
+  if (a.status === "Assigned") return canWork(unit) ? go("Start work", "advance", "In Progress") : { note: STATE_NOTE.Assigned };
+  if (a.status === "In Progress" && TEAMS[unit].demo) return canWork(unit) ? go("Send for review", "advance", DEMO) : { note: STATE_NOTE["In Progress"] };
+  if (a.status === DEMO && TEAMS[unit].demo) return canWork(unit) ? go("Printed, mark done", "advance", "Done") : { note: USER_REVIEW };
+  if (a.status === "In Progress") return canWork(unit) ? go(TEAMS[unit].review ? "Send for review" : "Mark done", "advance", TEAMS[unit].review ? "In Review" : "Done") : { note: STATE_NOTE["In Progress"] };
   if (a.status === "In Review") return canReview(unit) ? go("Complete review", "completeReview", "Done") : { note: STATE_NOTE["In Review"] };
   return { note: "" };
 }
@@ -629,7 +647,7 @@ function teamBoard(unit) {
     return `<article class="bcard${isLate(t, w) ? " late" : ""}${c ? " percode" : ""}" ${step.to ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}|${code || ""}')"` : ""}>
       <div class="bctop"><a class="link" onclick="traceReference('${t.id}')" title="Open Trace">${t.id}</a>${c && c.part ? `<small class="part p${c.part === "Flow" ? "flow" : "ui"}">${c.part}${c.codes.length > 1 ? " · shared" : ""}</small>` : ""}${t.id.startsWith("UP") ? '<small class="kind">Unplanned</small>' : ""}${prioChip(t.priority)}<details class="rowmenu cardmenu" ontoggle="placeMenu(this)"><summary aria-label="More actions for ${t.id}" title="More actions">⋯</summary><div class="menu" role="menu"><a class="link" role="menuitem" onclick="traceReference('${t.id}')">View</a>${canWork() ? `<a class="link" role="menuitem" onclick="stepDialog(${esc(JSON.stringify(`addRemark('${t.id}','${unit}'${codeArg(code)})`))},'Add team remark','${esc(t.id + (c && c.codes ? " · " + streamName(c) : "") + " · " + unit)}')">Add team remark</a>` : ""}${canManage() ? `<a class="link" role="menuitem" onclick="openForm('${t.id.startsWith("UP") ? "unplanned" : "actions"}','${t.id}')">Edit ticket</a>` : ""}</div></details></div>
       ${c && streamsOf(a).length > 1 ? `<b class="kh" title="${esc(t.titleEn || "")}">${esc(t.title)}</b>` : `<b class="kh">${esc(t.title)}</b>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}`}
-      <ul class="bcmeta"><li>${due}${c && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${(a.codes || []).length ? `<li class="codes">${c && c.own ? `<span class="code own" title="BA code of the shared Flow">${esc(c.own)} <small>${c.codes.length > 1 ? `Flow for ${c.codes.length} projects` : `Flow for ${esc(c.codes[0])}`}</small></span>` : ""}${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a></li>` : ""}${docs.length ? `<li>Documents ${signed}/${docs.length} collected</li>` : ""}</ul>
+      <ul class="bcmeta"><li>${due}${c && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${(a.codes || []).length ? `<li class="codes">${c && c.own ? `<span class="code own" title="BA code of the shared Flow">${esc(c.own)} <small>${c.codes.length > 1 ? `Flow for ${c.codes.length} projects` : `Flow for ${esc(c.codes[0])}`}</small></span>` : ""}${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a> · ${avgPct(tasks)}% ${pctBar(avgPct(tasks))}</li>` : ""}${docs.length ? `<li>Documents ${signed}/${docs.length} collected</li>` : ""}</ul>
       ${latestRemark(t, unit, c)}
       <div class="bcactions">${step.fn ? `<button type="button" class="btn small" onclick="stepDialog(${esc(JSON.stringify(step.fn))},'${esc(step.label)}','${esc(t.id + (c && c.codes ? " · " + streamName(c) : "") + " · " + unit)}')">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}${["Assigned", "In Progress", DEMO].includes(w.status) && canWork() ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">${tasks.length ? "Add tasks" : "Break down"}</button>` : ""}</div>
       ${c && w.status !== "Done" && flowPending(a, c) ? `<small class="waits" title="Flow comes first. This is a reminder: the card can still move.">Flow for ${esc(c.codes.join(", "))} not done yet</small>` : ""}
@@ -726,7 +744,7 @@ function confirmBreakdown(event, id, unit, code) {
 /* ---------- Edit all of a ticket's tasks for one team in one place ---------- */
 function ticketTasksDialog(id, unit, code) {
   const t = findTicket(id), a = (t.assign || []).find((x) => x.team === unit) || {}, w = (code && workOf(a, code)) || a;
-  const tasks = tasksOf(id, unit, code), edit = canWork() || canManage();
+  const tasks = tasksOf(id, unit, code), edit = canWork(unit) || canManage();
   const people = [...new Set([...crewOf(a), ...staffOf(unit).map((o) => o.name)])];
   const pop = (k) => { const picked = String(k.label || "").split(", ").filter(Boolean);
     return `<details class="lpop" ontoggle="placePop(this)"><summary>${esc(picked.join(", ")) || "No label"}</summary><div class="lpicks">${labelBoxes(unit, "elabel", picked)}</div></details>`; };
@@ -785,14 +803,15 @@ function taskBoard(unit) {
   const lanes = [...new Set(shown.map(laneOf))].sort((x, y) => rank(x.split("|")[0]) - rank(y.split("|")[0]) || x.localeCompare(y));
   const card = (k) => `<article class="tcard${isOverdue(k) ? " late" : ""}" ${canWork() ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${k.id}')"` : ""}>
       <div class="bctop"><a class="link" onclick="taskForm('${unit}','${k.id}')" title="Edit task">${k.id}</a></div>
-      <b>${esc(k.title)}</b>${k.label ? `<div class="tlabels">${labelChips(k.label, unit)}</div>` : ""}${waitNote(k)}<ul class="bcmeta">${k.owner ? `<li>${esc(k.owner)}</li>` : '<li class="muted">No owner</li>'}${k.assignedOn ? `<li>Assigned ${shortDate(k.assignedOn)}</li>` : ""}${k.due ? `<li>Due ${show("due", k.due, k)}</li>` : ""}${k.status === "Delayed" ? "<li>Delayed</li>" : ""}</ul></article>`;
+      <b>${esc(k.title)}</b>${k.label ? `<div class="tlabels">${labelChips(k.label, unit)}</div>` : ""}${waitNote(k)}<ul class="bcmeta">${k.owner ? `<li>${esc(k.owner)}</li>` : '<li class="muted">No owner</li>'}${k.assignedOn ? `<li>Assigned ${shortDate(k.assignedOn)}</li>` : ""}${k.due ? `<li>Due ${show("due", k.due, k)}</li>` : ""}${k.status === "Delayed" ? "<li>Delayed</li>" : ""}</ul>
+      <div class="tpct">${pctBar(taskPct(k))}${canWork(unit) && !["Not Started", "Completed"].includes(k.status) ? `<input type="number" min="0" max="100" step="10" value="${taskPct(k)}" aria-label="Progress of ${esc(k.id)} in %" onclick="event.stopPropagation()" onchange="setTaskPct('${k.id}',this.value)">%` : `<small>${taskPct(k)}%</small>`}</div></article>`;
   const lane = (key) => {
     const [ticket, code] = key.split("|"), t = ticket && findTicket(ticket), list = shown.filter((k) => laneOf(k) === key);
     const a = t && (t.assign || []).find((x) => x.team === unit), w = a && ((code && workOf(a, code)) || a);
     const done = list.filter((k) => k.status === "Completed").length;
     const head = t ? `<a class="link" onclick="traceReference('${t.id}')">${t.id}</a> ${code && w.codes ? `${w.own ? `<span class="code own" title="BA code of the shared Flow">${esc(w.own)}</span> <small class="muted">for</small> ` : ""}${w.codes.map((x) => `<span class="code">${esc(x)}</span>`).join(" + ")} ${w.part ? `<small class="part p${w.part === "Flow" ? "flow" : "ui"}">${w.part}${w.codes.length > 1 ? " · shared" : ""}</small> ` : ""}` : ""}<span class="kh">${esc(t.title)}</span>${t.titleEn ? ` <small class="en">${esc(t.titleEn)}</small>` : ""}` : "Tasks without a ticket";
     const folded = !lateOnly && list.length && done === list.length;
-    return `<${folded ? "details" : "div"} class="lane${folded ? " folded" : ""}"><${folded ? "summary" : "div"} class="lanehead">${head}<small class="count">${done}/${list.length} done</small>${t ? `<button type="button" class="btn small ghost" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})">Edit tasks</button>` : ""}${t && canWork() && w && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a)) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">Add tasks</button>` : ""}</${folded ? "summary" : "div"}>
+    return `<${folded ? "details" : "div"} class="lane${folded ? " folded" : ""}"><${folded ? "summary" : "div"} class="lanehead">${head}<small class="count">${done}/${list.length} done · ${avgPct(list)}%</small>${t ? `<button type="button" class="btn small ghost" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})">Edit tasks</button>` : ""}${t && canWork() && w && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a)) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">Add tasks</button>` : ""}</${folded ? "summary" : "div"}>
       <div class="board" style="--cols:${TASK_COLS.length}">${TASK_COLS.map(([status, label]) => {
         const cards = list.filter((k) => taskCol(k.status) === status);
         return `<section class="bcol slim" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropTask(event,'${status}')" aria-label="${label}"><h4>${label} <span class="count">${cards.length}</span></h4>${cards.map(card).join("")}</section>`;
@@ -806,6 +825,8 @@ function taskBoard(unit) {
 // Dates a task keeps by itself: start when it first goes In Progress, finished when Completed (cleared if reopened).
 function stampTask(k) {
   if (k.status === "In Progress" && !k.start) k.start = today();
+  if (k.status === "Completed") k.progress = 100;
+  if (k.status === "Not Started") k.progress = 0;
   if (k.status === "Completed") k.finishedOn ||= today();
   else k.finishedOn = "";
 }
@@ -947,7 +968,7 @@ function confirmVersion(form, id, iniId) {
 }
 function createCharter(id, iniId) {
   const t = findTicket(id), ini = iniOf(t, iniId), p = ensureProject(t, ini);
-  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", objective: `${ini.scope}\nSize: ${dimText(ini)}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "" };
+  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", objective: `${ini.scope}\nSize: ${dimText(ini)}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "", createdOn: today(), signs: {} };
   db.charters.push(charter);
   ini.charterId = charter.id;
   addHistory(id, "PM created project charter", `${charter.id} for ${charter.version}`);

@@ -48,14 +48,17 @@ const flow = () => (workflows[sdlcVersion().id] ||= newWorkflow());
 const activity = (key) => flow().find((a) => a.key === key);
 const canSetup = () => allowed("sdlcSetup");
 const canUpdate = () => allowed("sdlcUpdate");
-// Bureau Chiefs assign their own bureau only (the demo chief belongs to R&DB).
-const canAssign = (bureau) => canSetup() || (role === "chief" && bureau === "R&DB");
+// A chief assigns members of their own bureau only.
+const canAssign = (bureau) => canSetup() || CHIEF_BUREAU[role] === bureau;
 
-// For Human Resource System v1.0.0, QA and production follow the QA Request screen.
+// QA and production follow the version's latest QA request (FQA03 / FQA04), when it has one.
 function fromQaRequest(a, v = sdlcVersion()) {
-  if (`${v.project} ${v.version}` !== "Human Resource System v1.0.0") return null;
-  if (a.key === "qa") return ["testing", "verify", "fix"].includes(qa.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(qa.step) ? "Completed" : "Not Started";
-  if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[qa.step] || "Not Started";
+  // A beta build is tested early: it shows QA at work but never completes QA or leads to production.
+  const mine = db.qaRequests.filter((x) => x.version === vName(v)), r = mine.filter((x) => !isBeta(x)).at(-1);
+  const betaTested = mine.some((x) => isBeta(x) && !["review", "returned"].includes(x.step));
+  if (!r) return a.key === "qa" && betaTested ? "In Progress" : null;
+  if (a.key === "qa") return ["testing", "verify", "fix"].includes(r.step) || betaTested && ["review", "returned", "forwarded"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
+  if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[r.step] || "Not Started";
   return null;
 }
 const statusOf = (a, v) => fromQaRequest(a, v) || a.status;
@@ -83,7 +86,7 @@ const charterFor = (v) => db.charters.find((c) => c.version === vName(v));
 const versionOfCharter = (c) => db.versions.find((v) => vName(v) === c.version);
 const planTarget = (v) => (workflows[v.id] || []).filter((a) => a.on && a.due).map((a) => a.due).sort().pop() || "";
 const charterTarget = (c) => { const v = versionOfCharter(c); return (v && planTarget(v)) || c.target || ""; };
-const awaitingApproval = (c) => !!c && /Pending|Submitted/.test(c.status);
+const awaitingApproval = (c) => !!c && /Waiting for|Pending|Submitted/.test(c.status); // signed by the PM, not yet by the Director
 const baselineOf = (c) => (c?.status === "Approved by Management" && c.baseline) || null;
 const dayDiff = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 // What stops the plan from going to management: nothing chosen, or a required activity without a due date.
@@ -99,14 +102,6 @@ function captureBaseline(c) {
   if (!v) return;
   c.baseline = Object.fromEntries((workflows[v.id] || []).filter((a) => a.on).map((a) => [a.key, a.due]));
   c.baselineTarget = c.target = planTarget(v);
-}
-function submitCharter(id) {
-  const c = db.charters.find((x) => x.id === id), v = versionOfCharter(c);
-  const gaps = v ? planGaps(v) : "The charter's version no longer exists.";
-  if (gaps) return alert("The delivery plan is not ready. " + gaps);
-  Object.assign(c, { status: "Submitted for Approval", submittedOn: today(), target: planTarget(v) });
-  toast(`${c.id} submitted. Record management's decision when it comes.`);
-  logAdmin(`Submitted charter ${c.id} with its delivery plan for approval`, currentPage);
 }
 function openCharter(id) {
   ui.charter = id;
@@ -147,9 +142,10 @@ function removeMember(key, index) {
 // after approval every change is shown against the approved baseline.
 function planEditor(v) {
   ui.sdlcVersion = v.id;
-  const c = charterFor(v), locked = awaitingApproval(c), base = baselineOf(c), can = canSetup() && !locked, edit = can ? "" : "disabled";
+  // The administrator can change a locked plan; the change goes to the audit log like any other.
+  const c = charterFor(v), locked = awaitingApproval(c), base = baselineOf(c), can = canSetup() && (!locked || role === "admin"), edit = can ? "" : "disabled";
   const templates = can && !base ? `<div class="filters"><span class="muted">Start from template:</span>${Object.keys(TEMPLATES).map((n) => button(n, `applyTemplate('${n}')`)).join("")}</div>` : "";
-  const note = locked ? `<div class="notice">Charter ${c.id} is waiting for management's approval, so the plan is locked. Record the decision to change it.</div>`
+  const note = locked ? `<div class="notice">Charter ${c.id} is waiting for signatures, so the plan is locked. It unlocks when the Director signs (the plan becomes the baseline) or when it is returned.${role === "admin" ? " As administrator you can still change it; every change is logged." : ""}</div>`
     : base ? `<p class="muted">Approved${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}${c.decidedBy ? " by " + esc(c.decidedBy) : ""}. Changes are compared with the approved baseline.</p>`
     : !canSetup() ? `<p class="muted">Read only. The Project Manager plans the SDLC.</p>` : "";
   if (!workflows[v.id]) return panel("Delivery plan (SDLC)", note + (can ? `<p class="muted">No plan yet. Start from a template, then set the due dates.</p>` + templates : `<div class="empty">No plan yet.</div>`));
@@ -182,11 +178,11 @@ function activityCard(a) {
   const linked = fromQaRequest(a);
   const current = statusOf(a);
   const locked = !linked && waits.length > 0 && a.status === "Not Started";
-  const edit = canUpdate() && !locked ? "" : "disabled";
+  const edit = canUpdate() && (!locked || role === "admin") ? "" : "disabled"; // the administrator can override the lock
   const state = linked
-    ? `${status(linked)} <a class="link" onclick="go('qarequest')">From QA Request &amp; UAT</a>`
+    ? `${status(linked)} <a class="link" onclick="openQaRequest('${db.qaRequests.filter((x) => x.version === vName(sdlcVersion())).at(-1)?.id}')">From the QA request</a>`
     : locked
-      ? `${pill("Locked", "gray")} Waiting for ${waits.join(", ")}`
+      ? `${pill("Locked", "gray")} Waiting for ${waits.join(", ")}${role === "admin" ? ` <select title="Administrator override" onchange="setStatus('${a.key}',this.value)">${options(WORK_STATUS, a.status)}</select>` : ""}`
       : canUpdate() ? `<select onchange="setStatus('${a.key}',this.value)">${options(WORK_STATUS, a.status)}</select>` : status(current);
   const warning = !locked && !linked && waits.length ? `<div class="notice">An earlier activity was reopened: ${waits.join(", ")}.</div>` : "";
   const members = a.members.map((m, i) => pill(esc(m) + (canAssign(bureau) ? ` <a class="link" onclick="removeMember('${a.key}',${i})">×</a>` : ""))).join(" ") || `<span class="muted">No members yet</span>`;
@@ -241,15 +237,14 @@ pages.charterdetail = () => {
   const gaps = v ? planGaps(v) : "The charter's version no longer exists.", req = v ? (workflows[v.id] || []).filter((a) => a.on) : [];
   const actions = [
     edit ? button("Edit details", `openForm('charters','${c.id}')`) : "",
-    edit && drafting ? button("Submit for approval", `submitCharter('${c.id}')`, true) : "",
-    decisionLinks("charters", c).length ? button("Record decision", `decideDialog('charters','${c.id}')`, true) : "",
+    button("Print for signature", `printCharter('${c.id}')`),
   ].filter(Boolean).join(" ");
   const base = baselineOf(c);
-  return head(`Charter ${esc(c.id)} · ${esc(c.version)}`, v ? `Plans <a class="link" onclick="openVersion('${v.id}')">${esc(c.version)}</a>. Draft the scope and the SDLC plan together, submit them, then record management's decision.` : "") +
-    (c.status === "Returned for Revision" && c.decisionNote ? `<p class="sheetreason"><b>Returned by ${esc(c.decidedBy || "management")}${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}:</b> ${esc(c.decisionNote)}</p>` : "") +
-    `<div class="cards">${metric("Approval status", show("status", c.status) + decisionLine("charters", c), c.submittedOn ? "Submitted " + shortDate(c.submittedOn) : "")}${metric("Target", charterTarget(c) ? shortDate(charterTarget(c)) : "Not set", base && c.baselineTarget ? "Approved " + shortDate(c.baselineTarget) : "From the delivery plan")}${metric("SDLC activities", req.length, v && workflows[v.id] ? `${workflows[v.id].length - req.length} not required` : "No plan yet")}${metric("Project Manager", esc(c.pm || "—"), "")}</div>` +
+  return head(`Charter ${esc(c.id)} · ${esc(c.version)}`, v ? `Plans <a class="link" onclick="openVersion('${v.id}')">${esc(c.version)}</a>. Draft the scope and the SDLC plan together; then the PM signs, then the Deputy Director, then the Director.` : "") +
+    `<div class="cards">${metric("Approval status", show("status", c.status), `${SIGNERS.filter((x) => signsOf(c)[x.key]).length} of 3 signatures`)}${metric("Target", charterTarget(c) ? shortDate(charterTarget(c)) : "Not set", base && c.baselineTarget ? "Approved " + shortDate(c.baselineTarget) : "From the delivery plan")}${metric("SDLC activities", req.length, v && workflows[v.id] ? `${workflows[v.id].length - req.length} not required` : "No plan yet")}${metric("Project Manager", esc(c.pm || "—"), "")}</div>` +
     (actions ? `<div class="filters">${actions}</div>` : "") +
-    (edit && drafting && gaps ? `<div class="notice">Before submitting: ${gaps}</div>` : "") +
+    (edit && drafting && gaps ? `<div class="notice">Before the PM signs: ${gaps}</div>` : "") +
+    panel("Signatures", `<p class="muted">The PM signs first, then the Deputy Director, then the Director. The Director's signature approves the charter and freezes its plan as the baseline.</p>${signBoxes(c, "charters")}`) +
     panel("Objective and scope", `<p class="prewrap">${esc(c.objective || "")}</p>${c.file ? `<p class="muted">Signed copy: ${esc(c.file)}</p>` : ""}`) +
     (v ? planEditor(v) : "");
 };
