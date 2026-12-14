@@ -1,93 +1,104 @@
 # Project version management
 
-**Menu:** Initiation & Planning → Projects & Versions (`projectversion` → `versiondetail`); also from Project Detail (`workspace`)
-**Files:** [js/pages.js](../../../js/pages.js) (version register, `versionPage` [pages.js:358-374](../../../js/pages.js#L358-L374)), [js/sdlc.js](../../../js/sdlc.js) (version workflow)
+**Menu:** Project Control → Projects & Versions (`projectversion` → `workspace` → `versiondetail`)
+**Files:** [js/pages.js](../../../js/pages.js) (version register, `versionProgress`, `versionPage`), [js/sdlc.js](../../../js/sdlc.js) (delivery plan and progress), [js/requests.js](../../../js/requests.js) (builds)
 **API:** none (client-side only)
 
 ## Current implementation
 
-A project has many versions. A version is named `<project> <version>`, for example "GRS v1.3.3". Charters, documents, risks, sign-offs, tasks and timesheet entries link to a version by that name.
+A project has many versions. A version is named `<project> <version>`, for example "Tax on Income - ToI e-Filing v1.3.3". Charters, documents, risks, sign-offs, tasks, QA and DB requests link to a version by that name.
 
 ### Create, edit and delete a version
 
 | Step | Actor | Detail | Evidence | Status |
 |---|---|---|---|---|
-| Add version | Project Manager | Fields: project, version, start date, target date, status, progress % (0–100) | [pages.js:101](../../../js/pages.js#L101) | Implemented |
-| Add from project detail | Project Manager | Project pre-filled | [pages.js:354](../../../js/pages.js#L354) | Implemented |
-| Created by project initialization | System | When the PM finalizes or sets a version, with status Planning and 0% | [tickets.js:219-221](../../../js/tickets.js#L219-L221) | Implemented |
-| Unique per project | System | "This project already has that version." | [pages.js:231](../../../js/pages.js#L231) | Implemented |
-| No rename or delete while in use | System | Blocked if a charter, document, risk, sign-off or task uses it | `isUsed` [pages.js:221](../../../js/pages.js#L221), [pages.js:232](../../../js/pages.js#L232), [pages.js:291](../../../js/pages.js#L291) | Implemented |
+| Add version | PM, Coordinator | Project, version, start and target dates, status, optional progress override and its reason | [pages.js:419](../../../js/pages.js#L419) | Implemented |
+| Add from project detail | PM, Coordinator | Project pre-filled | `workspacePage` [pages.js:1078-1090](../../../js/pages.js#L1078-L1090) | Implemented |
+| Created by project initialization | System | When the PM finalizes or sets a version; status Planning | `ensureProject` [tickets.js:881-893](../../../js/tickets.js#L881-L893) | Implemented |
+| Unique per project | System | "This project already has that version." | `problem` [pages.js:719-738](../../../js/pages.js#L719-L738) | Implemented |
+| No rename or delete while in use | System | Blocked if a charter, document, risk, sign-off or task uses it | `isUsed`, `removeRecord` [pages.js:717](../../../js/pages.js#L717), [pages.js:858-866](../../../js/pages.js#L858-L866) | Implemented |
+| Closed only by the sign-off | System | Setting a version to Closed by hand is refused: "A version is closed by its sign-off." | `quickSet`, `problem` [pages.js:624-636](../../../js/pages.js#L624-L636) | Implemented |
+
+Version statuses: `Planning`, `In Progress`, `On Hold`, `Closed` ([pages.js:39](../../../js/pages.js#L39)). There is no separate *Completed*.
 
 ```mermaid
 flowchart TD
   S(["New version needed"]) --> Q{"Source"}
   subgraph PM["Project Manager"]
-    A1["Add version manually<br/>(Projects & Versions or Project detail)"]
+    A1["Add version manually"]
     A2["Finalize project initialization<br/>or Set version"]
-    A3["Edit status and progress by hand"]
-    A4["Set up SDLC workflow"]
+    A4["Plan the SDLC<br/>(charter, or Delivery tab)"]
+    A5["Override progress<br/>(reason required)"]
   end
   subgraph SYS["System"]
     V{"Already exists<br/>for this project?"}
-    C["Save VER-nnn"]
+    C["Save VER-nnn (Planning)"]
     X["Alert and stop"]
-    D["Dashboard stage strip:<br/>Set up the SDLC workflow"]
+    D["Dashboard stage strip:<br/>Plan the SDLC"]
+    P["Progress = average % of the version's tasks"]
+    Z["Director signs the sign-off:<br/>version Closed, progress 100 %"]
   end
   Q -->|"Manual"| A1 --> V
   Q -->|"From a ticket"| A2 --> V
   V -->|"Yes"| X
-  V -->|"No"| C --> D --> A4 --> W(["SDLC workflow process"])
-  C --> A3
+  V -->|"No"| C --> D --> A4 --> W(["SDLC process"])
+  C --> P
+  A5 -.-> P
+  W --> Z
 ```
 
-Version statuses: `Planning`, `In Progress`, `On Hold`, `Completed`, `Closed`.
+### Version progress
+
+`versionProgress` ([pages.js:1005-1011](../../../js/pages.js#L1005-L1011)) decides the version's % in this order:
+
+| Case | Progress | Shown as |
+|---|---|---|
+| Version Closed (signed off) | 100 % | "Signed off" |
+| PM override set | The override, 0–100 | "PM override: <reason>" |
+| The version has tasks | Average % of its tasks: tasks named for the version, plus tasks with no version whose ticket links to it. Not Started counts 0, Completed 100, In Progress its recorded %. | "Average of N tasks" |
+| No tasks yet | The % recorded on the version | "No tasks yet: recorded by the PM" |
+
+An override needs a reason when the version has tasks. The same figure is used on the Dashboard, the Projects list chips, Project Detail, Version Detail and the Portfolio report. The SDLC progress on the Delivery tab is a separate measure: the share of required activities completed.
 
 ### Version detail
 
-Six tabs ([pages.js:363-372](../../../js/pages.js#L363-L372)):
+Six tabs (`versionPage`, [pages.js:1092-1115](../../../js/pages.js#L1092-L1115)):
 
 | Tab | Content | Status |
 |---|---|---|
-| Overview | Status, progress, target and start dates, open task count; the version's charters | Implemented |
-| Tasks | Task register for this version (PM can add, edit, delete) | Implemented |
-| Timesheets | Time entries for this version's tasks | Implemented |
-| Delivery | Links to the SDLC Workflow, QA Request & UAT, and Jenkins screens; the text notes that the last two use the ABC sample | Partial |
+| Overview | Status, progress and how it was worked out, target and start, open tasks; **Builds sent to QA** (Beta 1, Beta 2 … then the final release); the version's tickets; missing documents; the charter | Implemented |
+| Tasks | Task register for this version | Implemented |
+| Timesheets | Every week an officer logged against this version (`versionHours`, [timesheet.js:173-179](../../../js/timesheet.js#L173-L179)) | Implemented |
+| Delivery | Where it stands (stage strip), the charter and its signatures, SDLC progress and activity cards, the delivery plan (`versionDelivery`, [pages.js:1117-1123](../../../js/pages.js#L1117-L1123)) | Implemented |
 | Risks & Documents | Both registers for this version | Implemented |
-| Audit History | The whole audit log, **not filtered to this version** | Partial |
+| Audit History | The version's tickets' history and the log lines that name the version or its tickets (`versionAudit`, [pages.js:1125-1133](../../../js/pages.js#L1125-L1133)) | Implemented |
 
-### Version scope and planning
+### Builds of a version
 
-| Need | What exists | Status |
-|---|---|---|
-| Scope | Scope, dimension and deliverable live on the project initialization block, not on the version | Partial |
-| Plan and dates | Start and target dates on the version; due dates per SDLC activity | Implemented |
-| Workflow configuration | The SDLC Setup tab, per version | Implemented (see [sdlc-workflow.md](sdlc-workflow.md)) |
-| Progress | `progress` is typed in. The SDLC Progress tab calculates a separate percentage of completed activities ([sdlc.js:143-155](../../../js/sdlc.js#L143-L155)). | Partial |
-| Where the version is | The dashboard derives the stage from the SDLC workflow and the sign-off (`whereIs`, [pages.js:388-401](../../../js/pages.js#L388-L401)) | Implemented |
+A version can have several beta requests, numbered Beta 1, Beta 2 …, then one final release request covering the whole scope. Build chips show each build and its state (in UAT, deployed, kept as test build) on the Projects list, Project Detail and Version Detail (`buildsOf`, `buildChips`, [requests.js:207-221](../../../js/requests.js#L207-L221)). See [qa-uat.md](qa-uat.md#betas-and-the-final-release).
 
-### Version stage on the dashboard
+### Where the version is on the dashboard
 
 ```mermaid
 flowchart LR
-  A{"Version status<br/>Closed?"} -->|"Yes, signed off"| H(["Hidden from dashboard"])
+  A{"Version Closed?"} -->|"Yes, signed off"| H(["Hidden from dashboard"])
   A -->|"Yes, not signed off"| SO["Sign-off: Waiting for sign-off"]
-  A -->|"No"| B{"SDLC workflow<br/>set up?"}
-  B -->|"No"| L["Link: Set up the SDLC workflow"]
+  A -->|"No"| B{"SDLC planned?"}
+  B -->|"No"| L["Link: Plan the SDLC"]
   B -->|"Yes"| C{"Any required activity<br/>not Completed?"}
   C -->|"No"| SO2["Sign-off: All activities completed"]
   C -->|"Yes"| D["Stage = phase of the first open activity<br/>Planning / Execution / Release<br/>marked stuck if Blocked or Delayed"]
 ```
 
+From `whereIs` ([pages.js:1146-1159](../../../js/pages.js#L1146-L1159)).
+
 ## Observations
 
-- **There are two progress figures** that can disagree: the typed `progress` and the SDLC completion percentage.
-- **A version's scope is not stored on the version.** It lives on the project initialization block of the ticket.
-- **The Audit History tab is not filtered to the version.**
-- **Versions are linked by name**, so renaming is blocked once the version is used rather than updated everywhere.
+- **Two progress figures exist on purpose:** task progress (the version's %) and SDLC progress (activities completed). They can differ.
+- **A version's scope lives on its charter** (objective and scope) and on the ticket's project initialization, not on the version record.
+- **Versions are linked by name**, so renaming is blocked once the version is used, instead of updating every record.
 
 ## Proposed improvements
 
-1. Calculate version progress from the SDLC workflow, and remove the typed field.
-2. Store the version's scope and deliverables on the version, filled in from project initialization.
-3. Filter the audit history to the version.
-4. Link records to versions by ID rather than by name.
+1. Link records to versions by ID rather than by name, so a version can be renamed.
+2. Show the task progress and the SDLC progress side by side with a note when they disagree strongly.

@@ -1,10 +1,10 @@
-# Department backlog: Action Plan and Unplanned Requests
+# Department backlog: Action Plan, Unplanned Requests and team work
 
-**Menu:** Work Queue → Action Plan (`action`), Unplanned Requests (`unplanned`)
-**Files:** [js/pages.js](../../../js/pages.js) (registers, forms, history), [js/tickets.js](../../../js/tickets.js) (team assignment, pick-up, trace)
+**Menu:** Work Queue → My Turn (`myturn`), Action Plan (`action`), Unplanned Requests (`unplanned`); each team's menu → Board
+**Files:** [js/pages.js](../../../js/pages.js) (registers, decisions, history), [js/tickets.js](../../../js/tickets.js) (team assignment, pick-up, boards, tasks, trace), [js/myturn.js](../../../js/myturn.js)
 **API:** none (client-side only)
 
-Every Action Plan item and Unplanned Request is a **ticket**. A ticket carries its team assignments (`assign`), the project initialization drafted for it (`inits`) and a timeline of every step (`history`), as described in [js/tickets.js:1-5](../../../js/tickets.js#L1-L5).
+Every Action Plan item and Unplanned Request is a **ticket**. A ticket carries its team assignments (`assign`), the project initialization drafted for it (`inits`) and a timeline of every step (`history`) ([js/tickets.js:1-5](../../../js/tickets.js#L1-L5)).
 
 ## Current implementation
 
@@ -12,68 +12,63 @@ Every Action Plan item and Unplanned Request is a **ticket**. A ticket carries i
 
 | Step | Actor | Detail | Status |
 |---|---|---|---|
-| Open *＋ Add Action* | Project Manager | Form fields: title, priority (High/Medium/Low), responsible bureau(s) with an "SDLC" select-all, Deputy Director(s) with one marked **P**, target date, status, expected outcome ([pages.js:102](../../../js/pages.js#L102)) | Implemented |
-| Validate | System | Required fields; `problem()` checks for duplicates ([pages.js:223-235](../../../js/pages.js#L223-L235)) | Implemented |
-| Generate reference | System | `AP-nnn`, never reused after a delete ([pages.js:243-249](../../../js/pages.js#L243-L249)); toast tells the PM to use it for tracing | Implemented |
-| Record history | System | "Registered", then "Status changed Old → New" on every status edit ([pages.js:275](../../../js/pages.js#L275)) | Implemented |
-| Approve | Project Manager | The PM sets status to **Approved**. There is no separate approver. | Partial |
+| Open *＋ Add Action* | Project Manager, Project Coordinator | Title (KH and EN), priority (Critical, High, Normal, Low, Lowest), planned start and finish, status, responsible bureau(s), Deputy Director(s) with one marked **P**, expected outcome, reference documents (type, title, share-drive path) ([pages.js:420](../../../js/pages.js#L420)) | Implemented |
+| Generate reference | System | `AP-nnn`, never reused after a delete (`newReference`, [pages.js:757-763](../../../js/pages.js#L757-L763)) | Implemented |
+| Record management's approval | Project Manager | Management approves the Action Plan outside the system. Choosing *Approved* opens *Record decision*: who decided, the decision date (not in the future) and a reference such as "Action Plan 2026 · MoM 12 Jan 2026" (`DECISIONS.actions`, `decideDialog`, [pages.js:464-500](../../../js/pages.js#L464-L500)) | Implemented |
+| Record history | System | "Registered", "Management decision recorded", "Status changed Old → New" | Implemented |
 
 ```mermaid
 flowchart TD
   S(["Planned work identified"]) --> A1
   subgraph PM["Project Manager"]
-    A1["Add Action:<br/>title, priority, bureaus,<br/>Deputy Directors (P), target, outcome"]
-    A3{"Set status"}
+    A1["Add Action:<br/>titles KH/EN, priority, dates, bureaus,<br/>Deputy Directors (P), outcome, references"]
+    A3["Record decision:<br/>Approved, by whom, date, reference"]
     A5["Assign teams"]
-    A6["Edit, delete, export CSV"]
+  end
+  subgraph MG["Management (outside the system)"]
+    M1["Approves the action<br/>(Action Plan, meeting)"]
   end
   subgraph SYS["System"]
-    A2["Validate required fields<br/>Generate AP-nnn<br/>History: Registered"]
-    A4["History: Status changed"]
+    A2["Generate AP-nnn<br/>Status Draft<br/>History: Registered"]
+    A4["Status Approved<br/>Date and who show under the status<br/>History: decision recorded"]
   end
-  A1 --> A2 --> A3
-  A3 -->|"Draft or On Hold"| A3D["Not assignable"]
-  A3 -->|"Approved"| A4 --> A5
-  A3D -->|"later"| A3
-  A5 --> T(["Team assignment process"])
-  A2 -.-> A6
+  A1 --> A2 --> M1
+  M1 -.->|"PM records it"| A3 --> A4 --> A5
+  A5 --> T(["Team assignment"])
 ```
 
-Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A ticket can be assigned when it is not Draft or On Hold (`isApproved`, [tickets.js:19](../../../js/tickets.js#L19)).
+Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A Draft action shows in the PM's My Turn as a decision to record. A ticket can be assigned when it is not Draft or On Hold (`isApproved`, [tickets.js:33](../../../js/tickets.js#L33)).
 
-### 2. Register an Unplanned Request
+### 2. Register an Unplanned Request and record the decision
 
-The same register, with different fields ([pages.js:103](../../../js/pages.js#L103)): title, Document Tracker number (DT), requesting unit (external units DAGA, DSMT, DLT; internal bureaus; or a typed unit), responsible bureau(s), Deputy Director(s), reason (Security issue, Regulatory change, Production incident, Other), decision and impact.
+Fields ([pages.js:421](../../../js/pages.js#L421)): title (KH and EN), DT number, requesting unit (external units DAGA, DSMT, DLT, internal bureaus, or a typed unit), requested date, responsible bureau(s), Deputy Director(s), reason (Security issue, Regulatory change, Production incident, Other), priority, planned and actual dates, decision, status after approval, impact and reference documents.
 
 ```mermaid
 flowchart TD
   S(["Urgent or new work"]) --> U1
   subgraph PM["Project Manager"]
-    U1["Add Request:<br/>title, DT, requesting unit,<br/>bureaus, reason, impact"]
-    U3["Record decision<br/>(PM edits the field)"]
+    U1["Add Request"]
+    U3["Record decision:<br/>outcome, who decided, date,<br/>reference; reason unless Approved"]
   end
   subgraph SYS["System"]
-    U2["Generate UP-nnn<br/>History: Registered<br/>Decision: Pending Director"]
-    U4["History: Decision changed"]
-    U5["Dashboard: Waiting on you<br/>for IT Director"]
+    U2["Generate UP-nnn<br/>Decision: Pending Director<br/>My Turn: decision to record"]
+    U4["History: decision recorded<br/>Audit log entry"]
   end
-  subgraph DIR["IT Director"]
-    D1["Sees the pending decision<br/>(no control to act)"]
+  subgraph MG["Management (outside the system)"]
+    D1["Decides"]
   end
-  U1 --> U2 --> U5 --> D1
-  D1 -.->|"decides outside the system"| U3
-  U3 --> U4 --> DEC{"Decision"}
-  DEC -->|"Approved"| T(["Team assignment process"])
+  U1 --> U2 --> D1
+  D1 -.->|"PM records it"| U3 --> U4 --> DEC{"Decision"}
+  DEC -->|"Approved"| T(["Team assignment"])
   DEC -->|"Rejected"| E1(["Stops"])
-  DEC -->|"Deferred"| E1
-  DEC -->|"Pending Director"| U5
+  DEC -->|"Deferred"| U2
 ```
 
-Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. Only **Approved** allows team assignment ([tickets.js:19](../../../js/tickets.js#L19)). The IT Director's *Waiting on you* item comes from [pages.js:418](../../../js/pages.js#L418), but the decision field can be changed only by the PM or administrator. **Status: Partial.**
+Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. The status after approval is `Not started`, `In Progress`, `Completed` or `On Hold`. Its work cannot start or complete until the decision is Approved (`notReadyToComplete`, [pages.js:617-623](../../../js/pages.js#L617-L623)). **Status: Implemented.**
 
 ### 3. Assign SDLC teams to a ticket
 
-The PM opens *Assign teams* on an approved ticket ([tickets.js:34-47](../../../js/tickets.js#L34-L47)). Five teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance and Security Assurance. For each team the PM chooses **Start now** (sent to the chief) or leaves it waiting. Teams may run in parallel, and the project or version does not have to be known yet.
+The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:177-193](../../../js/tickets.js#L177-L193)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Instruction, Media, Training and Deployment. An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
 
 ```mermaid
 flowchart TD
@@ -85,11 +80,11 @@ flowchart TD
     P4["Reopen a Done team"]
   end
   subgraph SYS["System"]
-    S1["Team added as Open<br/>History: Assigned, starts now"]
-    S2["Team added as Waiting<br/>History: Assigned, waits for PM"]
+    S1["Team added as Open<br/>History: starts now"]
+    S2["Team added as Waiting<br/>History: waits for the PM"]
     S3["Team removed<br/>History: Removed"]
-    S4["Ticket Approved → In Progress<br/>when any team is not Waiting"]
-    S5["Dashboard: Waiting on you<br/>for the team's Chief"]
+    S4["Ticket → In Progress<br/>when any team is not Waiting"]
+    S5["My Turn: pick-up for<br/>the team's chief"]
   end
   P1 --> P2
   P2 -->|"Tick + Start now"| S1
@@ -100,25 +95,43 @@ flowchart TD
   C -.->|"after Done"| P4 --> S1
 ```
 
-Rules from [tickets.js:48-72](../../../js/tickets.js#L48-L72):
+Rules from `confirmAssign` ([tickets.js:198-223](../../../js/tickets.js#L198-L223)):
 
-- A team that is Assigned, In Progress or In Review cannot be removed or changed.
+- A team that is Assigned, In Progress or In Review cannot be removed.
 - A Done team can be reopened; it goes back to Open.
-- Related teams added later by project initialization join as Waiting, so the PM still decides when they start ([tickets.js:229-234](../../../js/tickets.js#L229-L234)).
+- Teams added later by project initialization join as Waiting, so the PM still decides when they start ([tickets.js:900-906](../../../js/tickets.js#L900-L906)).
 
 **Status: Implemented.**
 
-### 4. Chief picks up and staffs the team; the team works the ticket
+### 4. Chief picks up the team and chooses the crew
 
 | Step | Actor | Detail | Evidence |
 |---|---|---|---|
-| Pick up and assign | Chief (`chief` for BA, DEV, DB, SEC; `qalead` for QA) | Development requires a **leader** (Team Leader accounts listed first) and optional members. Other teams need at least one officer. Only active officers of the team's bureau are offered. | `pickDialog`, `confirmPick` [tickets.js:75-97](../../../js/tickets.js#L75-L97) |
-| Start work | Team Member, Team Leader, Chief | Assigned → In Progress | `advance` [tickets.js:98-106](../../../js/tickets.js#L98-L106) |
-| Finish | same | Development: In Progress → In Review. Other teams: → Done. | same |
-| Leader review | Team Leader (`devlead`) | In Review → Done | `completeReview` [tickets.js:180-184](../../../js/tickets.js#L180-L184) |
-| Development gate | System | Development cannot start or continue until the PM has finalized project initialization. See [project-management.md](project-management.md#project-initialization). | [tickets.js:200-204](../../../js/tickets.js#L200-L204) |
+| Pick up | The chief of the team's bureau | The dialog shows the ticket summary on the left and the crew on the right. Every active officer of the team's bureau is listed, this team's leader first. Each officer is set to *Not on it*, *Member* or *Leader*; one member can be marked **P** (main focus). A leader is required. | `pickDialog`, `crewList`, `confirmPick` [tickets.js:226-399](../../../js/tickets.js#L226-L399) |
+| BA pick-up | R&D Chief | One block per BA code instead of one crew; see [business-analysis.md](business-analysis.md). | [tickets.js:349-391](../../../js/tickets.js#L349-L391) |
+| Remark | Chief | An optional remark is kept in the ticket history. | `stepRemark` [pages.js:740](../../../js/pages.js#L740) |
 
-Team assignment states ([tickets.js:16](../../../js/tickets.js#L16)):
+### 5. The team works the ticket on its board
+
+Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:626-667](../../../js/tickets.js#L626-L667)):
+
+- **Tickets**: one card per ticket (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
+- **Tasks**: one lane per ticket, its tasks in columns Not Started, In Progress, Completed, Delayed, Blocked (`taskBoard`, [tickets.js:795-825](../../../js/tickets.js#L795-L825)).
+
+Filters: All, Waiting on me, Late, Critical & High. A card shows the priority, Khmer and English titles, due date, crew, tasks done with the average %, documents collected and the latest remark. Cards can be dragged or moved with their button. A drop runs the same rule as the button (`dropCard`, [tickets.js:868-878](../../../js/tickets.js#L868-L878)).
+
+| Step | Actor | Detail | Evidence |
+|---|---|---|---|
+| Break down | Team (own team) | Create the ticket's tasks for this team: title, label, owner(s), start and due dates. Due dates after the ticket's planned finish are flagged. | `breakdownDialog`, `confirmBreakdown` [tickets.js:683-743](../../../js/tickets.js#L683-L743) |
+| Edit tasks | Team (own team) | All of the ticket's tasks for the team in one window | `ticketTasksDialog` [tickets.js:745-791](../../../js/tickets.js#L745-L791) |
+| Start work | Team (own team) | Assigned → In Progress. Starting the first task also starts the ticket. | `advance`, `startWork` [tickets.js:407-419](../../../js/tickets.js#L407-L419), [tickets.js:843-855](../../../js/tickets.js#L843-L855) |
+| Task progress | Team (own team) | A task in progress takes a % (0–100). Not Started counts 0, Completed 100. | `taskPct`, `setTaskPct` [tickets.js:61-71](../../../js/tickets.js#L61-L71) |
+| Send for review | Team (own team) | In Progress → In Review. If tasks are still open, the system lists them and asks to confirm. | `okToFinish` [tickets.js:401-406](../../../js/tickets.js#L401-L406) |
+| Complete review | The team's leader or its bureau's chief | In Review → Done | `completeReview` [tickets.js:565-571](../../../js/tickets.js#L565-L571) |
+| Development gate | System | Development cannot start or continue until the PM has finalized project initialization | `nextStep` [tickets.js:607-621](../../../js/tickets.js#L607-L621) |
+| Add remark | Team | A remark without moving the card; every move can also carry one | `addRemark`, `stepDialog` [tickets.js:574-596](../../../js/tickets.js#L574-L596) |
+
+Team assignment states ([tickets.js:25](../../../js/tickets.js#L25)):
 
 ```mermaid
 stateDiagram-v2
@@ -127,62 +140,62 @@ stateDiagram-v2
   Waiting --> Open: PM starts the team
   Waiting --> [*]: PM removes the team
   Open --> [*]: PM removes the team
-  Open --> Assigned: Chief picks up and assigns people
-  Assigned --> InProgress: Start work
-  InProgress --> Done: Mark done (BA, DB, QA, SEC)
-  InProgress --> InReview: Send for review (Development)
-  InReview --> Done: Team Leader completes review
+  Open --> Assigned: Chief picks up and chooses the crew
+  Assigned --> InProgress: Start work (or the first task starts)
+  InProgress --> InReview: Send for review
+  InReview --> Done: Leader or chief completes the review
   Done --> Open: PM reopens
   note right of Assigned
     Development waits here until the PM
     finalizes project initialization
   end note
+  note right of InReview
+    BA: users review a demo and BA revises;
+    Done means the document is printed
+  end note
 ```
 
-The team's queue appears on its team page under **Task List → Tickets for &lt;team&gt;** (`ticketQueue`, [tickets.js:187-209](../../../js/tickets.js#L187-L209)). Tickets still Waiting are listed for the PM below the table. **Status: Implemented.**
+### 6. Complete the ticket
 
-### 5. Trace a ticket
+| Rule | Evidence | Status |
+|---|---|---|
+| A ticket can be set to Completed only when every assigned team is Done; otherwise the system names the teams still open | `notReadyToComplete` [pages.js:617-623](../../../js/pages.js#L617-L623) | Implemented |
+| Actual start fills itself in when the first team starts; actual finish when the ticket is Completed | `stampActuals` [pages.js:751-755](../../../js/pages.js#L751-L755) | Implemented |
+| Status can be changed straight from the table; a decision value opens *Record decision* | `quickSet` [pages.js:624-636](../../../js/pages.js#L624-L636) | Implemented |
 
-*Trace* opens the full journey of one ticket (`traceReference`, [tickets.js:329-350](../../../js/tickets.js#L329-L350)):
+### 7. My Turn and Trace
 
-- **Where it is now.**
+**My Turn** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
+
+**Trace** opens the whole journey of one ticket (`traceReference`, [tickets.js:1086-1120](../../../js/tickets.js#L1086-L1120)):
+
+- **Where it is now**, and plan against reality ("Finished 2 days late", `variance`).
 - **Who it belongs to:** requesting unit, responsible bureaus and Deputy Directors, with the main focus (P) highlighted.
-- **Step list:** Registered → Approved → each team → Project initialization → Charter (built by `journey`, [tickets.js:307-327](../../../js/tickets.js#L307-L327)).
-- **Details:** teams and people, the project initialization blocks, and a timestamped timeline with the role that did each step.
+- **Step strip:** Registered → Approval → Teams (e.g. "2/9 done") → Project initialization → Charter → Completed (`journey`, [tickets.js:1030-1065](../../../js/tickets.js#L1030-L1065)).
+- **Details:** teams and people, BA codes, project initialization blocks, reference documents (the share-drive path is copied for File Explorer) and a timestamped timeline with remarks.
 
 **Status: Implemented.**
-
-### 6. Track progress
-
-| Where | What it shows | Status |
-|---|---|---|
-| Register *Teams* column | One tag per team with its state, such as `DEV · In Progress` ([tickets.js:21-22](../../../js/tickets.js#L21-L22)) | Implemented |
-| Dashboard *Waiting on you* | Open team assignments for chiefs; pending decisions for the IT Director ([pages.js:418-424](../../../js/pages.js#L418-L424)) | Implemented |
-| Reports → *Backlog & Action Plan* tab | Fixed sample rows (ACT-026…ACT-028) that do not match the register (AP-026, AP-027) | UI Only |
 
 ## Alternative and exception flows
 
 | Case | What happens |
 |---|---|
-| Required field missing | Alert "Fill in all required fields." ([pages.js:268](../../../js/pages.js#L268)) |
+| Required field missing | The form does not save and names the field |
+| Decision date in the future | "Enter the date management decided. It cannot be in the future." |
+| Rejected or Deferred without a reason | "Give the reason management gave." |
 | Ticket in Draft or On Hold, or a request not Approved | *Assign teams* is hidden |
-| No active officer in the team's bureau | The pick-up dialog says so; a non-Development team cannot be picked up |
-| Deleting a ticket | Allowed for PM/administrator after a confirmation. No check for teams in progress. |
+| Completing a ticket with teams not Done | Refused, with the list of open teams |
+| Finishing a team with open tasks | The system lists up to five open tasks and asks to confirm |
+| Deleting a ticket | Allowed for PM / Coordinator / administrator after a confirmation. No check for teams in progress. |
 
 ## Observations
 
-- **There is no separate approver for Action Plan items.** The PM registers and approves them (U1).
-- **The IT Director's decision on an unplanned request is entered by the PM** (R1).
-- **Action status never moves to Completed automatically** (W3).
-- **A ticket can be deleted while teams are working on it.** `removeRecord` checks links only for projects and versions ([pages.js:288-295](../../../js/pages.js#L288-L295)).
-- **Training, Media and Instruction cannot be assigned from a ticket** (W5).
-- **"Assign responsible persons" happens per team, by the Chief.** The ticket itself records only responsible bureaus and Deputy Directors.
-- **There is no explicit "Initiate BA" action.** Assigning the Business Analyst team with *Start now* plays that role.
+- **Management never clicks in the system.** The PM records each decision with the date it was made; the record shows who entered it and when.
+- **A ticket can still be deleted while teams are working on it.** `removeRecord` checks links only for projects and versions ([pages.js:858-866](../../../js/pages.js#L858-L866)).
+- **Whether Action Plan approval and Unplanned decisions also need the three signatures is open** (Q1 in [overall-business-lifecycle.md](../overall-business-lifecycle.md#open-questions)).
 
 ## Proposed improvements
 
-1. Add an approval step for Action Plan items, and a Director action for unplanned-request decisions.
-2. Close a ticket automatically, or prompt the PM, when every assigned team is Done.
-3. Block deleting a ticket that has teams beyond Waiting.
-4. Feed the *Backlog & Action Plan* report from the register.
-5. Add an explicit *Initiate BA* action if the department wants BA to always come first.
+1. Block deleting a ticket that has teams beyond Waiting.
+2. Offer to set the ticket to Completed when its last team finishes.
+3. Apply the three-signature rule to other decisions if the department confirms Q1.

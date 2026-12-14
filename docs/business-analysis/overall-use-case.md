@@ -1,15 +1,15 @@
 # Overall use case model
 
-The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-cases.puml). Detailed diagrams per module are in [use-cases/module-use-cases/](use-cases/module-use-cases/).
-
-To render a diagram, use any PlantUML tool, for example `plantuml -tsvg use-cases/overall-use-cases.puml` or the VS Code PlantUML extension.
+The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-cases.puml). Detailed diagrams per module are in [use-cases/module-use-cases/](use-cases/module-use-cases/). Rendered SVG and PNG files are in [diagrams/use-cases/](diagrams/use-cases/); re-render them with [diagrams/render.sh](diagrams/render.sh).
 
 ## How to read the diagrams
 
 - **System boundary:** the `DICT IT-PMS` rectangle. Packages inside it follow the sidebar menu groups.
-- **Actors:** the eight business actors, plus the PMS Administrator as a supporting system actor. Every actor specializes **Any officer**, which covers what anyone can do: view the dashboard and reports, trace a ticket, export CSV.
+- **Actors:** the business actors, plus the PMS Administrator as a supporting system actor. Every actor specializes **Any officer**, which covers what anyone can do: view the dashboard, My Turn and reports, trace a ticket, export CSV, switch the style.
+- **Chief, Team Leader and Team Member** stand for the role of the officer's own bureau or team. Where a step belongs to one team (for example the QA Leader), the use case name says so.
+- **Management** (Director and Deputy Director) decides outside the system. A dotted line labelled *recorded by PM* shows a decision or signature the PM enters for them.
 - **Solid lines:** the actor has a working control in the code.
-- **Dashed lines to grey `<<not implemented>>` use cases:** steps the intended process needs but the code has no control for.
+- **Grey `<<not implemented>>` use cases:** steps the intended process needs but the code has no control for.
 - **`<<simulated>>` and `<<sample data>>`:** use cases that work on screen but use simulated results or fixed sample rows.
 - **`<<include>>`:** always part of the base use case. **`<<extend>>`:** an optional or conditional addition.
 
@@ -17,42 +17,44 @@ To render a diagram, use any PlantUML tool, for example `plantuml -tsvg use-case
 
 | Actor | Main use cases | Status |
 |---|---|---|
-| IT Director | View dashboard and reports. *Approve charter, decide request, sign off, approve release* are not implemented. | UI Only |
-| Deputy Director | None (data on tickets only) | Not implemented |
-| Project Manager | Register and approve backlog items, assign teams, finalize project initialization, manage charters, projects, versions, SDLC setup, QA review, sign-off, documents and risks, approve time | Implemented |
-| Project Coordinator | None | Not implemented |
-| Chief | Pick up and staff tickets, work assignments, update and staff SDLC activities, QA tester assignment and verification, approve time | Implemented |
-| Deputy Chief | None | Not implemented |
-| Team Leader | Work assignments, leader review, draft project initialization, Jenkins build, QA request and retest | Partial (Development only) |
-| Team Member | Work assignments, update SDLC activities, UAT testing, production deployment, record time | Implemented |
-| PMS Administrator | Officers, bureaus, settings, audit, plus everything above | Implemented |
+| Director | Decides and signs outside the system; the PM records it. If the role is used: view management menus, record own signature or decision | Implemented (optional use) |
+| Deputy Director | Signs charters and sign-offs second, outside the system; the PM records it | Implemented (optional use) |
+| Project Manager | Register tickets, record decisions, assign teams, finalize initialization, plan the SDLC, sign charters and sign-offs first and record management's signatures, review QA requests, record production approval, approve timesheets | Implemented |
+| Project Coordinator | Register and assign tickets, manage projects, versions, documents and risks, plan the SDLC | Implemented |
+| Chief | Pick up their bureau's tickets and choose the crew, complete reviews, update and staff SDLC activities, review timesheets; QA Chief verifies results; DB Chief assigns DB requests | Implemented |
+| Deputy Chief | Same as the Chief of their bureau | Implemented |
+| Team Leader | Work and review their team's tickets; Dev Leader drafts initialization, raises DBR001 / FQA03 / FQA04, retests, runs Jenkins; QA Leader assigns testers and verifies | Implemented |
+| Team Member | Work their team's tasks and record %; QA testers record Pass/Fail; Deployment members release to production; fill in timesheets | Implemented |
+| PMS Administrator | Officers, bureaus, permissions, menus, settings, audit, plus everything above | Implemented |
 
 ## Module diagrams
 
 | Diagram | Covers | Use cases |
 |---|---|---|
-| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, team assignment, trace | UC-01 to UC-09 |
-| [business-analysis.puml](use-cases/module-use-cases/business-analysis.puml) | BA team page and missing BA activities | — |
-| [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization, charter | UC-10 to UC-15 |
-| [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, versions, documents, risks | UC-16 to UC-21 |
-| [sdlc-workflow.puml](use-cases/module-use-cases/sdlc-workflow.puml) | SDLC setup and progress, team pages, sign-off | UC-22 to UC-26 |
-| [development-jenkins.puml](use-cases/module-use-cases/development-jenkins.puml) | Development, Jenkins, GitLab | UC-27 |
-| [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA request, UAT, production deployment | UC-28 to UC-35 |
-| [reporting-timesheet.puml](use-cases/module-use-cases/reporting-timesheet.puml) | Dashboard, reports, timesheet, export | UC-36 to UC-41 |
-| [administration.puml](use-cases/module-use-cases/administration.puml) | Officers, bureaus, settings, audit | UC-42 to UC-46 |
+| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, boards, tasks, My Turn, Trace | UC-01 to UC-13 |
+| [business-analysis.puml](use-cases/module-use-cases/business-analysis.puml) | BA codes, Flow and UI/UX cards, user demo | UC-14 to UC-15 |
+| [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization, charter, signatures | UC-16 to UC-24 |
+| [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, pause, versions, documents, risks | UC-25 to UC-31 |
+| [sdlc-workflow.puml](use-cases/module-use-cases/sdlc-workflow.puml) | SDLC plan and progress, SDLC Overview, sign-off | UC-32 to UC-38 |
+| [development-jenkins.puml](use-cases/module-use-cases/development-jenkins.puml) | DB requests, Jenkins, GitLab | UC-39 to UC-42 |
+| [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA requests, betas, UAT, RQA05, production | UC-43 to UC-51 |
+| [reporting-timesheet.puml](use-cases/module-use-cases/reporting-timesheet.puml) | Dashboard, reports, weekly timesheets, export | UC-52 to UC-58 |
+| [administration.puml](use-cases/module-use-cases/administration.puml) | Officers, bureaus, permissions, menus, settings, audit, style | UC-59 to UC-65 |
 
 Each use case ID is traced to its route, files and status in [traceability-matrix.md](traceability-matrix.md).
 
 ## Role-based access differences
 
-These are the points where the same screen behaves differently by role:
+The same screen behaves differently by role:
 
 | Screen | Difference |
 |---|---|
-| Every register | Add, Edit and Delete appear for the PM and administrator only (`canManage`, [js/pages.js:112](../../js/pages.js#L112)) |
-| Ticket queues | *Pick up & assign* appears only for the Chief who controls that team (`CHIEF_TEAMS`, [js/tickets.js:15](../../js/tickets.js#L15)) |
-| SDLC Workflow | Setup is read-only except for the PM; activity status is read-only for Team Leader and QA roles |
-| QA Request & UAT | Each step's controls appear only for the role whose turn it is. Others see "Waiting for &lt;role&gt;" (`only`, [js/workflows.js:32-35](../../js/workflows.js#L32-L35)). Unverified results are hidden outside QA. |
-| Timesheet | *Record time* only for Team Member; *Approve* only for PM and Chief |
-| Administration | Inputs disabled or hidden for everyone except the administrator |
-| Dashboard | *Waiting on you* and the workspace line change with the role |
+| Every register | Add, Edit and Delete follow the register's permission (`tickets`, `projects` or `documents`); PM and Coordinator by default ([js/pages.js:459-460](../../js/pages.js#L459-L460)) |
+| Team boards | A card's button appears only for roles that act for that team (`canPick`, `canWork`, `canReview`, [js/tickets.js:165-168](../../js/tickets.js#L165-L168)); others see what the card is waiting for |
+| Charter and sign-off | The PM's signature only for `pm` and the administrator; the Deputy Director's and Director's for roles with the signature permission |
+| SDLC plan | Editable by PM and Coordinator; locked while the charter waits for signatures, except for the administrator |
+| QA Requests & UAT | Each step's controls appear only for the role whose turn it is; others see "Waiting for …". Unverified results are hidden outside QA. |
+| Timesheet | Fill for team people; review for the chief of the officer's bureau; approve for the PM |
+| Menus | Each role sees its own menu set; the administrator can change it |
+| Dashboard and My Turn | The workspace line and the waiting items change with the role |
+| Administration | Inputs disabled or hidden without the officers or settings permission |

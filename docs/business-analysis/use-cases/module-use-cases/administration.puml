@@ -1,8 +1,8 @@
 @startuml administration
-' Officers, bureaus, system settings and audit.
-' Evidence: js/admin.js, js/pages.js (settingsForm), js/app.js (resetData).
+' Officers, bureaus, roles and permissions, menus, settings, audit, style.
+' Evidence: js/admin.js, js/pages.js (PERMISSIONS, settingsForm), js/app.js.
 
-title Administration · Accounts, bureaus and settings
+title Administration
 
 left to right direction
 skinparam packageStyle rectangle
@@ -14,39 +14,29 @@ skinparam usecase {
 }
 
 actor "PMS Administrator" as ADM
-actor "Any officer" as Officer
+actor "Any officer" as ANY
 
 rectangle "Administration" {
-  usecase "UC-42 Manage officers\n(add, change bureau or role,\nactivate, deactivate)" as UC42
-  usecase "Validate email\nand uniqueness" as VAL
-  usecase "UC-43 Manage bureaus (add)" as UC43
-  usecase "UC-44 Change system settings" as UC44
-  usecase "View integration health" as HEALTH
-  usecase "UC-45 View audit history" as UC45
-  usecase "Record audit entry" as LOG
-  usecase "UC-46 Reset demo data" as UC46
-  usecase "View officer and bureau lists" as VIEW
-  usecase "Configure roles and permissions" as ROLES <<not implemented>>
-  usecase "Edit workflow templates\nand teams" as WF <<not implemented>>
+  usecase "UC-59 Manage officers\n(bureau, team, account role, active)" as UC59
+  usecase "UC-60 Add bureau" as UC60
+  usecase "UC-61 Configure permissions,\nmenus and role mapping" as UC61
+  usecase "UC-62 Change system settings" as UC62
+  usecase "UC-63 View audit history" as UC63
+  usecase "UC-64 Reset demo data" as UC64
+  usecase "UC-65 Switch style,\ncollapse menu" as UC65
+  usecase "Edit or delete officers;\nedit bureaus" as EDIT <<not implemented>>
+  usecase "Edit SDLC templates,\nactivities and teams" as TPL <<not implemented>>
 }
 
-ADM --> UC42
-ADM --> UC43
-ADM --> UC44
-ADM --> UC46
-ADM ..> ROLES
-ADM ..> WF
-Officer --> VIEW
-Officer --> HEALTH
-Officer --> UC45
+ADM --> UC59
+ADM --> UC60
+ADM --> UC61
+ADM --> UC62
+ADM --> UC64
+ANY --> UC63
+ANY --> UC65
 
-UC42 .> VAL : <<include>>
-UC42 .> LOG : <<include>>
-UC43 .> LOG : <<include>>
-UC44 .> LOG : <<include>>
-
-note bottom of UC42
-  An officer's PMS role is stored
-  but does not control access.
+note bottom of UC62
+  Stored but not read anywhere.
 end note
 @enduml

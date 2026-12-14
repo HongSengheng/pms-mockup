@@ -1,125 +1,149 @@
 # Actors and roles
 
-## Two role lists in the code
+## How roles work in the code
 
-The frontend holds two separate lists of roles:
-
-| List | Where | Used for |
+| Concept | Where | What it does |
 |---|---|---|
-| **View-as roles** (9) | `ROLES`, [js/workflows.js:4-14](../../js/workflows.js#L4-L14) | Every permission check. Chosen from the top-bar dropdown. |
-| **Account roles** (9) | `ACCOUNT_ROLES`, [js/admin.js:4](../../js/admin.js#L4) | Stored on each officer account. Used only to list "Team Leader" accounts first when a chief picks a Development leader ([js/tickets.js:77](../../js/tickets.js#L77)). |
+| **PMS roles** (30) | `ROLES`, [js/workflows.js:5-13](../../js/workflows.js#L5-L13) | Every permission check and menu list. Chosen in the top-bar *View as role* dropdown, grouped by bureau. |
+| **Team role keys** | `TEAM_ROLE_KEYS`, [js/pages.js:14-24](../../js/pages.js#L14-L24) | For each of the nine SDLC teams: its leader role, member role and bureau. |
+| **Chief per bureau** | `CHIEF_BUREAU`, [js/pages.js:9](../../js/pages.js#L9) | One chief role per bureau. A chief acts only for the teams of their own bureau (`ROLE_TEAMS`, `inScope`, [js/tickets.js:23-24](../../js/tickets.js#L23-L24)). |
+| **Account roles** (9) | `ACCOUNT_ROLES`, [js/admin.js:5](../../js/admin.js#L5) | Stored on each officer account on the Officer List. |
+| **Account role → PMS role** | `ROLE_MAP_DEFAULT`, `pmsRoleOf`, [js/admin.js:145-154](../../js/admin.js#L145-L154) | A Bureau Chief or Deputy Bureau Chief account becomes the chief of the officer's own bureau. A Team Leader or Team Member account becomes the leader or member of the officer's own team. The administrator can change the mapping. |
+| **Permissions** (19) | `PERMISSIONS`, [js/pages.js:433-454](../../js/pages.js#L433-L454) | Each permission has default roles. The administrator can tick or untick any role in System Settings → Roles & Permissions. |
+| **Menu access** | `menuDefaults`, [js/admin.js:210-227](../../js/admin.js#L210-L227) | Which menu items each role sees; also editable by the administrator. |
 
-An account's role never grants or limits access. That is a gap in its own right (see [Gaps](#gaps)).
+The PMS Administrator passes every check (`allowed`, [js/pages.js:457](../../js/pages.js#L457); `only`, [js/workflows.js:31-34](../../js/workflows.js#L31-L34)) and can override rule-based locks, such as a plan locked while its charter is being signed. Overrides are written to the audit log.
 
-## Business actors
+## Business actors and their roles
 
-This analysis uses the eight business actors confirmed for DICT. The table maps each one to the view-as roles that act for it in the code.
-
-| Business actor | View-as role(s) in code | Account role | Status | Notes |
+| Business actor | PMS role(s) | Account role | Status | Notes |
 |---|---|---|---|---|
-| **IT Director** | `director` "IT Director" | IT Director | **UI Only** | Sees approvals and decisions in *Waiting on you* ([js/pages.js:418-422](../../js/pages.js#L418-L422)) but has no control to act on any of them. Grants production approval outside the system (Telegram); the PM records it. |
-| **Project Manager** | `pm` "Project Manager" | Project Manager | **Implemented** | Manages every register (`canManage`, [js/pages.js:112](../../js/pages.js#L112)), assigns teams, finalizes project initialization, sets up SDLC workflows, reviews QA requests. |
-| **Project Coordinator** | none | Project Coordinator | **Missing** | Exists only as an account role value. |
-| **Deputy Director** | none | Deputy Director | **Data only** | Recorded on Action Plan items and Unplanned Requests, with one marked **P** (main focus) ([js/pages.js:102-103](../../js/pages.js#L102-L103)). Has no actions. |
-| **Chief** | `chief` "Bureau Chief"; `qalead` "QA Chief / Leader" | Bureau Chief | **Implemented** | `chief` picks up BA, Development, Database and Security tickets ([js/tickets.js:15](../../js/tickets.js#L15)) and staffs SDLC activities for R&DB only ([js/sdlc.js:46](../../js/sdlc.js#L46)). `qalead` picks up QA tickets, assigns testers and verifies UAT results. |
-| **Deputy Chief** | none | Deputy Bureau Chief | **Missing** | Exists only as an account role value. |
-| **Team Leader** | `devlead` "Developer Leader" | Team Leader | **Partial** | Only the Development team has a leader in the workflow (`TEAMS`, [js/tickets.js:7-13](../../js/tickets.js#L7-L13)). The leader reviews work, drafts project initialization, submits QA requests and runs Jenkins builds. |
-| **Team Member** | `member` "Team Member"; `tester` "QA Tester"; `deploy` "ITIB Deployment Team" | Team Member / Officer | **Implemented** | `member` works tickets, updates SDLC activities and records time. `tester` records UAT Pass/Fail. `deploy` carries out production deployment. |
+| **Director** | `director` | Director | **Implemented** (optional use) | Management does not log in. The PM records the Director's decisions and signatures. The role sees management menus and can record its own signature if it chooses. |
+| **Deputy Director** | `deputy` | Deputy Director | **Implemented** (optional use) | Signs charters and sign-offs second (recorded by the PM). Deputy Directors are also named on tickets, with one marked **P** (main focus). |
+| **Project Manager** | `pm` | Project Manager | **Implemented** | Registers and assigns tickets, records management decisions, finalizes project initialization, plans the SDLC, signs charters and sign-offs first, reviews QA requests, approves timesheets. |
+| **Project Coordinator** | `coord` | Project Coordinator | **Implemented** | Same default permissions as the PM for tickets, projects, documents and the SDLC plan. Cannot finalize initialization, record decisions, sign or approve timesheets. |
+| **Chief** | `rdchief`, `dbchief`, `qachief`, `itibchief`, `itschief`, `mmchief`, `trnchief` | Bureau Chief | **Implemented** | Picks up their bureau's tickets and chooses the crew, completes team reviews, reviews their bureau's timesheets. The R&D Chief controls BA and Development; the ITIB Chief controls Security Assurance and Deployment. |
+| **Deputy Chief** | the chief role of their bureau | Deputy Bureau Chief | **Implemented** | Maps to the same chief role as the Bureau Chief. |
+| **Team Leader** | `balead`, `devlead`, `dblead`, `qalead`, `seclead`, `deplead`, `inslead`, `mmlead`, `trnlead` | Team Leader | **Implemented** | Works and reviews their own team's tickets. The Development leader also drafts project initialization and raises DBR001, FQA03 and FQA04 requests. The QA leader assigns testers and verifies results. |
+| **Team Member** | `bamember`, `devmember`, `dbmember`, `tester`, `secmember`, `deploy`, `insmember`, `mmmember`, `trnmember` | Team Member | **Implemented** | Works their own team's tasks and fills in weekly timesheets. QA testers record Pass/Fail. Deployment members release to production. |
 
 ### Supporting system actor
 
-| Actor | View-as role | Status | Notes |
+| Actor | PMS role | Status | Notes |
 |---|---|---|---|
-| **PMS Administrator** | `admin` | **Implemented** | Not one of the eight business actors, but the code has a full administration module for it ([js/admin.js](../../js/admin.js)). It is the default role and passes every role check (`only()`, [js/workflows.js:32-35](../../js/workflows.js#L32-L35)). |
+| **PMS Administrator** | `admin` | **Implemented** | Manages officers, bureaus, permissions, menus and settings. Passes every check and can override locks, with each override logged. Its own permissions cannot be unticked, so the administrator cannot be locked out. |
 
-### Roles named in the brief
+### Teams, bureaus and their roles
 
-| Brief role | Covered by |
-|---|---|
-| Project Manager (PM) | Project Manager |
-| Developer Leader | Team Leader (`devlead`) |
-| Business Analyst (BA) | No role. BA is a team; BA officers act as Team Member. |
-| Developer | Team Member (`member`) |
-| QA / Tester | Chief (`qalead`) for QA leadership; Team Member (`tester`) for testing |
-| Bureau Chief | Chief (`chief`) |
-| Department Management | IT Director (view only); Deputy Director (data only) |
-| System Administrator | PMS Administrator (`admin`) |
+| Team | Bureau | Chief | Leader | Member |
+|---|---|---|---|---|
+| Business Analyst | R&DB | R&D Chief | BA Leader | BA Member |
+| Development | R&DB | R&D Chief | Dev Leader | Dev Member |
+| Database Management | DMB | DB Chief | DB Leader | DB Member |
+| Quality Assurance | QAB | QA Chief | QA Leader | QA Member (tester) |
+| Security Assurance | ITIB | ITIB Chief | Security Leader | Security Member |
+| Deployment | ITIB | ITIB Chief | Deployment Leader | Deployment Member |
+| Instruction | ITSB | ITSB Chief | Instruction Leader | Instruction Member |
+| Media | MMB | Media Chief | Media Leader | Media Member |
+| Training | TRNB | Training Chief | Training Leader | Training Member |
+
+R&DB and ITIB have two teams each, so their officers carry a *Team* field on the Officer List (`teamsOfBureau`, `officerTeam`, [js/admin.js:44-46](../../js/admin.js#L44-L46)).
 
 ```mermaid
 flowchart LR
-  subgraph Business["Business actors"]
-    ITD["IT Director"]
-    PM["Project Manager"]
-    PC["Project Coordinator"]
-    DD["Deputy Director"]
-    CH["Chief"]
-    DC["Deputy Chief"]
-    TL["Team Leader"]
-    TM["Team Member"]
+  subgraph Accounts["Account role on the Officer List"]
+    A1["PMS Administrator"]
+    A2["Director"]
+    A3["Deputy Director"]
+    A4["Project Manager"]
+    A5["Project Coordinator"]
+    A6["Bureau Chief /<br/>Deputy Bureau Chief"]
+    A7["Team Leader"]
+    A8["Team Member"]
   end
-  subgraph Code["View-as roles in the code"]
-    director["director"]
-    pm["pm"]
-    chief["chief"]
-    qalead["qalead"]
-    devlead["devlead"]
-    member["member"]
-    tester["tester"]
-    deploy["deploy"]
-    admin["admin (PMS Administrator)"]
+  subgraph Roles["PMS role"]
+    R1["admin"]
+    R2["director"]
+    R3["deputy"]
+    R4["pm"]
+    R5["coord"]
+    R6["chief of the officer's bureau<br/>rdchief, dbchief, qachief, itibchief,<br/>itschief, mmchief, trnchief"]
+    R7["leader of the officer's team<br/>balead, devlead, dblead, qalead, seclead,<br/>deplead, inslead, mmlead, trnlead"]
+    R8["member of the officer's team<br/>bamember, devmember, dbmember, tester, secmember,<br/>deploy, insmember, mmmember, trnmember"]
   end
-  ITD --> director
-  PM --> pm
-  CH --> chief
-  CH --> qalead
-  TL --> devlead
-  TM --> member
-  TM --> tester
-  TM --> deploy
-  PC -.->|"no role"| X1["not implemented"]
-  DC -.->|"no role"| X1
-  DD -.->|"data field only"| X2["ticket field"]
+  A1 --> R1
+  A2 --> R2
+  A3 --> R3
+  A4 --> R4
+  A5 --> R5
+  A6 -->|"+ bureau"| R6
+  A7 -->|"+ team"| R7
+  A8 -->|"+ team"| R8
 ```
 
-## What each actor can do
+## Default permissions
 
-Rows are user actions. ✅ means the control is shown and works for that actor. 👁 means view only. The PMS Administrator can do everything in this table.
+From `PERMISSIONS` ([js/pages.js:433-454](../../js/pages.js#L433-L454)). ✅ means the role has the permission by default. *Own team* means the check also requires the team to be in the role's scope (`inScope`). The administrator has every permission.
 
-| Action | IT Director | Project Manager | Chief (`chief`) | Chief (`qalead`) | Team Leader (`devlead`) | Team Member (`member`) | Team Member (`tester`) | Team Member (`deploy`) | Evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| Add, edit or delete records in any register | 👁 | ✅ | 👁 | 👁 | 👁 | 👁 | 👁 | 👁 | `canManage` [pages.js:112](../../js/pages.js#L112), `register` [pages.js:144-155](../../js/pages.js#L144-L155) |
-| Approve an action, decide on a request, approve a charter, sign off (by editing the field) | 👁 | ✅ | 👁 | 👁 | 👁 | 👁 | 👁 | 👁 | same |
-| Assign SDLC teams to a ticket | 👁 | ✅ | — | — | — | — | — | — | `ticketExtra` [tickets.js:30-31](../../js/tickets.js#L30-L31) |
-| Pick up a ticket and assign people | — | — | ✅ BA, DEV, DB, SEC | ✅ QA | — | — | — | — | `canPick` [tickets.js:24](../../js/tickets.js#L24) |
-| Start work, mark done, send for review | — | — | ✅ | ✅ | ✅ | ✅ | ✅ | — | `canWork` [tickets.js:25](../../js/tickets.js#L25) |
-| Complete leader review (Development) | — | — | — | — | ✅ | — | — | — | `canReview` [tickets.js:26](../../js/tickets.js#L26) |
-| Draft project initialization | — | — | — | — | ✅ | — | — | — | [tickets.js:201-204](../../js/tickets.js#L201-L204) |
-| Finalize or return project initialization, set version, create charter | — | ✅ | — | — | — | — | — | — | `initPage` [tickets.js:289-304](../../js/tickets.js#L289-L304) |
-| Set up a version's SDLC workflow | — | ✅ | — | — | — | — | — | — | `canSetup` [sdlc.js:43](../../js/sdlc.js#L43) |
-| Update SDLC activity status, deliverable, evidence | — | ✅ | ✅ | — | — | ✅ | — | — | `canUpdate` [sdlc.js:44](../../js/sdlc.js#L44) |
-| Assign members to an SDLC activity | — | ✅ | ✅ R&DB only | — | — | — | — | — | `canAssign` [sdlc.js:46](../../js/sdlc.js#L46) |
-| Run Jenkins build and DEV deploy | — | — | — | — | ✅ | — | — | — | [workflows.js:192](../../js/workflows.js#L192) |
-| Submit or resubmit a QA request; record fix and request retest | — | — | — | — | ✅ | — | — | — | `qaActions` [workflows.js:125-143](../../js/workflows.js#L125-L143) |
-| Review QA request (forward or return) | — | ✅ | — | — | — | — | — | — | [workflows.js:133](../../js/workflows.js#L133) |
-| Assign testers; verify results | — | — | — | ✅ | — | — | — | — | [workflows.js:135-141](../../js/workflows.js#L135-L141) |
-| Record Pass/Fail; send for verification | — | — | — | — | — | — | ✅ | — | [workflows.js:139](../../js/workflows.js#L139), [workflows.js:167](../../js/workflows.js#L167) |
-| See unverified test results | — | — | — | ✅ | — | — | ✅ | — | `qaSide` [workflows.js:164](../../js/workflows.js#L164) |
-| Record management approval; upload approval document | — | ✅ | — | — | — | — | — | — | [workflows.js:145](../../js/workflows.js#L145), [workflows.js:173](../../js/workflows.js#L173) |
-| Start, complete, fail or retry production deployment | — | — | — | — | — | — | — | ✅ | [workflows.js:147-153](../../js/workflows.js#L147-L153) |
-| Record time | — | — | — | — | — | ✅ | — | — | `only("member")` [workflows.js:213](../../js/workflows.js#L213) |
-| Approve time entries | — | ✅ | ✅ | — | — | — | — | — | `approver` [workflows.js:210](../../js/workflows.js#L210) |
-| View dashboard, reports, timesheet totals, CSV export | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | No role check |
-| Manage officers, bureaus, settings; reset demo data | — | — | — | — | — | — | — | — | `isAdmin` [admin.js:44](../../js/admin.js#L44) (administrator only) |
+| Permission | Director, Deputy | PM | Coordinator | Chiefs | Leaders | Members |
+|---|---|---|---|---|---|---|
+| Create, edit and assign tickets | — | ✅ | ✅ | — | — | — |
+| Pick up tickets and choose the crew | — | — | — | ✅ own bureau | — | — |
+| Move cards, add tasks and remarks | — | — | — | ✅ own bureau | ✅ own team | ✅ own team |
+| Complete a team review | — | — | — | ✅ own bureau | ✅ own team | — |
+| Manage projects, versions, charters, risks, sign-offs | — | ✅ | ✅ | — | — | — |
+| Record documents | — | ✅ | ✅ | — | — | — |
+| Raise DBR001, FQA03, FQA04 | — | — | — | — | Dev Leader only | — |
+| Draft project initialization | — | — | — | — | Dev Leader only | — |
+| Finalize project initialization | — | ✅ | — | — | — | — |
+| Plan a version's SDLC | — | ✅ | ✅ | — | — | — |
+| Update SDLC activity status | — | ✅ | ✅ | ✅ | ✅ | — |
+| Fill in and submit timesheets | — | — | — | ✅ | ✅ | ✅ |
+| Review timesheets | — | — | — | ✅ own bureau | — | — |
+| Approve timesheets | — | ✅ | — | — | — | — |
+| Record management decisions | ✅ | ✅ | — | — | — | — |
+| Record charter signatures (Deputy Director, Director) | ✅ | ✅ | — | — | — | — |
+| Record sign-off signatures (Deputy Director, Director) | ✅ | ✅ | — | — | — | — |
+| Manage officers and bureaus; change settings | — | — | — | — | — | — |
+
+The PM's own signature on a charter or sign-off can be given only by the `pm` role or the administrator (`canSign`, [js/signoff.js:38-41](../../js/signoff.js#L38-L41)).
+
+### Step owners outside the permission list
+
+Some workflow steps check the role directly instead of a permission:
+
+| Step | Roles | Evidence |
+|---|---|---|
+| Assign testers, verify QA results | QA Leader, QA Chief | `qaActions` [workflows.js:165-172](../../js/workflows.js#L165-L172) |
+| Record Pass / Fail, send for verification | QA Member (tester), QA Leader | [workflows.js:169-170](../../js/workflows.js#L169-L170) |
+| Submit, resubmit a QA request; record a fix and request a retest | Dev Leader | [workflows.js:156-174](../../js/workflows.js#L156-L174) |
+| Review a QA request (forward or return) | PM | [workflows.js:163-164](../../js/workflows.js#L163-L164) |
+| Start, complete, fail, retry production deployment | Deployment Member, Deployment Leader | [workflows.js:187-194](../../js/workflows.js#L187-L194) |
+| Run Jenkins Build & Deploy | Dev Leader | `jenkinsPage` [workflows.js:236-241](../../js/workflows.js#L236-L241) |
+| Assign a DB request; record its result | DB Chief; DB Chief, Leader, Member | `canDbChief`, `canDbWork` [requests.js:26-27](../../js/requests.js#L26-L27) |
+
+## Default menus
+
+From `menuDefaults` ([js/admin.js:210-227](../../js/admin.js#L210-L227)). Everyone sees Dashboard, My Turn, Action Plan, Unplanned Requests, Projects & Versions, SDLC Overview and Timesheet.
+
+| Role | Extra menus |
+|---|---|
+| PM, Coordinator | Every menu except Administration |
+| Director, Deputy Director | Project Initialization, Project Charter, Project Sign-off, Document Tracking, Management report |
+| R&D Chief | Business Analyst, Development, Project Initialization, Project Charter |
+| Other chiefs | Their own teams' menus |
+| Dev Leader | Development, Quality Assurance, Project Initialization |
+| Deployment Leader and Member | Deployment, Quality Assurance |
+| Other leaders and members | Their own team's menu |
+| PMS Administrator | Everything |
+
+A menu group disappears when all its items are hidden (`applyMenuAccess`, [js/admin.js:236-244](../../js/admin.js#L236-L244)).
 
 ## Gaps
 
 | # | Gap | Evidence |
 |---|---|---|
-| R1 | The IT Director cannot perform any approval. Items in *Waiting on you* open lists where only the PM or administrator has controls. | [pages.js:418-422](../../js/pages.js#L418-L422) vs `canManage` [pages.js:112](../../js/pages.js#L112) |
-| R2 | Project Coordinator, Deputy Director and Deputy Chief have no view-as role and no permissions. | `ROLES` [workflows.js:4-14](../../js/workflows.js#L4-L14) |
-| R3 | An account's PMS role does not drive permissions; the role is chosen freely in the top bar. | [admin.js:52](../../js/admin.js#L52), [app.js:72-78](../../js/app.js#L72-L78) |
-| R4 | `ITIB Deployment Team`, `QA Tester` and `Developer Leader` are not account roles, so no officer account can hold them. | `ACCOUNT_ROLES` [admin.js:4](../../js/admin.js#L4) |
-| R5 | The demo Bureau Chief belongs to R&DB by assumption; the chief's bureau is not read from an account. | [sdlc.js:45-46](../../js/sdlc.js#L45-L46) |
-| R6 | Team Leader, QA Chief and QA Tester cannot update SDLC activity status, although they do the work. | `canUpdate` [sdlc.js:44](../../js/sdlc.js#L44) |
-| R7 | Only Team Member can record time; leaders and chiefs cannot record their own hours. | [workflows.js:213](../../js/workflows.js#L213) |
-| R8 | No business analyst role exists, although Business Analyst is a team and a menu item. | `TEAMS` [tickets.js:8](../../js/tickets.js#L8) |
+| R1 | There is no sign-in. The role is chosen freely in the top bar, so the account → role mapping is not enforced. | [app.js:124-134](../../js/app.js#L124-L134) |
+| R2 | The audit log and ticket history record the acting **role**, not the officer's name. | `logAdmin` [admin.js:49](../../js/admin.js#L49), `addHistory` [pages.js:742](../../js/pages.js#L742) |
+| R3 | Several QA, deployment and Jenkins steps check fixed roles rather than a permission, so the administrator cannot reassign them in Roles & Permissions. | see *Step owners* above |
+| R4 | Deputy Bureau Chief has no role of its own; it maps to the chief role. If deputies should have fewer rights, a separate role is needed. | `ROLE_MAP_DEFAULT` [admin.js:145](../../js/admin.js#L145) |

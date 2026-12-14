@@ -1,20 +1,21 @@
 # SDLC workflow
 
 **Menus:**
-- Initiation & Planning → SDLC Workflow (`sdlc`)
-- Execution → Database (`db`), Development (`dev`), Quality Assurance (`qa`), Security Assurance (`security`)
-- Release & Handover → Instruction (`instruction`), Media (`media`), Training (`training`), Deployment (`deployment`), Project Sign-off (`signoff`)
+- Initiation & Planning → Project Charter (`charter` → `charterdetail`): the plan of a version with a charter
+- Project Control → Projects & Versions → Version Detail → Delivery: progress, and the plan of a version without a charter
+- Project Control → SDLC Overview (`sdlc`): every running version
+- Execution and Release & Handover: the nine team pages; Project Sign-off (`signoff` → `signoffdetail`)
 
-**Files:** [js/sdlc.js](../../../js/sdlc.js), [js/pages.js](../../../js/pages.js) (`workPage`, sign-off register)
+**Files:** [js/sdlc.js](../../../js/sdlc.js), [js/signoff.js](../../../js/signoff.js), [js/pages.js](../../../js/pages.js) (`workPage`, `whereIs`)
 **API:** none (client-side only)
 
 ## Current implementation
 
-Each version has its own workflow of up to ten activities. The PM decides which ones the version needs and in what order; the teams then track and staff them ([sdlc.js:1](../../../js/sdlc.js#L1)).
+Each version has its own SDLC plan of up to ten activities. The PM plans it while drafting the version's charter; the Director's signature freezes it as the baseline; the teams then track progress on Version Detail → Delivery. A version that needs no charter is planned on its Delivery tab without an approval step ([sdlc.js:1-3](../../../js/sdlc.js#L1-L3)).
 
 ### Activities
 
-From `ACTIVITIES` ([sdlc.js:6-17](../../../js/sdlc.js#L6-L17)). The default "starts after" order can be changed per version.
+From `ACTIVITIES` ([sdlc.js:8-19](../../../js/sdlc.js#L8-L19)). The default "starts after" order can be changed per version; an activity may depend only on ones listed above it.
 
 | # | Activity | Bureau | Starts after (default) | Phase on dashboard |
 |---|---|---|---|---|
@@ -29,8 +30,6 @@ From `ACTIVITIES` ([sdlc.js:6-17](../../../js/sdlc.js#L6-L17)). The default "sta
 | 9 | Training | TRNB | Training Video | Release |
 | 10 | Production Deployment | ITIB | QA / UAT and Security Review | Release |
 
-The dependency graph drawn from those defaults:
-
 ```mermaid
 flowchart LR
   ba["Requirements & Analysis<br/>R&DB"] --> dbd["Database Design<br/>DMB"] --> dev["Development<br/>R&DB"] --> roll["DEV Rollout<br/>R&DB"] --> qa["QA / UAT<br/>QAB"] --> prod["Production Deployment<br/>ITIB"]
@@ -38,9 +37,9 @@ flowchart LR
   dev --> ins["User Instructions<br/>ITSB"] --> media["Training Video<br/>MMB"] --> train["Training<br/>TRNB"]
 ```
 
-### Set up a version's workflow
+### Plan a version
 
-Templates from [sdlc.js:18-22](../../../js/sdlc.js#L18-L22):
+Templates from [sdlc.js:20-24](../../../js/sdlc.js#L20-L24):
 
 | Template | Required activities |
 |---|---|
@@ -50,46 +49,56 @@ Templates from [sdlc.js:18-22](../../../js/sdlc.js#L18-L22):
 
 ```mermaid
 flowchart TD
-  S(["Version exists"]) --> P1
-  subgraph PM["Project Manager"]
-    P1["Open SDLC Workflow → Setup<br/>pick the version"]
-    P2{"Start from template?"}
-    P3["Apply New system / Bug fix / DB change<br/>(confirm: resets dependencies)"]
-    P4["Tick required activities"]
-    P5["Set due date per activity"]
-    P6["Change starts after<br/>(only activities listed above it)"]
+  S(["Version exists"]) --> Q{"Has a charter?"}
+  Q -->|"Yes"| C1["Charter Detail → delivery plan"]
+  Q -->|"No"| C2["Version Detail → Delivery → plan"]
+  subgraph PM["Project Manager / Coordinator"]
+    C1
+    C2
+    P3["Start from a template (optional)"]
+    P4["Tick required activities,<br/>set due dates, change starts after"]
   end
   subgraph SYS["System"]
-    S1["Save, audit log entry"]
-    S2["Not required activities pass<br/>their own dependencies on"]
+    G["Gaps: nothing chosen,<br/>or a required activity without a due date"]
+    L["Locked while the charter waits<br/>for signatures (admin can override, logged)"]
+    B["Director signs: baseline frozen;<br/>later changes shown as 'later than approved'"]
   end
-  P1 --> P2
-  P2 -->|"Yes"| P3 --> P4
-  P2 -->|"No"| P4
-  P4 --> P5 --> P6 --> S1 --> S2 --> E(["Progress tracking"])
+  C1 --> P3 --> P4
+  C2 --> P3
+  P4 --> G
+  G -.->|"charter: PM signs when no gaps"| L --> B
+  P4 --> E(["Progress tracking"])
 ```
 
-Everyone except the PM and administrator sees Setup read-only, with the note "The Project Manager sets up the workflow" ([sdlc.js:116](../../../js/sdlc.js#L116)). **Status: Implemented.**
+| Rule | Evidence | Status |
+|---|---|---|
+| Plan editor: templates, required tick, due date, starts after | `planEditor`, `applyTemplate`, `setSetup`, `toggleDependency` [sdlc.js:110-174](../../../js/sdlc.js#L110-L174) | Implemented |
+| PM signs the charter only when the plan has no gaps | `planGaps` [sdlc.js:93-99](../../../js/sdlc.js#L93-L99) | Implemented |
+| Plan locked while the charter is waiting for signatures | `awaitingApproval`, `planEditor` [sdlc.js:89](../../../js/sdlc.js#L89), [sdlc.js:143-150](../../../js/sdlc.js#L143-L150) | Implemented |
+| Approval freezes each required activity's due date and the target | `captureBaseline` [sdlc.js:100-105](../../../js/sdlc.js#L100-L105) | Implemented |
+| Every change is written to the audit log | `changed` [sdlc.js:74-76](../../../js/sdlc.js#L74-L76) | Implemented |
 
 ### Track and staff activities
 
+Progress is on Version Detail → Delivery (`progressTab`, `activityCard`, [sdlc.js:175-212](../../../js/sdlc.js#L175-L212)).
+
 ```mermaid
 flowchart TD
-  S(["Progress tab"]) --> C{"Activity linked to<br/>QA Request (ABC v1.0.0)?"}
-  C -->|"Yes: QA / UAT, Production"| Q["Status follows the QA request<br/>(read only, link to it)"]
+  S(["Delivery tab"]) --> C{"QA / UAT or<br/>Production Deployment?"}
+  C -->|"Yes"| Q["Status follows the version's<br/>QA requests (read only)"]
   C -->|"No"| W{"Waiting for an unfinished<br/>required activity?"}
   W -->|"Yes, and Not Started"| L["Locked: Waiting for …"]
   W -->|"No"| U
   W -->|"No"| M
-  subgraph Team["Chief, Team Member, PM"]
+  subgraph Team["PM, Coordinator, chiefs, leaders"]
     U["Set status:<br/>Not Started / In Progress / Completed / Delayed / Blocked"]
     D["Enter deliverable and evidence"]
   end
-  subgraph Assign["PM, or Chief for R&DB activities"]
+  subgraph Assign["PM, Coordinator, or the activity bureau's chief"]
     M["Assign or remove members<br/>(active officers of the activity's bureau)"]
   end
   subgraph SYS["System"]
-    K["Recalculate: % completed, in progress,<br/>blocked or delayed, not required<br/>Overdue tag if past due and not Completed<br/>Warning if an earlier activity was reopened"]
+    K["% completed, in progress, blocked or delayed<br/>Overdue tag if past due and not Completed<br/>Warning if an earlier activity was reopened"]
   end
   U --> D
   U --> K
@@ -98,92 +107,84 @@ flowchart TD
 
 | Rule | Evidence | Status |
 |---|---|---|
-| Locked while a required dependency is not Completed | `waitingFor`, `activityCard` [sdlc.js:57-63](../../../js/sdlc.js#L57-L63), [sdlc.js:120-141](../../../js/sdlc.js#L120-L141) | Implemented |
-| Warning when an earlier activity is reopened | [sdlc.js:132](../../../js/sdlc.js#L132) | Implemented |
-| Status update: PM, Chief, Team Member, administrator | `canUpdate` [sdlc.js:44](../../../js/sdlc.js#L44) | Implemented |
-| Members: PM or administrator for any activity; Chief for R&DB activities only | `canAssign` [sdlc.js:46](../../../js/sdlc.js#L46) | Implemented |
-| QA / UAT and Production follow the QA request for ABC v1.0.0 | `fromQaRequest` [sdlc.js:49-54](../../../js/sdlc.js#L49-L54) | Partial |
-| Overdue tag | [sdlc.js:139](../../../js/sdlc.js#L139) | Implemented |
+| Locked while a required dependency is not Completed; a not-required dependency passes on its own dependencies | `waitingFor` [sdlc.js:66-73](../../../js/sdlc.js#L66-L73) | Implemented |
+| Status update: permission `sdlcUpdate` (PM, Coordinator, chiefs, leaders) | `canUpdate` [sdlc.js:50](../../../js/sdlc.js#L50) | Implemented |
+| Members: PM or Coordinator for any activity; a chief for their own bureau's activities | `canAssign` [sdlc.js:52](../../../js/sdlc.js#L52) | Implemented |
+| QA / UAT follows the version's QA requests: a tested beta shows *In Progress*; the final release request's UAT closing completes it. Production follows deployment (Released = Completed, Failed = Blocked). | `fromQaRequest` [sdlc.js:55-63](../../../js/sdlc.js#L55-L63) | Implemented |
 
 Activity statuses: `Not Started`, `In Progress`, `Completed`, `Delayed`, `Blocked`.
 
-```mermaid
-stateDiagram-v2
-  [*] --> Locked: dependencies not completed
-  Locked --> NotStarted: dependencies completed
-  [*] --> NotStarted
-  NotStarted --> InProgress
-  InProgress --> Completed
-  InProgress --> Delayed
-  InProgress --> Blocked
-  Delayed --> InProgress
-  Blocked --> InProgress
-  Completed --> InProgress: reopened (warns later activities)
-  note right of Locked
-    Not a stored status: shown when the
-    activity is Not Started and waits
-  end note
-```
+### SDLC Overview
 
-Any status can be chosen from any other in the dropdown. The diagram shows the usual path, not an enforced one.
+One row per running version: its charter and status, stage, SDLC progress with overdue and "later than approved" counts, and the next due activity (`pages.sdlc`, [sdlc.js:214-231](../../../js/sdlc.js#L214-L231)). **Status: Implemented.**
 
-### Execution and release team pages
+### Team pages
 
-Database, Development, Quality Assurance, Security Assurance, Instruction, Media, Training and Deployment all use the same team page (`workPage`, [pages.js:325-345](../../../js/pages.js#L325-L345)):
+Business Analyst, Database, Development, Quality Assurance, Security Assurance, Instruction, Media, Training and Deployment use the same team page (`workPage`, [pages.js:965-990](../../../js/pages.js#L965-L990)):
 
-- **Task List.** Teams that are also ticket teams (Development, Database, QA, Security) get their ticket queue on top.
-- **Project List.**
-- **Label List.**
-- **Timesheet.**
-- **Extra tab for two teams:** Development has *Build & Deploy*, and Quality Assurance has *QA Request & UAT*.
+- **Board** (Tickets and Tasks views), **Task List**, **Documents**, **Project List**, **Label List**, **Timesheet**.
+- **Extra tabs:** Development has *Requests* and *Build & Deploy*; Database has *DB Requests*; Quality Assurance has *QA Requests & UAT*.
+- **Figures:** waiting for pick-up, in progress, overdue (tickets and tasks), done this month.
 
-These pages are not tied to the SDLC activities. A task on the Database page does not change the Database Design activity. **Status: Partial.**
+The team boards are not tied to the SDLC activities (W1). **Status: Implemented; link to activities Missing.**
 
 ### Release, handover and sign-off
 
 | Step | Actor | Detail | Status |
 |---|---|---|---|
-| User instructions, training video, training | Chief, Team Member | Tracked as SDLC activities 7–9, plus generic team pages | Partial |
-| Production deployment | ITIB (Team Member `deploy`) | Runs inside the QA request; see [qa-uat.md](qa-uat.md#production-approval-and-deployment) | Partial |
-| Project sign-off | Project Manager | Register fields: version, prepared by, final approver, sign-off date, open items, status (Draft, Pending Sign-off, Signed Off) ([pages.js:107](../../../js/pages.js#L107)) | UI Only (a field) |
-| Director prompt | IT Director | *Pending Sign-off* appears in *Waiting on you* ([pages.js:420](../../../js/pages.js#L420)) with no action | UI Only |
-| Version leaves the dashboard | System | When Closed and Signed Off (`whereIs`, [pages.js:390](../../../js/pages.js#L390)) | Implemented |
+| User instructions, training video, training | Instruction, Media, Training teams | Ticket teams with their own boards, plus SDLC activities 7–9 | Implemented |
+| Production deployment | Deployment team | Inside the QA request; see [qa-uat.md](qa-uat.md#production-approval-and-deployment) | Implemented |
+| Prepare the sign-off | PM | My Turn suggests it once the version is released or all its tickets are Completed. One sign-off per version. | Implemented |
+| Review | PM | The review page shows everything about the version | Implemented |
+| Sign | PM → Deputy Director → Director | Three signatures in order; the PM records management's | Implemented |
+| Close the version | System | The Director's signature closes the version | Implemented |
 
 ```mermaid
 flowchart TD
-  S(["All required activities Completed"]) --> P1
+  S(["Version released, or all its tickets Completed"]) --> P1
   subgraph PM["Project Manager"]
-    P1["Add sign-off record:<br/>prepared by, final approver, open items"]
-    P2["Set status Pending Sign-off"]
-    P4["Set status Signed Off<br/>and sign-off date"]
-    P5["Set version status Closed"]
-  end
-  subgraph DIR["IT Director"]
-    D1["Sees sign-off waiting<br/>(no control)"]
+    P1["Prepare sign-off (Draft)"]
+    P2["Review: Summary, Tickets & teams, Delivery,<br/>QA & release, Documents, Tasks & risks,<br/>Timesheets, History"]
+    P3["Tick 'I reviewed the open items'<br/>and sign as PM"]
+    P4["Print for signature"]
+    P5["Record Deputy Director's signature"]
+    P6["Record Director's signature"]
+    P7["Revise and sign again"]
   end
   subgraph SYS["System"]
-    S1["Dashboard: Sign-off stage"]
-    S2["Version hidden from<br/>in-progress list"]
+    G{"Every linked ticket Completed?"}
+    X["PM cannot sign; names the open tickets"]
+    S1["Waiting for Deputy Director"]
+    S2["Waiting for Director"]
+    S3["Signed Off; version Closed"]
+    S4["Returned (reason)"]
   end
-  P1 --> P2 --> D1
-  D1 -.->|"approves outside the system"| P4
-  P2 --> S1
-  P4 --> P5 --> S2 --> E(["Version complete"])
+  P1 --> P2 --> G
+  G -->|"No"| X
+  G -->|"Yes"| P3 --> S1 --> P4 --> P5 --> S2 --> P6 --> S3 --> E(["Version complete"])
+  S1 -->|"returned"| S4
+  S2 -->|"returned"| S4
+  S4 --> P7 --> P2
 ```
+
+| Rule | Evidence | Status |
+|---|---|---|
+| Only a ticket that is not Completed blocks the PM's signature; other open items are listed as notes: no production release, SDLC activities not completed, open QA or DB requests, open tasks, open risks, missing documents | `signoffCheck` [signoff.js:45-70](../../../js/signoff.js#L45-L70) | Implemented |
+| Signatures in order; each date not before the previous one; return needs a reason | `signDialog`, `saveSign` [signoff.js:72-111](../../../js/signoff.js#L72-L111) | Implemented |
+| The Director's signature closes the version | `SIGN_KINDS.signoffs` [signoff.js:14-20](../../../js/signoff.js#L14-L20) | Implemented |
+| One sign-off per version | `problem` [pages.js:730](../../../js/pages.js#L730) | Implemented |
+| Review page with eight tabs; *Print for signature*; signed copy path | `pages.signoffdetail`, `printSignoff` [signoff.js:157-234](../../../js/signoff.js#L157-L234) | Implemented |
+
+Sign-off statuses: `Draft`, `Waiting for Deputy Director`, `Waiting for Director`, `Signed Off`, `Returned` ([signoff.js:31](../../../js/signoff.js#L31)).
 
 ## Observations
 
-- **The workflow is configurable per version, but the templates are fixed in code.**
-- **SDLC activities and ticket teams are separate** (W1). A ticket's Development team being Done does not complete the version's Development activity.
-- **Developer Leader, QA Chief and QA Tester cannot update activity status** (R6).
-- **The Chief can staff R&DB activities only.** Other bureaus have no chief in the demo.
-- **The order of activities is guidance, not enforcement.** Any status can be chosen once an activity is unlocked.
-- **The sign-off record does not check** that open items are zero or that all activities are Completed.
+- **The SDLC templates and activity list are fixed in code.**
+- **Ticket teams and SDLC activities are separate** (W1). Only QA / UAT and Production follow other records.
+- **The order of activities is guidance**: once an activity is unlocked any status can be chosen.
 
 ## Proposed improvements
 
-1. Make the workflow templates editable in Administration.
-2. Drive activity status from ticket team states and team tasks.
-3. Let each bureau's Chief staff their own activities, based on the Chief's account.
-4. Give the IT Director a sign-off action, and block sign-off while there are open items.
-5. Connect the Deployment page to the Production Deployment activity.
+1. Make the templates and activities editable in Administration.
+2. Drive activity status from the team boards of the version's tickets.
+3. Decide whether a change to an approved plan needs new signatures (Q2).

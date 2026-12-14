@@ -1,8 +1,8 @@
 @startuml business-analysis
-' Business Analyst: the generic team page plus the Requirements & Analysis SDLC activity.
-' Evidence: js/pages.js workPage, js/tickets.js ticketQueue, js/sdlc.js ACTIVITIES.
+' Business Analyst team: BA codes per project, Flow and UI/UX cards, user demo, printed documents.
+' Evidence: js/tickets.js (TEAMS, confirmPick, streams, syncCodes, nextStep), js/pages.js (baProjects, documents).
 
-title Business Analysis · current and missing use cases
+title Business Analysis · BA codes, Flow and UI/UX
 
 left to right direction
 skinparam packageStyle rectangle
@@ -13,42 +13,35 @@ skinparam usecase {
   FontColor<<not implemented>> #777777
 }
 
+actor "R&D Chief" as CH
+actor "BA Leader" as TL
+actor "BA Member" as TM
 actor "Project Manager" as PM
-actor "Chief (R&DB)" as CH
-actor "Team Member\n(BA officer)" as TM
 
-rectangle "Business Analyst team page" {
-  usecase "Pick up BA ticket\nand assign officers" as PICK
-  usecase "Work BA ticket\n(start, mark done)" as WORK
-  usecase "Manage BA tasks and labels" as TASKS
-  usecase "Update Requirements &\nAnalysis activity" as ACT
-  usecase "Register Business Requirement\ndocument and review status" as DOC
-
-  package "Not implemented" {
-    usecase "Gather requirements" as GATHER <<not implemented>>
-    usecase "Model business process flow" as BPF <<not implemented>>
-    usecase "Design UI/UX" as UX <<not implemented>>
-    usecase "Approve or return requirements" as APPROVE <<not implemented>>
-  }
+rectangle "Business Analyst" {
+  usecase "UC-14 Pick up by BA code\n(project, stage, weight, crew)" as UC14
+  usecase "One shared Flow\nfor several codes" as SHARED
+  usecase "UC-15 Work Flow and UI/UX cards" as UC15
+  usecase "Break down tasks\n(for which codes)" as TASKS
+  usecase "Send for review:\nusers review a demo" as DEMO
+  usecase "Printed, mark done" as PRINTED
+  usecase "Record BA documents\n(SRD, flow, UX/UI …)" as DOCS
+  usecase "Requirement list per code" as REQ <<not implemented>>
 }
 
-CH --> PICK
-CH --> WORK
-TM --> WORK
-CH --> ACT
-TM --> ACT
-PM --> TASKS
-PM --> ACT
-PM --> DOC
+CH --> UC14
+TL --> UC15
+TM --> UC15
+PM --> DOCS
 
-TM ..> GATHER
-TM ..> BPF
-TM ..> UX
-PM ..> APPROVE
+SHARED .> UC14 : <<extend>>
+UC15 .> TASKS : <<include>>
+UC15 .> DEMO : <<include>>
+UC15 .> PRINTED : <<include>>
 
-note bottom of DOC
-  Document review status is a field
-  (Missing / Pending Review / Reviewed),
-  not linked to the BA ticket.
+note bottom of UC15
+  A UI/UX card shows a reminder until the
+  Flow over its codes is done (not blocked).
+  Codes roll up to the ticket's BA status.
 end note
 @enduml

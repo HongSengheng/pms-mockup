@@ -1,8 +1,8 @@
 @startuml sdlc-workflow
-' Per-version SDLC workflow, team pages and sign-off.
-' Evidence: js/sdlc.js, js/pages.js (workPage, signoff register).
+' SDLC plan and progress, SDLC Overview, sign-off with three signatures.
+' Evidence: js/sdlc.js, js/signoff.js, js/pages.js (versionDelivery, whereIs).
 
-title SDLC Workflow · Setup, progress, team pages and sign-off
+title SDLC · plan, progress and sign-off
 
 left to right direction
 skinparam packageStyle rectangle
@@ -14,47 +14,49 @@ skinparam usecase {
 }
 
 actor "Project Manager" as PM
+actor "Project Coordinator" as PC
 actor "Chief" as CH
-actor "Team Member" as TM
-actor "IT Director" as ITD
-actor "Any officer" as Officer
+actor "Team Leader" as TL
+actor "Deputy Director" as DD
+actor "Director" as DIR
+actor "Any officer" as ANY
 
-rectangle "SDLC Workflow" {
-  usecase "UC-22 Set up version workflow" as UC22
-  usecase "Apply template\n(New system, Bug fix, DB change)" as TPL
-  usecase "Choose required activities,\ndue dates, dependencies" as CONF
-  usecase "UC-23 Update activity\n(status, deliverable, evidence)" as UC23
-  usecase "UC-24 Assign members\nto an activity" as UC24
-  usecase "View workflow progress" as VIEW
-  usecase "UC-25 Use team page\n(tasks, labels, projects, timesheet)" as UC25
-  usecase "UC-26 Record project sign-off" as UC26
-  usecase "Sign off project" as SIGN <<not implemented>>
-  usecase "Edit workflow templates" as EDITTPL <<not implemented>>
+rectangle "SDLC and Project Sign-off" {
+  usecase "UC-32 Plan the SDLC\n(version without a charter)" as UC32
+  usecase "UC-33 Update an SDLC activity" as UC33
+  usecase "UC-34 Assign members to an activity" as UC34
+  usecase "UC-35 View SDLC Overview" as UC35
+  usecase "UC-36 Prepare and review the sign-off" as UC36
+  usecase "UC-37 Sign the sign-off as PM" as UC37
+  usecase "UC-38 Record Deputy Director's /\nDirector's signature or return" as UC38
+  usecase "Drive activities from\nteam boards" as AUTO <<not implemented>>
 }
 
-PM --> UC22
-PM --> UC23
-PM --> UC24
-PM --> UC26
-CH --> UC23
-CH --> UC24
-TM --> UC23
-Officer --> VIEW
-Officer --> UC25
-ITD ..> SIGN
+PM --> UC32
+PM --> UC33
+PM --> UC34
+PM --> UC36
+PM --> UC37
+PM --> UC38
+PC --> UC32
+PC --> UC33
+PC --> UC34
+CH --> UC33
+CH --> UC34
+TL --> UC33
+DD ..> UC38 : signs;\nrecorded by PM
+DIR ..> UC38 : signs;\nrecorded by PM
+ANY --> UC35
 
-TPL .> UC22 : <<extend>>
-UC22 .> CONF : <<include>>
+UC37 .> UC36 : <<include>>\nevery ticket Completed
 
-note right of UC23
-  Locked while a required
-  dependency is not Completed.
-  QA / UAT and Production follow
-  the QA request for ABC v1.0.0.
+note bottom of UC38
+  The Director's signature
+  closes the version.
 end note
 
-note right of UC24
-  Chief: R&DB activities only
-  (demo assumption).
+note right of UC33
+  QA / UAT and Production Deployment
+  follow the version's QA requests.
 end note
 @enduml

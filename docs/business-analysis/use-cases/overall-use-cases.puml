@@ -1,5 +1,5 @@
 @startuml overall-use-cases
-' DICT IT-PMS: overall use case diagram, from the frontend mockup.
+' DICT IT-PMS: overall use case diagram, from the frontend mockup (15 Dec 2026).
 ' Grey use cases marked <<not implemented>> are intended steps with no control in the code.
 ' Detailed diagrams per module are in module-use-cases/.
 
@@ -8,34 +8,28 @@ title DICT IT-PMS · Overall use cases (current frontend)
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam actorStyle awesome
 skinparam usecase {
   BackgroundColor<<not implemented>> #EEEEEE
   BorderColor<<not implemented>> #999999
   FontColor<<not implemented>> #777777
 }
-skinparam actor {
-  BorderColor<<not implemented>> #999999
-  FontColor<<not implemented>> #777777
-}
+skinparam actorStyle awesome
 
 actor "Any officer" as Officer
-actor "IT Director" as ITD
-actor "Deputy Director" as DD <<not implemented>>
+actor "Director" as DIR
+actor "Deputy Director" as DD
 actor "Project Manager" as PM
-actor "Project Coordinator" as PC <<not implemented>>
-actor "Chief" as CH
-actor "Deputy Chief" as DC <<not implemented>>
+actor "Project Coordinator" as PC
+actor "Chief /\nDeputy Chief" as CH
 actor "Team Leader" as TL
 actor "Team Member" as TM
 actor "PMS Administrator" as ADM
 
-ITD -|> Officer
+DIR -|> Officer
 DD -|> Officer
 PM -|> Officer
 PC -|> Officer
 CH -|> Officer
-DC -|> Officer
 TL -|> Officer
 TM -|> Officer
 ADM -|> Officer
@@ -44,112 +38,126 @@ rectangle "DICT IT-PMS" {
 
   package "Work Queue" {
     usecase "Register Action Plan item\nor Unplanned Request" as UC_REG
-    usecase "Approve action /\nrecord Director decision" as UC_APR
-    usecase "Assign SDLC teams\nto a ticket" as UC_ASG
-    usecase "Pick up ticket and\nassign people" as UC_PICK
-    usecase "Work a ticket\nassignment" as UC_WORK
+    usecase "Record management decision\n(who, date, reference)" as UC_DEC
+    usecase "Assign SDLC teams" as UC_ASG
+    usecase "Pick up ticket\nand choose crew" as UC_PICK
+    usecase "Work the ticket on the board:\ntasks, %, review" as UC_WORK
     usecase "Trace a ticket" as UC_TRACE
+    usecase "Act on My Turn" as UC_TURN
   }
 
   package "Initiation & Planning" {
+    usecase "Work BA codes:\nFlow, UI/UX, user demo" as UC_BA
     usecase "Draft project\ninitialization" as UC_DRAFT
     usecase "Finalize or return\nproject initialization" as UC_FIN
-    usecase "Manage project charter" as UC_CHR
-    usecase "Manage projects\nand versions" as UC_PV
-    usecase "Set up version\nSDLC workflow" as UC_SETUP
+    usecase "Draft charter and\nplan the SDLC" as UC_CHR
+    usecase "Sign charter / sign-off\n(PM, then Deputy Director,\nthen Director)" as UC_SIGN
   }
 
   package "Execution" {
-    usecase "Update SDLC activity\nand staff it" as UC_ACT
-    usecase "Build and deploy\nto DEV" as UC_JEN
-    usecase "Run QA request\nand UAT" as UC_QA
+    usecase "Raise DB request (DBR001)" as UC_DBR
+    usecase "Handle DB request" as UC_DBW
+    usecase "Build and deploy to DEV" as UC_JEN <<simulated>>
+    usecase "Raise QA request\n(FQA03 Beta / Release, FQA04)" as UC_QAR
+    usecase "Test, verify, issue RQA05" as UC_UAT
   }
 
   package "Release & Handover" {
+    usecase "Record production approval" as UC_PAPR
     usecase "Deploy to production" as UC_PROD
-    usecase "Record project sign-off" as UC_SO
+    usecase "Prepare and review sign-off" as UC_SO
   }
 
   package "Project Control & Reports" {
-    usecase "Manage documents\nand risks" as UC_DOC
-    usecase "Record time" as UC_TIME
-    usecase "Approve time" as UC_TAPR
-    usecase "View dashboard\n(Waiting on you)" as UC_DASH
-    usecase "View reports\nand export CSV" as UC_RPT
+    usecase "Manage projects, versions,\ndocuments and risks" as UC_PV
+    usecase "Update SDLC activities" as UC_ACT
+    usecase "Fill in weekly timesheet" as UC_TIME
+    usecase "Review / approve timesheet" as UC_TAPR
+    usecase "View dashboard, reports;\nexport CSV" as UC_RPT
   }
 
   package "Administration" {
-    usecase "Manage officers\nand bureaus" as UC_OFF
-    usecase "Change system settings\nand view audit" as UC_SET
+    usecase "Manage officers and bureaus" as UC_OFF
+    usecase "Configure permissions,\nmenus, role mapping" as UC_PERM
+    usecase "Settings and audit" as UC_SET
   }
 
   package "Not implemented" {
-    usecase "Approve charter,\ndecide request,\nsign off, approve release" as UC_DIRAPR <<not implemented>>
-    usecase "Coordinate project" as UC_COORD <<not implemented>>
-    usecase "Follow focus items (P)" as UC_DDFOCUS <<not implemented>>
-    usecase "Act for the Chief" as UC_DEPCH <<not implemented>>
+    usecase "Manage defects" as UC_DEF <<not implemented>>
+    usecase "Link GitLab repository\nand branches" as UC_GIT <<not implemented>>
+    usecase "Edit SDLC templates\nand teams" as UC_TPL <<not implemented>>
   }
 }
 
-Officer --> UC_DASH
 Officer --> UC_RPT
 Officer --> UC_TRACE
+Officer --> UC_TURN
 
 PM --> UC_REG
-PM --> UC_APR
+PM --> UC_DEC
 PM --> UC_ASG
 PM --> UC_FIN
 PM --> UC_CHR
+PM --> UC_SIGN
 PM --> UC_PV
-PM --> UC_SETUP
 PM --> UC_ACT
-PM --> UC_QA
+PM --> UC_PAPR
 PM --> UC_SO
-PM --> UC_DOC
 PM --> UC_TAPR
+
+PC --> UC_REG
+PC --> UC_ASG
+PC --> UC_PV
+PC --> UC_CHR
+
+DIR ..> UC_DEC : decides;\nrecorded by PM
+DIR ..> UC_SIGN : signs;\nrecorded by PM
+DD ..> UC_SIGN : signs;\nrecorded by PM
+DIR ..> UC_PAPR : approves;\nrecorded by PM
 
 CH --> UC_PICK
 CH --> UC_WORK
 CH --> UC_ACT
-CH --> UC_QA
+CH --> UC_DBW
+CH --> UC_UAT
 CH --> UC_TAPR
+CH --> UC_TIME
 
 TL --> UC_WORK
+TL --> UC_BA
 TL --> UC_DRAFT
+TL --> UC_DBR
 TL --> UC_JEN
-TL --> UC_QA
+TL --> UC_QAR
+TL --> UC_UAT
+TL --> UC_ACT
+TL --> UC_TIME
 
 TM --> UC_WORK
-TM --> UC_ACT
-TM --> UC_QA
+TM --> UC_BA
+TM --> UC_DBW
+TM --> UC_UAT
 TM --> UC_PROD
 TM --> UC_TIME
 
 ADM --> UC_OFF
+ADM --> UC_PERM
 ADM --> UC_SET
 
-ITD ..> UC_DIRAPR
-PC ..> UC_COORD
-DD ..> UC_DDFOCUS
-DC ..> UC_DEPCH
-
-UC_ASG .> UC_REG : <<include>>\nrequires approved item
+UC_ASG .> UC_DEC : <<include>>\nneeds an approved ticket
 UC_FIN .> UC_PV : <<include>>\ncreates project, version, tasks
 UC_CHR .> UC_FIN : <<extend>>\nif charter required
-UC_PROD .> UC_QA : <<include>>\nafter UAT closed and approval
+UC_PROD .> UC_PAPR : <<include>>\nafter RQA05 and approval
+UC_SO .> UC_SIGN : <<include>>
 
-note right of UC_APR
-  The IT Director is shown these items
-  on the dashboard, but only the PM
-  (or administrator) can change them.
-end note
-
-note bottom of UC_QA
-  One hardcoded request: ABC v1.0.0
+note bottom of UC_SIGN
+  Management does not log in.
+  The PM records the Deputy Director's
+  and Director's signatures with their dates.
 end note
 
 note bottom of ADM
   Supporting system actor.
-  Passes every role check.
+  Passes every check; overrides are logged.
 end note
 @enduml

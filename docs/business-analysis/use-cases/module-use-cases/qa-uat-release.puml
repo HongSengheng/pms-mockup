@@ -1,8 +1,8 @@
 @startuml qa-uat-release
-' QA Request, UAT and production deployment.
-' Evidence: js/workflows.js (qa, qaActions, qaPage).
+' QA requests (FQA03, FQA04), betas, UAT, RQA05 and production deployment.
+' Evidence: js/requests.js (requestDialog, saveRequest, betas, RQA05), js/workflows.js (qa flow, qaActions, qaPage).
 
-title QA / UAT · QA request to production release (ABC v1.0.0)
+title QA / UAT · QA request to production release
 
 left to right direction
 skinparam packageStyle rectangle
@@ -13,58 +13,45 @@ skinparam usecase {
   FontColor<<not implemented>> #777777
 }
 
-actor "Team Leader\n(Developer Leader)" as TL
+actor "Dev Leader" as TL
 actor "Project Manager" as PM
-actor "Chief\n(QA Chief / Leader)" as QAC
-actor "Team Member\n(QA Tester)" as TS
-actor "Team Member\n(ITIB Deployment)" as DP
-actor "IT Director" as ITD
+actor "QA Leader /\nQA Chief" as QAC
+actor "QA Member\n(tester)" as TS
+actor "Deployment Member /\nLeader" as DP
+actor "Management" as MG
 
-rectangle "QA Request & UAT" {
-  usecase "UC-28 Submit QA request\n(items, UAT reference)" as UC28
+rectangle "QA Requests & UAT" {
+  usecase "UC-43 Raise QA request\n(FQA03 Beta n / Release, FQA04;\nscope from tasks)" as UC43
   usecase "Resubmit returned request" as RESUB
-  usecase "UC-29 Review QA request" as UC29
-  usecase "Forward to QA" as FWD
-  usecase "Return with comment" as RET
-  usecase "UC-30 Assign testers\nand start UAT" as UC30
-  usecase "UC-31 Record Pass / Fail" as UC31
-  usecase "Send for verification" as SEND
-  usecase "UC-32 Verify results" as UC32
-  usecase "UC-33 Record fix rollout\nand request retest" as UC33
-  usecase "UC-34 Record management approval" as UC34
-  usecase "Upload approval document" as UPLOAD
-  usecase "UC-35 Deploy to production\n(start, released, failed, retry)" as UC35
-  usecase "View audit history" as AUDIT
-  usecase "Approve production release" as DIRAPR <<not implemented>>
+  usecase "UC-44 Review QA request\n(forward or return)" as UC44
+  usecase "UC-45 Assign testers" as UC45
+  usecase "UC-46 Record Pass / Fail" as UC46
+  usecase "UC-47 Verify results, issue RQA05" as UC47
+  usecase "UC-48 Record fix and request retest" as UC48
+  usecase "UC-49 Record production decision\nor keep beta as test build" as UC49
+  usecase "UC-50 Attach approval document" as UC50
+  usecase "UC-51 Deploy to production\n(start, released, failed, retry)" as UC51
   usecase "Manage defects" as DEFECT <<not implemented>>
 }
 
-TL --> UC28
-TL --> UC33
-PM --> UC29
-PM --> UC34
-QAC --> UC30
-QAC --> UC32
-TS --> UC31
-DP --> UC35
-ITD ..> DIRAPR
-TS ..> DEFECT
+TL --> UC43
+TL --> UC48
+PM --> UC44
+PM --> UC49
+PM --> UC50
+QAC --> UC45
+QAC --> UC47
+TS --> UC46
+DP --> UC51
+MG ..> UC49 : approves;\nrecorded by PM
 
-RESUB .> UC28 : <<extend>>\nafter return
-UC29 .> FWD : <<include>>
-RET .> UC29 : <<extend>>
-SEND .> UC31 : <<include>>
-UC33 .> UC32 : <<extend>>\nany Fail
-UPLOAD .> UC34 : <<extend>>
+RESUB .> UC43 : <<extend>>\nafter return
+UC48 .> UC47 : <<extend>>\nany Fail
+UC50 .> UC49 : <<extend>>
+UC51 .> UC49 : <<include>>\nApproved
 
-note right of UC31
-  Fail needs a remark or defect ref.
-  Unverified results are visible
-  to QA roles only.
-end note
-
-note bottom of DIRAPR
-  Granted outside the system
-  (Telegram); the PM records it.
+note right of UC43
+  Betas are numbered per version.
+  No beta after the final release request.
 end note
 @enduml
