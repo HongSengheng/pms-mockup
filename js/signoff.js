@@ -142,7 +142,7 @@ function openSignoff(id) {
   ui.tab.signoffreview = "Summary";
   go("signoffdetail");
 }
-// Start a sign-off for a version (from My Turn or the version), or open the one it already has.
+// Start a sign-off for a version (from Work Package or the version), or open the one it already has.
 function prepareSignoff(versionName) {
   const s = db.signoffs.find((x) => x.version === versionName);
   if (s) return openSignoff(s.id);

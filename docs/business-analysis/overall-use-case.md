@@ -5,7 +5,7 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 ## How to read the diagrams
 
 - **System boundary:** the `DICT IT-PMS` rectangle. Packages inside it follow the sidebar menu groups.
-- **Actors:** the business actors, plus the PMS Administrator as a supporting system actor. Every actor specializes **Any officer**, which covers what anyone can do: view the dashboard, My Turn and reports, trace a ticket, export CSV, switch the style.
+- **Actors:** the business actors, plus the PMS Administrator as a supporting system actor. Every actor specializes **Any officer**, which covers what anyone can do: view the dashboard, Work Package and reports, trace a ticket, export CSV, switch the style.
 - **Chief, Team Leader and Team Member** stand for the role of the officer's own bureau or team. Where a step belongs to one team (for example the QA Leader), the use case name says so.
 - **Management** (Director and Deputy Director) decides outside the system. A dotted line labelled *recorded by PM* shows a decision or signature the PM enters for them.
 - **Solid lines:** the actor has a working control in the code.
@@ -31,7 +31,7 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 
 | Diagram | Covers | Use cases |
 |---|---|---|
-| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, boards, tasks, My Turn, Trace | UC-01 to UC-13 |
+| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, boards, tasks, Work Package, Trace | UC-01 to UC-13 |
 | [business-analysis.puml](use-cases/module-use-cases/business-analysis.puml) | BA codes, Flow and UI/UX cards, user demo | UC-14 to UC-15 |
 | [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization, charter, signatures | UC-16 to UC-24 |
 | [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, pause, versions, documents, risks | UC-25 to UC-31 |
@@ -56,5 +56,5 @@ The same screen behaves differently by role:
 | QA Requests & UAT | Each step's controls appear only for the role whose turn it is; others see "Waiting for …". Unverified results are hidden outside QA. |
 | Timesheet | Fill for team people; review for the chief of the officer's bureau; approve for the PM |
 | Menus | Each role sees its own menu set; the administrator can change it |
-| Dashboard and My Turn | The workspace line and the waiting items change with the role |
+| Dashboard and Work Package | The workspace line and the waiting items change with the role |
 | Administration | Inputs disabled or hidden without the officers or settings permission |

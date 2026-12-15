@@ -2,7 +2,7 @@
 
 **Menus:**
 - Dashboard (`dashboard`)
-- Work Queue → My Turn (`myturn`)
+- Work Package (`myturn`)
 - Reports → Management (`managementreport`), Admin / Data Quality (`adminreport`)
 - Project Control → Timesheet (`timesheet`); every team page → Timesheet
 
@@ -16,11 +16,11 @@
 Top to bottom (`dashboardPage`, [pages.js:1180-1195](../../../js/pages.js#L1180-L1195)):
 
 1. **Role workspace line.** One sentence for the selected role, with links to its main screens (`FOCUS`, `focusOf`, [workflows.js:291-314](../../../js/workflows.js#L291-L314)).
-2. **Waiting on you.** The first six items of My Turn, with a link to all of them (`waitingOnYou`, [pages.js:1174-1178](../../../js/pages.js#L1174-L1178)).
+2. **Waiting on you.** The first six items of Work Package, with a link to all of them (`waitingOnYou`, [pages.js:1174-1178](../../../js/pages.js#L1174-L1178)).
 3. **Project versions in progress.** For each version not signed off: the stage strip (Planning, Execution, Release, Sign-off), progress, health (or the pause) and target.
 4. **Totals.** Projects, queue items (planned and unplanned), open versions, and projects at risk or critical.
 
-### My Turn
+### Work Package
 
 Every step where it is the selected role's turn to act (`myTurnItems`, [myturn.js:21-113](../../../js/myturn.js#L21-L113)). The administrator sees every role's turns. Items are sorted most urgent first (ticket priority), then the newest. Each row shows the reference, what to do with the ticket's Khmer and English titles, the status, how long it has waited (red when long) and a button that does the step.
 
@@ -33,11 +33,11 @@ Every step where it is the selected role's turn to act (`myTurnItems`, [myturn.j
 | Timesheets | Review (chief), approve (PM), fix a returned sheet (its officer) | Chiefs, PM, the sheet's officer |
 | Follow-up | Prepare the sign-off; resolve an open High risk; overdue tasks | PM, task owners |
 
-The menu shows the count beside *My Turn*, refreshed on every page change (`refreshTurnCount`, [myturn.js:142-148](../../../js/myturn.js#L142-L148)). **Status: Implemented.**
+The menu shows the count beside *Work Package*, refreshed on every page change (`refreshTurnCount`, [myturn.js:142-148](../../../js/myturn.js#L142-L148)). **Status: Implemented.**
 
 ```mermaid
 flowchart TD
-  S(["Officer opens Dashboard or My Turn"]) --> R["System reads the selected role"]
+  S(["Officer opens Dashboard or Work Package"]) --> R["System reads the selected role"]
   R --> W["Collect turns from tickets, team assignments,<br/>initializations, charters, sign-offs, QA and DB requests,<br/>timesheets, risks, tasks"]
   W --> F["Keep the turns of this role<br/>(administrator: all)"]
   F --> O["Sort: priority, then newest"]

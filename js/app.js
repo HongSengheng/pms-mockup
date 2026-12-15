@@ -1,7 +1,7 @@
 // Navigation, role switching and saving data in the browser.
 const $ = (s) => document.querySelector(s), view = $("#view"), crumb = $("#crumb");
 const LABELS = {
-  dashboard: "Dashboard", myturn: "Work Queue / My Turn", action: "Work Queue / Action Plan", unplanned: "Work Queue / Unplanned Requests",
+  dashboard: "Dashboard", myturn: "Work Package", action: "Work Queue / Action Plan", unplanned: "Work Queue / Unplanned Requests",
   projectinit: "Initiation & Planning / Project Initialization", ba: "Initiation & Planning / Business Analyst", projectversion: "Project Control / Projects & Versions", charter: "Initiation & Planning / Project Charter", sdlc: "Project Control / SDLC Overview", charterdetail: "Initiation & Planning / Charter Detail",
   workspace: "Project Control / Project Detail", versiondetail: "Project Control / Version Detail",
   db: "Execution / Database", dev: "Execution / Development", qa: "Execution / Quality Assurance", security: "Execution / Security Assurance",

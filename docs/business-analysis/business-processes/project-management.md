@@ -24,7 +24,7 @@ flowchart TD
   end
   subgraph SYS["System"]
     S1["Validate: at least one project;<br/>a task line with member or date needs a title;<br/>finish not before start"]
-    S2["Init status: Submitted<br/>My Turn: PM to finalize"]
+    S2["Init status: Submitted<br/>Work Package: PM to finalize"]
     S3["Create project if new:<br/>code DICT-platform-shortcut, managers"]
     S4["Create version if given and new<br/>(Planning)"]
     S5["Add related teams to ticket as Waiting"]
@@ -124,7 +124,7 @@ Charter statuses: `Draft`, `Waiting for Deputy Director`, `Waiting for Director`
 | Register | Fields | Workflow | Status |
 |---|---|---|---|
 | Documents ([pages.js:424](../../../js/pages.js#L424)) | Type (15 DICT types, from Project Charter to Project Sign-off Form), title, work unit, ticket, BA code, project & version, status, collected on, last updated, share-drive location | The PM collects each document and sets *Collected*, *Collected (soft copy only)* or *Missing*. Missing documents show on the version's Overview and the sign-off review. | Implemented (no upload) |
-| Risks ([pages.js:425](../../../js/pages.js#L425)) | Version, title, severity, owner, status | Open → Monitoring → Closed. Open High risks show in My Turn (Follow-up) and the *Risks & Exceptions* report. | Implemented |
+| Risks ([pages.js:425](../../../js/pages.js#L425)) | Version, title, severity, owner, status | Open → Monitoring → Closed. Open High risks show in Work Package (Follow-up) and the *Risks & Exceptions* report. | Implemented |
 
 ## Observations
 

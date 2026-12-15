@@ -1170,11 +1170,11 @@ const QA_TURN = {
   fix: ["devlead", "Fix defects and request a retest"], closed: ["pm", "Record management approval"], approved: ["deploy", "Deploy to production"],
   deploying: ["deploy", "Confirm the production deployment"], failed: ["deploy", "Retry the failed deployment"],
 };
-// The Dashboard's short list: the first few of My Turn, with a link to all of them.
+// The Dashboard's short list: the first few of Work Package, with a link to all of them.
 function waitingOnYou() {
   const items = myTurnItems(), first = items.slice(0, 6);
   const body = items.length ? `<div class="wrapcells">${sampleRows([["Reference", "What to do", "Status", "Waiting since", ""], ...turnRows(first)])}</div>` : `<div class="empty">Nothing is waiting on you. Switch role at the top right to see another officer's work.</div>`;
-  return `<section class="panel"><div class="panelhead"><h3>Waiting on you</h3><span>${items.length > first.length ? `<span class="muted">${first.length} of ${items.length}</span> ` : ""}<a class="link" onclick="go('myturn')">Open My Turn (${items.length})</a></span></div>${body}</section>`;
+  return `<section class="panel"><div class="panelhead"><h3>Waiting on you</h3><span>${items.length > first.length ? `<span class="muted">${first.length} of ${items.length}</span> ` : ""}<a class="link" onclick="go('myturn')">Open Work Package (${items.length})</a></span></div>${body}</section>`;
 }
 
 function dashboardPage() {

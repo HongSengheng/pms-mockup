@@ -73,7 +73,7 @@ flowchart TD
 | Assign (DB Chief), return with reason (DB Chief), record result (DB Chief, Leader, Member), cancel (Dev Leader) | [requests.js:122-171](../../../js/requests.js#L122-L171) | Implemented |
 | Statuses: Submitted, Assigned, Returned, Done, Cancelled | `DBR_TONE` [requests.js:173](../../../js/requests.js#L173) | Implemented |
 | Each step is written to the ticket's history and the audit log | `addHistory`, `logAdmin` | Implemented |
-| Open DB requests show in My Turn (Requests) and as a note on the sign-off review | [myturn.js](../../../js/myturn.js), `signoffCheck` [signoff.js:57-58](../../../js/signoff.js#L57-L58) | Implemented |
+| Open DB requests show in Work Package (Requests) and as a note on the sign-off review | [myturn.js](../../../js/myturn.js), `signoffCheck` [signoff.js:57-58](../../../js/signoff.js#L57-L58) | Implemented |
 
 Development → *Requests* lists what Development has asked the DB team and QA for (`devRequestsTab`, [requests.js:240-248](../../../js/requests.js#L240-L248)).
 

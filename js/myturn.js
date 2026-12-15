@@ -133,12 +133,12 @@ pages.myturn = () => {
   const [tab, bar] = tabs("myturn", [`All (${items.length})`, ...groups.map(label)]);
   const shown = tab.startsWith("All") ? items : items.filter((x) => label(x.group) === tab);
   const old = items.filter((x) => daysSince(x.since) >= 7).length;
-  return head("My Turn", `Everything waiting for you as ${ROLES[role]}: most urgent first, then the newest. Each button does the step.`) +
+  return head("Work Package", `Everything waiting for you as ${ROLES[role]}: most urgent first, then the newest. Each button does the step.`) +
     `<div class="cards">${metric("Waiting for you", items.length, "Across every menu")}${metric("Waiting 7 days or more", old, old ? "Act on these first" : "None")}${metric("Decisions to record", items.filter((x) => x.group === "Decisions").length, "Management decides, you record")}${metric("Your role", ROLES[role], "Change at the top right")}</div>` +
     bar + exportPanel(tab.replace(/ \(\d+\)$/, ""), searchBox + (shown.length ? `<div class="wrapcells">${sampleRows([["Reference", "What to do", "Status", "Waiting since", ""], ...turnRows(shown)])}</div>` : `<div class="empty">Nothing is waiting for you. Switch role at the top right to see another officer's turns.</div>`));
 };
 
-// The count beside "My Turn" in the menu, refreshed on every page change.
+// The count beside "Work Package" in the menu, refreshed on every page change.
 function refreshTurnCount() {
   const b = document.querySelector('.nav button[data-page="myturn"] .navcount');
   if (!b) return;

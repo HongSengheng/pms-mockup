@@ -150,7 +150,7 @@ The stage bar groups these states as: FQA03 / FQA04, PM Review, UAT Testing, QA 
 | A failed deployment needs a reason | `qaDeployFail` [workflows.js:146-151](../../../js/workflows.js#L146-L151) | Implemented |
 | Every step goes to the request's log and the ticket's history | `qaMove` [workflows.js:71-76](../../../js/workflows.js#L71-L76) | Implemented |
 | The request drives the version's QA / UAT and Production Deployment activities | `fromQaRequest` [sdlc.js:55-63](../../../js/sdlc.js#L55-L63) | Implemented |
-| The current step shows in the responsible role's My Turn | `QA_TURN` [pages.js:1167-1172](../../../js/pages.js#L1167-L1172), [myturn.js](../../../js/myturn.js) | Implemented |
+| The current step shows in the responsible role's Work Package | `QA_TURN` [pages.js:1167-1172](../../../js/pages.js#L1167-L1172), [myturn.js](../../../js/myturn.js) | Implemented |
 
 ### Defects
 

@@ -134,7 +134,7 @@ The team boards are not tied to the SDLC activities (W1). **Status: Implemented;
 |---|---|---|---|
 | User instructions, training video, training | Instruction, Media, Training teams | Ticket teams with their own boards, plus SDLC activities 7–9 | Implemented |
 | Production deployment | Deployment team | Inside the QA request; see [qa-uat.md](qa-uat.md#production-approval-and-deployment) | Implemented |
-| Prepare the sign-off | PM | My Turn suggests it once the version is released or all its tickets are Completed. One sign-off per version. | Implemented |
+| Prepare the sign-off | PM | Work Package suggests it once the version is released or all its tickets are Completed. One sign-off per version. | Implemented |
 | Review | PM | The review page shows everything about the version | Implemented |
 | Sign | PM → Deputy Director → Director | Three signatures in order; the PM records management's | Implemented |
 | Close the version | System | The Director's signature closes the version | Implemented |

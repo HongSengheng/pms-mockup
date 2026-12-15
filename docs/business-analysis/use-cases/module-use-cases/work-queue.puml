@@ -1,5 +1,5 @@
 @startuml work-queue
-' Work Queue: Action Plan, Unplanned Requests, decisions, team assignment, boards, My Turn, Trace.
+' Work Queue: Action Plan, Unplanned Requests, decisions, team assignment, boards, Work Package, Trace.
 ' Evidence: js/pages.js (registers, DECISIONS, decideDialog), js/tickets.js, js/myturn.js.
 
 title Work Queue · tickets from registration to completion
@@ -35,7 +35,7 @@ rectangle "Work Queue and team boards" {
   usecase "UC-10 Complete team review" as UC10
   usecase "UC-11 Complete the ticket" as UC11
   usecase "UC-12 Trace a ticket" as UC12
-  usecase "UC-13 Act on My Turn" as UC13
+  usecase "UC-13 Act on Work Package" as UC13
 }
 
 PM --> UC01

@@ -43,7 +43,7 @@ rectangle "DICT IT-PMS" {
     usecase "Pick up ticket\nand choose crew" as UC_PICK
     usecase "Work the ticket on the board:\ntasks, %, review" as UC_WORK
     usecase "Trace a ticket" as UC_TRACE
-    usecase "Act on My Turn" as UC_TURN
+    usecase "Act on Work Package" as UC_TURN
   }
 
   package "Initiation & Planning" {

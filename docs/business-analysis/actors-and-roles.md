@@ -124,7 +124,7 @@ Some workflow steps check the role directly instead of a permission:
 
 ## Default menus
 
-From `menuDefaults` ([js/admin.js:210-227](../../js/admin.js#L210-L227)). Everyone sees Dashboard, My Turn, Action Plan, Unplanned Requests, Projects & Versions, SDLC Overview and Timesheet.
+From `menuDefaults` ([js/admin.js:210-227](../../js/admin.js#L210-L227)). Everyone sees Dashboard, Work Package, Action Plan, Unplanned Requests, Projects & Versions, SDLC Overview and Timesheet.
 
 | Role | Extra menus |
 |---|---|

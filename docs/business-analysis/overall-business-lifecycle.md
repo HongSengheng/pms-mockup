@@ -43,14 +43,14 @@ flowchart TD
   REL --> DONE
   DONE --> SO["Sign-off: PM reviews and signs<br/>→ Deputy Director → Director"]
   SO --> E(["Version Closed"])
-  EXEC -.-> RPT["Dashboard, My Turn, reports,<br/>weekly timesheets"]
+  EXEC -.-> RPT["Dashboard, Work Package, reports,<br/>weekly timesheets"]
 ```
 
 ### Stages and how complete each one is
 
 | Stage | Screens | Status | Detail |
 |---|---|---|---|
-| Department backlog / action plan | Action Plan, Unplanned Requests, My Turn | **Implemented** | [backlog-action-plan.md](business-processes/backlog-action-plan.md) |
+| Department backlog / action plan | Action Plan, Unplanned Requests, Work Package | **Implemented** | [backlog-action-plan.md](business-processes/backlog-action-plan.md) |
 | Business analysis | Business Analyst | **Implemented** | [business-analysis.md](business-processes/business-analysis.md) |
 | Project / version initiation | Project Initialization, Project Charter, Projects & Versions | **Implemented** | [project-management.md](business-processes/project-management.md), [version-management.md](business-processes/version-management.md) |
 | Configurable SDLC | Charter Detail, Version Detail → Delivery, SDLC Overview | **Implemented**; activity status not linked to team boards | [sdlc-workflow.md](business-processes/sdlc-workflow.md) |
@@ -58,7 +58,7 @@ flowchart TD
 | QA / UAT | Quality Assurance → QA Requests & UAT | **Implemented** | [qa-uat.md](business-processes/qa-uat.md) |
 | Production deployment | QA request (production steps), Deployment board | **Implemented** | [qa-uat.md](business-processes/qa-uat.md#production-approval-and-deployment) |
 | Release, handover and sign-off | Instruction, Media, Training, Project Sign-off | **Implemented** | [sdlc-workflow.md](business-processes/sdlc-workflow.md#release-handover-and-sign-off) |
-| Management reporting | Dashboard, My Turn, Reports, Timesheet | **Implemented**; GitLab report **UI Only** | [reporting.md](business-processes/reporting.md) |
+| Management reporting | Dashboard, Work Package, Reports, Timesheet | **Implemented**; GitLab report **UI Only** | [reporting.md](business-processes/reporting.md) |
 | Administration | Officers, Bureaus, System Settings | **Implemented**; no edit or delete of officers and bureaus | [administration.md](business-processes/administration.md) |
 
 ## Requirement comparison
@@ -85,7 +85,7 @@ The intended lifecycle is:
 | Production approval recorded by the PM; deployment team releases, fails, retries | `qaDecide` [workflows.js:130-138](../../js/workflows.js#L130-L138) |
 | Sign-off review of everything about the version; three signatures; closes the version | `pages.signoffdetail` [signoff.js:157-197](../../js/signoff.js#L157-L197) |
 | Print a charter or sign-off form with three signature boxes | `printCharter`, `printSignoff` [signoff.js:200-234](../../js/signoff.js#L200-L234) |
-| My Turn: every step waiting for the selected role | `myTurnItems` [myturn.js:21-113](../../js/myturn.js#L21-L113) |
+| Work Package: every step waiting for the selected role | `myTurnItems` [myturn.js:21-113](../../js/myturn.js#L21-L113) |
 | Weekly timesheets filled from tasks; chief reviews, PM approves | [timesheet.js](../../js/timesheet.js) |
 | Live management reports (7 of 8) | `REPORTS` [workflows.js:247-282](../../js/workflows.js#L247-L282) |
 | Roles, account mapping, permissions and menus configurable by the administrator | [admin.js:113-264](../../js/admin.js#L113-L264) |

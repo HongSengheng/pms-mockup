@@ -1,6 +1,6 @@
 # Department backlog: Action Plan, Unplanned Requests and team work
 
-**Menu:** Work Queue → My Turn (`myturn`), Action Plan (`action`), Unplanned Requests (`unplanned`); each team's menu → Board
+**Menu:** Work Package (`myturn`); Work Queue → Action Plan (`action`), Unplanned Requests (`unplanned`); each team's menu → Board
 **Files:** [js/pages.js](../../../js/pages.js) (registers, decisions, history), [js/tickets.js](../../../js/tickets.js) (team assignment, pick-up, boards, tasks, trace), [js/myturn.js](../../../js/myturn.js)
 **API:** none (client-side only)
 
@@ -37,7 +37,7 @@ flowchart TD
   A5 --> T(["Team assignment"])
 ```
 
-Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A Draft action shows in the PM's My Turn as a decision to record. A ticket can be assigned when it is not Draft or On Hold (`isApproved`, [tickets.js:33](../../../js/tickets.js#L33)).
+Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A Draft action shows in the PM's Work Package as a decision to record. A ticket can be assigned when it is not Draft or On Hold (`isApproved`, [tickets.js:33](../../../js/tickets.js#L33)).
 
 ### 2. Register an Unplanned Request and record the decision
 
@@ -51,7 +51,7 @@ flowchart TD
     U3["Record decision:<br/>outcome, who decided, date,<br/>reference; reason unless Approved"]
   end
   subgraph SYS["System"]
-    U2["Generate UP-nnn<br/>Decision: Pending Director<br/>My Turn: decision to record"]
+    U2["Generate UP-nnn<br/>Decision: Pending Director<br/>Work Package: decision to record"]
     U4["History: decision recorded<br/>Audit log entry"]
   end
   subgraph MG["Management (outside the system)"]
@@ -84,7 +84,7 @@ flowchart TD
     S2["Team added as Waiting<br/>History: waits for the PM"]
     S3["Team removed<br/>History: Removed"]
     S4["Ticket → In Progress<br/>when any team is not Waiting"]
-    S5["My Turn: pick-up for<br/>the team's chief"]
+    S5["Work Package: pick-up for<br/>the team's chief"]
   end
   P1 --> P2
   P2 -->|"Tick + Start now"| S1
@@ -163,9 +163,9 @@ stateDiagram-v2
 | Actual start fills itself in when the first team starts; actual finish when the ticket is Completed | `stampActuals` [pages.js:751-755](../../../js/pages.js#L751-L755) | Implemented |
 | Status can be changed straight from the table; a decision value opens *Record decision* | `quickSet` [pages.js:624-636](../../../js/pages.js#L624-L636) | Implemented |
 
-### 7. My Turn and Trace
+### 7. Work Package and Trace
 
-**My Turn** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
+**Work Package** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
 
 **Trace** opens the whole journey of one ticket (`traceReference`, [tickets.js:1086-1120](../../../js/tickets.js#L1086-L1120)):
 

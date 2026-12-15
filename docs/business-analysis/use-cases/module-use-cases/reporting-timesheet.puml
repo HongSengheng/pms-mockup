@@ -1,5 +1,5 @@
 @startuml reporting-timesheet
-' Dashboard, My Turn, reports, weekly timesheets, export.
+' Dashboard, Work Package, reports, weekly timesheets, export.
 ' Evidence: js/pages.js (dashboardPage, managementPage, adminReport, exportCsv), js/workflows.js (REPORTS, FOCUS), js/timesheet.js.
 
 title Reports & Timesheet

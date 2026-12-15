@@ -18,7 +18,7 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 | UC-10 | Complete a team review | Backlog | Team Leader, Chief | team page tab: Board | `completeReview` [tickets.js:565-571](../../js/tickets.js#L565-L571) | Complete review | None | Implemented | — |
 | UC-11 | Complete a ticket | Backlog | PM, Coordinator | `action`, `unplanned` | `notReadyToComplete`, `quickSet` [pages.js:617-636](../../js/pages.js#L617-L636) | Status → Completed | None | Implemented | Refused while a team is not Done |
 | UC-12 | Trace a ticket | Backlog | Any officer | registers, boards, `projectinit` | `journey`, `traceReference` [tickets.js:1030-1120](../../js/tickets.js#L1030-L1120) | Trace | None | Implemented | — |
-| UC-13 | Act on My Turn | Backlog | Any officer | `myturn`, `dashboard` | `myTurnItems` [myturn.js:21-113](../../js/myturn.js#L21-L113) | Tabs, action buttons | None | Implemented | Urgent first, then newest |
+| UC-13 | Act on Work Package | Backlog | Any officer | `myturn`, `dashboard` | `myTurnItems` [myturn.js:21-113](../../js/myturn.js#L21-L113) | Tabs, action buttons | None | Implemented | Urgent first, then newest |
 
 ## Business analysis
 

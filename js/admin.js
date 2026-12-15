@@ -258,7 +258,7 @@ function menuAccessPanel(edit) {
     }).join("");
     return head + `<tr><td class="plabel">${esc(label)}</td>${cells}</tr>`;
   }).join("");
-  return `<section class="panel"><div class="panelhead"><h3>Menu access</h3></div><p class="muted">Which menu items each role sees. A hidden menu can still be reached from a link, for example from My Turn. The Dashboard is always shown.</p>
+  return `<section class="panel"><div class="panelhead"><h3>Menu access</h3></div><p class="muted">Which menu items each role sees. A hidden menu can still be reached from a link, for example from Work Package. The Dashboard is always shown.</p>
     <div class="tablewrap"><table class="permtable"><thead><tr><th>Menu</th>${cols.map((r) => `<th class="prole"><span>${esc(ROLES[r])}</span></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 const allowedFor = (key, r) => r === "admin" || (db.permissions[key] || PERMISSIONS.find((p) => p[1] === key)?.[3] || []).includes(r);

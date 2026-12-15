@@ -33,14 +33,14 @@ Because of this, the documents describe **frontend behaviour only**. Backend bus
 | [actors-and-roles.md](actors-and-roles.md) | Business actors, the 30 PMS roles, how accounts map to roles, permissions and menus |
 | [overall-business-lifecycle.md](overall-business-lifecycle.md) | End-to-end flow, and the comparison with the intended PMS lifecycle (gaps, open questions) |
 | [overall-use-case.md](overall-use-case.md) | Overall use case diagram, explained |
-| [business-processes/backlog-action-plan.md](business-processes/backlog-action-plan.md) | Action Plan, Unplanned Requests, management decisions, team assignment, team boards, My Turn, Trace |
+| [business-processes/backlog-action-plan.md](business-processes/backlog-action-plan.md) | Action Plan, Unplanned Requests, management decisions, team assignment, team boards, Work Package, Trace |
 | [business-processes/business-analysis.md](business-processes/business-analysis.md) | Business Analyst work: BA codes, Flow and UI/UX cards, user demo, printed documents |
 | [business-processes/project-management.md](business-processes/project-management.md) | Project initialization, projects, charters with three signatures, documents, risks, pause and health |
 | [business-processes/version-management.md](business-processes/version-management.md) | Versions, progress from tasks, version detail, builds |
 | [business-processes/sdlc-workflow.md](business-processes/sdlc-workflow.md) | SDLC delivery plan and baseline, progress, SDLC Overview, release and three-signature sign-off |
 | [business-processes/development-integration.md](business-processes/development-integration.md) | Development team, DB requests (DBR001), Jenkins build and DEV deployment, GitLab |
 | [business-processes/qa-uat.md](business-processes/qa-uat.md) | QA requests (FQA03, FQA04), betas, UAT, RQA05, production approval and deployment |
-| [business-processes/reporting.md](business-processes/reporting.md) | Dashboard, My Turn, management and admin reports, weekly timesheets |
+| [business-processes/reporting.md](business-processes/reporting.md) | Dashboard, Work Package, management and admin reports, weekly timesheets |
 | [business-processes/administration.md](business-processes/administration.md) | Officers, bureaus, roles and permissions, menu access, settings, audit |
 | [use-cases/overall-use-cases.puml](use-cases/overall-use-cases.puml) | Overall PlantUML use case diagram |
 | [use-cases/module-use-cases/](use-cases/module-use-cases/) | One PlantUML use case diagram per module |
@@ -73,4 +73,4 @@ See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-co
 | Progress | Typed by hand | Task % rolls up to the version; PM override needs a reason |
 | Timesheet | Single entries, approved by PM or chief | Weekly sheets filled from tasks; chief reviews, PM approves, either returns |
 | Reports | 6 of 7 tabs fixed data | 7 of 8 tabs live; GitLab still sample |
-| My Turn | — | Every step waiting for the selected role, most urgent first |
+| Work Package | — | Every step waiting for the selected role, most urgent first |
