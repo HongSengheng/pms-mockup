@@ -70,6 +70,9 @@ See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-co
 | Business Analyst | A BA code in use brings back its project and latest crew; a new code starts from the project's latest BA code or the project's leader ([business-analysis.md](business-processes/business-analysis.md)) |
 | Project initialization | The draft starts from the projects already recorded. The version is typed, optional, and always new (next versions are suggested; one the project already has is refused). Related projects can name a version. Related teams show who is already on the ticket; the PM verifies them and can start the waiting ones ([project-management.md](business-processes/project-management.md#project-initialization)) |
 | Data | A ticket's projects are derived from what teams recorded (BA codes, project crews, initializations) and are no longer typed into the ticket. Teams that picked up carry one crew per project in the sample data. A project's lead lives in one place, the saved project team; the old *Project leads* field is gone from the project form |
+| Combined charter | One charter covers several finalized initializations of the same ticket. The PM picks a *base project* (its version, PM and SDLC plan) and ticks the others, in *Create charter*, *Change combined projects* or the Add Charter form. The base version's sign-off closes all of them. Version Detail reads *Planned in charter … (base: …)* ([project-management.md](business-processes/project-management.md#project-charter)) |
+| Charter review | When the charter is made, the PM reviews and revises each covered project's teams (add; remove while Waiting) and tasks (add, edit or remove while Not Started). Changes go into the ticket history |
+| Sample data | AP-033 has three finalized initializations (HomeTax Web v2.2, ToI Admin v1.1, ToI e-Filing v1.3.5) with no charter, to try combining |
 
 ## What changed since 10 Dec 2026
 
