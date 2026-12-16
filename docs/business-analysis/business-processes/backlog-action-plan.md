@@ -105,7 +105,7 @@ Rules from `confirmAssign` ([tickets.js:198-223](../../../js/tickets.js#L198-L22
 
 ### 4. Chief picks up the team and chooses the crew per project
 
-The chief of the team's bureau opens *Pick up* (`pickDialog`, [tickets.js:330](../../../js/tickets.js#L330)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
+The chief of the team's bureau opens *Pick up* (`pickDialog`, [tickets.js:331](../../../js/tickets.js#L331)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
 
 ```mermaid
 flowchart TD
@@ -149,8 +149,47 @@ flowchart TD
 | Step | Actor | Detail | Evidence |
 |---|---|---|---|
 | Pick up | The chief of the team's bureau | Blocks and crews as above | `pickDialog`, `confirmPick` |
+| Edit pick-up | The chief of the team's bureau (and the administrator) | Change the crew later; see below | `pickDialog(id, team, true)` |
 | BA pick-up | R&D Chief | One block per BA code instead of one per project | [business-analysis.md](business-analysis.md) |
 | Remark | Chief | An optional remark is kept in the ticket history. | `stepRemark` [pages.js:740](../../../js/pages.js#L740) |
+
+#### Edit pick-up: change the crew after pick-up
+
+After pick-up the chief can still change who works on the ticket: someone leaves or goes on leave, the work touches another project, or BA needs another code. *Edit pick-up* is on the ticket's card on the team board (the first card only, for BA) and beside the team in Trace ([tickets.js:848](../../../js/tickets.js#L848), [tickets.js:1424](../../../js/tickets.js#L1424)). It opens the same dialog filled with what was saved (`pickDialog(id, team, true)`, `fillPickEdit` [tickets.js:331](../../../js/tickets.js#L331), [tickets.js:507](../../../js/tickets.js#L507)). Team leaders and members do not see it: they ask their chief. For BA that is the R&D Chief.
+
+```mermaid
+flowchart TD
+  S(["Team is Assigned, In Progress or In Review<br/>(administrator: also Done)"]) --> E1
+  subgraph CH["Bureau chief"]
+    E1["Edit pick-up"]
+    E2["Change people, lead or co-lead;<br/>add a project or BA code; change BA weights"]
+    E3["Save changes"]
+  end
+  subgraph SYS["System"]
+    F["Fill the dialog with the saved pick-up;<br/>lock BA codes with work started"]
+    C{"Removes a project, code or card with work,<br/>or a person who owns open tasks?"}
+    X["Refuse and name what to reassign or cancel first"]
+    N["Nothing changed: close"]
+    H["Save; status unchanged;<br/>history: what changed"]
+  end
+  E1 --> F --> E2 --> E3 --> C
+  C -->|"Yes"| X --> E2
+  C -->|"No"| H
+  E3 -.->|"no change"| N
+```
+
+| Rule | Detail | Evidence |
+|---|---|---|
+| Who and when | The team's chief, while the team is Assigned, In Progress or In Review. Not after Done. | `canEditPick` [tickets.js:497](../../../js/tickets.js#L497) |
+| Administrator after Done | The administrator can also edit a Done team's pick-up, as a lock override. The dialog warns that the team is Done; the history entry reads *&lt;team&gt;: pick-up changed (admin override, team was Done)*. | `pickOverride` [tickets.js:496](../../../js/tickets.js#L496) |
+| Status stays | The team's status does not go back to Assigned. For BA, a Flow or UI/UX card that exists keeps its progress; a new code's cards start as Assigned. | `confirmPick` [tickets.js:419](../../../js/tickets.js#L419) |
+| BA codes without stages | A BA code saved as one card, before Flow and UI/UX stages existed (for example AP-026), stays one card: the stage boxes are hidden, a note says why, and no Flow code is asked for. | `fillPickEdit` [tickets.js:507](../../../js/tickets.js#L507) |
+| Started BA codes | A BA code whose card has started, or that has tasks, keeps its code, project and stages; its people can change. A shared Flow keeps its code once started. | `fillPickEdit` [tickets.js:507](../../../js/tickets.js#L507) |
+| What cannot be removed | A BA code or card that has started or has tasks; a project with tasks on the ticket; a person who still owns open tasks on it. The message lists the tasks to reassign or cancel first. | `pickEditProblem` [tickets.js:548](../../../js/tickets.js#L548) |
+| BA codes stay unique | The ticket's own codes and Flow codes are not counted as taken by another ticket. | `confirmPick` |
+| History | One entry, *&lt;team&gt;: pick-up changed*, with what changed, for example "Human Resource System v1.0.0: project lead Officer G → Officer L, Officer G project lead → co-lead". Saving with no change adds nothing. | `pickChanges` [tickets.js:567](../../../js/tickets.js#L567) |
+
+**Status: Implemented.**
 
 A ticket's projects are never typed in. They come from what the teams recorded: the finalized project versions, project initializations, BA codes, project crews and tasks (`ticketLinks`, [pages.js:1021](../../../js/pages.js#L1021)). Every team that picked up a sample ticket carries `crews`, one per project and version. Development and Business Analyst are left as they were: Development may pick up before any project exists, and Business Analyst works per BA code.
 
@@ -205,6 +244,11 @@ stateDiagram-v2
   note right of Assigned
     Development waits here until the PM
     finalizes project initialization
+  end note
+  note left of InProgress
+    Edit pick-up changes the crew
+    while Assigned, In Progress or In Review;
+    the state stays
   end note
   note right of InReview
     BA: users review a demo and BA revises;

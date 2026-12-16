@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DICT IT-PMS: From request to release</title>
+<title>DICT-PMS: From request to release</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* === THEME (Swiss Modern) === */
@@ -200,6 +200,35 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
 .act em{font-style:normal;color:var(--red);font-size:22px;display:block;margin-bottom:6px;letter-spacing:3px}
 .act.hl{background:var(--red);border-color:var(--red);color:#fff}.act.hl small,.act.hl em{color:#fff}
 
+/* === TIMELINE (working days) === */
+.gantt{position:absolute;left:120px;top:470px;width:1680px;height:400px}
+.gday{position:absolute;top:0;bottom:0;width:60px;border-left:1px solid #0000001f}
+.gday i{position:absolute;top:0;left:0;width:60px;text-align:center;font:800 22px var(--font-display);font-style:normal}
+.gday.we{background:repeating-linear-gradient(45deg,#00000012 0 6px,transparent 6px 12px)}
+.gday.we i{color:#00000055}
+.gday.ho{background:#ff33001f}
+.gday.ho i{color:var(--red)}
+.gday.ho b{position:absolute;bottom:6px;left:14px;writing-mode:vertical-rl;transform:rotate(180deg);font:800 19px var(--font-display);color:var(--red);white-space:nowrap}
+.gmon{position:absolute;top:-44px;font:800 24px var(--font-display);letter-spacing:4px;text-transform:uppercase;color:var(--grey)}
+.glab{position:absolute;left:0;font:800 30px var(--font-display);white-space:nowrap}
+.glab small{font:600 26px var(--font-body);color:var(--grey);margin-left:14px}
+.gc{position:absolute;width:56px;height:52px;background:#000}
+.gc.r{background:var(--red)}
+.note{position:absolute;left:124px;top:930px;width:1680px;font-size:32px;line-height:1.4;color:var(--grey)}
+.note b{color:var(--ink)}
+.chips{position:absolute;left:120px;top:925px;display:flex;gap:20px;align-items:center;font:800 30px var(--font-display)}
+.chips span{border:4px solid #000;padding:14px 26px}
+.chips span.r{background:var(--red);border-color:var(--red);color:#fff}
+.chips em{font-style:normal;color:var(--grey);font:700 30px var(--font-body);margin-right:6px}
+
+/* === CONTENTS === */
+.toc{position:absolute;left:120px;right:120px;top:450px;display:grid;grid-template-columns:repeat(4,1fr);gap:50px}
+.toc h3{border-top:6px solid #000;padding-top:22px;margin-bottom:18px;min-height:96px;font:800 26px var(--font-display);letter-spacing:4px;text-transform:uppercase}
+.toc .r h3{border-top-color:var(--red)}
+.toc a{display:flex;gap:18px;align-items:baseline;color:var(--ink);text-decoration:none;font:700 32px/1.25 var(--font-display);padding:9px 0;cursor:pointer}
+.toc a i{font-style:normal;color:var(--red);font:900 26px var(--font-display);min-width:44px}
+.toc a:hover{color:var(--red)}
+
 .cta{position:absolute;left:124px;top:800px;background:var(--red);color:#fff;text-decoration:none;font:800 44px var(--font-display);padding:34px 60px;letter-spacing:1px}
 .cta:hover{background:#000}
 /* === ANIMATION === */
@@ -225,15 +254,23 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
 <section class="slide title active">
   <div class="red"></div><div class="circle"></div><div class="sq"></div>
   <div class="num reveal">Project Management System</div>
-  <h1 class="reveal d1">IT<span>-</span><br>PMS</h1>
+  <h1 class="reveal d1">DICT<span>-</span><br>PMS</h1>
   <p class="reveal d2">From request to release: nine teams, one ticket path, full sign-off.</p>
-  <div class="foot">DICT · 15 December 2026</div>
+  <div class="foot">DICT · 16 December 2026</div>
 </section>
 
-<!-- === 2. WHAT PMS IS FOR === -->
+<!-- === 2. TOC === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>01</b> · Purpose</div><div class="pg">02 / 10</div>
+  <div class="num">Contents</div><div class="pg">02 / 20</div>
+  <h2 class="reveal">Contents<span>.</span></h2>
+  <div class="toc"><div class="reveal d1"><h3>Why and who</h3><a onclick="deck.show(2)"><i>01</i>Purpose</a><a onclick="deck.show(3)"><i>02</i>Who</a><a onclick="deck.show(4)"><i>03</i>The ticket path</a><a onclick="deck.show(5)"><i>04</i>Work Package</a></div><div class="r reveal d2"><h3>Initiation and planning</h3><a onclick="deck.show(6)"><i>05</i>Business Analyst</a><a onclick="deck.show(7)"><i>06</i>Project initialization</a><a onclick="deck.show(8)"><i>07</i>Timeline</a><a onclick="deck.show(9)"><i>08</i>Project charter</a><a onclick="deck.show(10)"><i>09</i>Governance</a><a onclick="deck.show(11)"><i>10</i>Delivery plan</a></div><div class="reveal d3"><h3>Execution and release</h3><a onclick="deck.show(12)"><i>11</i>Requests</a><a onclick="deck.show(13)"><i>12</i>Quality &amp; release</a><a onclick="deck.show(14)"><i>13</i>Sign-off</a></div><div class="reveal d4"><h3>Control</h3><a onclick="deck.show(15)"><i>14</i>Visibility</a><a onclick="deck.show(16)"><i>15</i>Time and contact</a><a onclick="deck.show(17)"><i>16</i>Administration</a><a onclick="deck.show(18)"><i>17</i>Demo</a></div></div>
+</section>
+
+<!-- === 3. WHAT PMS IS FOR === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>01</b> · Purpose</div><div class="pg">03 / 20</div>
   <h2 class="reveal">What PMS is <span>for.</span></h2>
   <div class="cards" style="top:560px;grid-template-columns:repeat(3,1fr);gap:60px">
     <div class="card r reveal d2"><div class="k">One place for work</div><div class="v">Requests, projects, versions, QA and releases tracked together.</div></div>
@@ -242,10 +279,10 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
   </div>
 </section>
 
-<!-- === 3. ROLES === -->
+<!-- === 4. ROLES === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>02</b> · Who</div><div class="pg">03 / 10</div>
+  <div class="num"><b>02</b> · Who</div><div class="pg">04 / 20</div>
   <div class="big reveal" style="left:110px;top:220px">30</div>
   <div class="cap reveal d1" style="left:124px;top:700px">roles, by bureau and team</div>
   <p class="lead reveal d2" style="top:790px;width:700px;font-size:36px;color:var(--grey)">Admin, four management roles, a chief per bureau, a leader and a member for every team.</p>
@@ -263,25 +300,115 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
   <div class="cap reveal d1" style="left:880px;top:340px;font-size:30px;color:var(--grey)">Nine SDLC teams</div>
 </section>
 
-<!-- === 4. TICKET PATH === -->
+<!-- === 5. TICKET PATH === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>03</b> · The ticket path</div><div class="pg">04 / 10</div>
+  <div class="num"><b>03</b> · The ticket path</div><div class="pg">05 / 20</div>
   <h2 class="reveal">One ticket, <span>start to done.</span></h2>
   <div class="steps" style="top:540px">
     <div class="step reveal d1"><i>1</i><b>Register</b><span>PM logs the request</span></div>
     <div class="step reveal d2"><i>2</i><b>Decide</b><span>Management decision recorded</span></div>
     <div class="step reveal d3"><i>3</i><b>Assign</b><span>PM picks the teams</span></div>
     <div class="step reveal d4"><i>4</i><b>Crew</b><span>Each chief chooses people</span></div>
-    <div class="step reveal d5"><i>5</i><b>Tasks</b><span>Cards move on a board</span></div>
+    <div class="step reveal d5"><i>5</i><b>Initialize</b><span>Dev drafts, PM finalizes; tasks on a board</span></div>
     <div class="step reveal d6"><i>6</i><b>Done</b><span>Only when every team is Done</span></div>
   </div>
 </section>
 
-<!-- === 5. THREE SIGNATURES === -->
+<!-- === 6. WORK PACKAGE === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>04</b> · Governance</div><div class="pg">05 / 10</div>
+  <div class="num"><b>04</b> · Work Package</div><div class="pg">06 / 20</div>
+  <h2 class="reveal">Your turn, <span>first.</span></h2>
+  <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1600px">Every role opens on what waits for it, most urgent first. One button does the step.</p>
+  <div class="chain" style="grid-template-columns:repeat(4,1fr)">
+    <div class="act reveal d1"><em>TAB</em>Decisions<small>record management’s decisions</small></div>
+    <div class="act reveal d1"><em>TAB</em>Tickets &amp; teams<small>pick up, start, review</small></div>
+    <div class="act reveal d2"><em>TAB</em>Initialization &amp; charters<small>draft, finalize, create</small></div>
+    <div class="act reveal d2"><em>TAB</em>Requests<small>QA and DB requests</small></div>
+    <div class="act reveal d3"><em>TAB</em>Meetings<small>with the requester</small></div>
+    <div class="act reveal d3"><em>TAB</em>Timesheets<small>review and approve</small></div>
+    <div class="act reveal d4"><em>TAB</em>Follow-up<small>overdue tasks, risks, sign-off</small></div>
+    <div class="act hl reveal d5"><em>ALSO</em>Saved drafts<small>Continue where you stopped</small></div>
+  </div>
+</section>
+
+<!-- === 7. BUSINESS ANALYST === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>05</b> · Business Analyst</div><div class="pg">07 / 20</div>
+  <h2 class="reveal">Flow, then <span>UI/UX.</span></h2>
+  <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1600px">Picked up per BA code. Each code belongs to one project and has its own crew.</p>
+  <div class="steps" style="top:560px">
+    <div class="step reveal d1"><i>1</i><b>Pick up</b><span>BA code, project, lead and members</span></div>
+    <div class="step reveal d2"><i>2</i><b>Flow</b><span>The business flow, drawn first</span></div>
+    <div class="step reveal d3"><i>3</i><b>UI/UX</b><span>Screens designed from the flow</span></div>
+    <div class="step reveal d4"><i>4</i><b>Demo</b><span>Users review; BA revises</span></div>
+    <div class="step reveal d5"><i>5</i><b>Done</b><span>The document is printed</span></div>
+  </div>
+  <p class="note reveal d6" style="top:900px">Several BA codes on one ticket share the work by <b>weight %</b>, together 100 %.</p>
+</section>
+
+<!-- === 8. PROJECT INITIALIZATION === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>06</b> · Project initialization</div><div class="pg">08 / 20</div>
+  <h2 class="reveal">Eight steps, <span>on paper.</span></h2>
+  <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1600px">Follows DICT’s Initiation-Timeline form. The Dev Leader drafts, the PM finalizes; either can save a draft.</p>
+  <div class="chain" style="grid-template-columns:repeat(4,1fr)">
+    <div class="act reveal d1"><em>01</em>Projects<small>and related projects</small></div>
+    <div class="act reveal d1"><em>02</em>Problem &amp; objective<small>why it is needed</small></div>
+    <div class="act reveal d2"><em>03</em>Scope &amp; deliverables<small>with dimension</small></div>
+    <div class="act reveal d2"><em>04</em>Risks<small>impact and action</small></div>
+    <div class="act reveal d3"><em>05</em>Development team<small>members, responsibility</small></div>
+    <div class="act reveal d3"><em>06</em>Needs<small>6 × Yes / No / Don’t know</small></div>
+    <div class="act reveal d4"><em>07</em>Dates &amp; remark<small>expected start and end</small></div>
+    <div class="act hl reveal d5"><em>08</em>Timeline<small>tasks in working days</small></div>
+  </div>
+  <p class="note reveal d6" style="top:925px">The <b>Needs</b> answers decide the charter and the teams. Finalizing creates the tasks and risks.</p>
+</section>
+
+<!-- === 9. TIMELINE === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>07</b> · Timeline</div><div class="pg">09 / 20</div>
+  <h2 class="reveal">Working days, <span>not dates.</span></h2>
+  <div class="gantt reveal d1">
+    <div class="gmon" style="left:0">Dec 2026</div><div class="gmon" style="left:960px">Jan 2027</div>
+    <div class="gday" style="left:0px"><i>16</i></div><div class="gday" style="left:60px"><i>17</i></div><div class="gday" style="left:120px"><i>18</i></div><div class="gday we" style="left:180px"><i>19</i></div><div class="gday we" style="left:240px"><i>20</i></div><div class="gday" style="left:300px"><i>21</i></div><div class="gday" style="left:360px"><i>22</i></div><div class="gday" style="left:420px"><i>23</i></div><div class="gday" style="left:480px"><i>24</i></div><div class="gday" style="left:540px"><i>25</i></div><div class="gday we" style="left:600px"><i>26</i></div><div class="gday we" style="left:660px"><i>27</i></div><div class="gday" style="left:720px"><i>28</i></div><div class="gday ho" style="left:780px"><i>29</i><b>Peace Day</b></div><div class="gday" style="left:840px"><i>30</i></div><div class="gday" style="left:900px"><i>31</i></div><div class="gday ho" style="left:960px"><i>1</i><b>New Year</b></div><div class="gday we" style="left:1020px"><i>2</i></div><div class="gday we" style="left:1080px"><i>3</i></div><div class="gday" style="left:1140px"><i>4</i></div><div class="gday" style="left:1200px"><i>5</i></div><div class="gday" style="left:1260px"><i>6</i></div><div class="gday ho" style="left:1320px"><i>7</i><b>Victory Day</b></div><div class="gday" style="left:1380px"><i>8</i></div><div class="gday we" style="left:1440px"><i>9</i></div><div class="gday we" style="left:1500px"><i>10</i></div><div class="gday" style="left:1560px"><i>11</i></div><div class="gday" style="left:1620px"><i>12</i></div>
+    <div class="glab" style="top:86px">1 · Payment table changes<small>Database · 5 days</small></div>
+    <div class="gc" style="left:2px;top:140px"></div><div class="gc" style="left:62px;top:140px"></div><div class="gc" style="left:122px;top:140px"></div><div class="gc" style="left:302px;top:140px"></div><div class="gc" style="left:362px;top:140px"></div>
+    <div class="glab" style="top:236px;left:420px">2 · KHQR API integration<small>after No 1 · 12 days</small></div>
+    <div class="gc r" style="left:422px;top:290px"></div><div class="gc r" style="left:482px;top:290px"></div><div class="gc r" style="left:542px;top:290px"></div><div class="gc r" style="left:722px;top:290px"></div><div class="gc r" style="left:842px;top:290px"></div><div class="gc r" style="left:902px;top:290px"></div><div class="gc r" style="left:1142px;top:290px"></div><div class="gc r" style="left:1202px;top:290px"></div><div class="gc r" style="left:1262px;top:290px"></div><div class="gc r" style="left:1382px;top:290px"></div><div class="gc r" style="left:1562px;top:290px"></div><div class="gc r" style="left:1622px;top:290px"></div>
+  </div>
+  <p class="note reveal d2">Give a start and the days; a task with a predecessor starts the next working day. Finish dates <b>skip weekends and public holidays</b> (System Settings). Over 10 days is flagged to split.</p>
+</section>
+
+<!-- === 10. CHARTER TEMPLATE === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>08</b> · Project charter</div><div class="pg">10 / 20</div>
+  <h2 class="reveal">Charter, <span>pre-filled.</span></h2>
+  <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1600px">Pick a finalized initialization, review six steps, create. Or save a draft.</p>
+  <div class="steps" style="top:560px">
+    <div class="step reveal d1"><i>1</i><b>Projects</b><span>base + covered</span></div>
+    <div class="step reveal d2"><i>2</i><b>Sponsor</b><span>owner, leader</span></div>
+    <div class="step reveal d2"><i>3</i><b>Problem</b><span>and objective</span></div>
+    <div class="step reveal d3"><i>4</i><b>Scope</b><span>deliverables</span></div>
+    <div class="step reveal d3"><i>5</i><b>Resource</b><span>every team</span></div>
+    <div class="step reveal d4"><i>6</i><b>Timeline</b><span>the annex</span></div>
+  </div>
+  <div class="cards" style="top:830px;grid-template-columns:repeat(3,1fr);gap:60px">
+    <div class="card r reveal d4"><div class="k">Filled in</div><div class="v" style="font-size:28px">Name, code, scope, risks, resource, timeline</div></div>
+    <div class="card reveal d5"><div class="k">PM types</div><div class="v" style="font-size:28px">Sponsor, reference, officer ranks</div></div>
+    <div class="card reveal d6"><div class="k">Prints</div><div class="v" style="font-size:28px">Paper layout + timeline annex</div></div>
+  </div>
+</section>
+
+<!-- === 11. THREE SIGNATURES === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>09</b> · Governance</div><div class="pg">11 / 20</div>
   <h2 class="reveal">Management decides.<br><span>The PM records.</span></h2>
   <div class="steps" style="top:620px;left:120px;right:720px">
     <div class="step reveal d2"><i>PM</i><b>Signs first</b></div>
@@ -291,10 +418,10 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
   <p class="lead reveal d5" style="top:620px;left:1300px;width:500px;font-size:34px;color:var(--grey)">Management does not log in. Decisions are logged with who, when and a DT / MoM reference.</p>
 </section>
 
-<!-- === 6. SDLC === -->
+<!-- === 12. SDLC === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>05</b> · Delivery plan</div><div class="pg">06 / 10</div>
+  <div class="num"><b>10</b> · Delivery plan</div><div class="pg">12 / 20</div>
   <h2 class="reveal">Ten activities, <span>one baseline.</span></h2>
   <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1500px">Planned in the charter. The Director’s signature freezes it.</p>
   <div class="chain">
@@ -309,12 +436,29 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
     <div class="act reveal d5"><em>09</em>Training<small>TRNB</small></div>
     <div class="act hl reveal d6"><em>10</em>Production Deploy<small>ITIB</small></div>
   </div>
+  <div class="chips reveal d6"><em>Start from a template:</em><span class="r">New system · 10</span><span>Enhancement · 8</span><span>Fix bug · 5</span></div>
 </section>
 
-<!-- === 7. QA === -->
+<!-- === 13. REQUESTS === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>06</b> · Quality &amp; release</div><div class="pg">07 / 10</div>
+  <div class="num"><b>11</b> · Requests</div><div class="pg">13 / 20</div>
+  <h2 class="reveal">Checked before <span>it’s sent.</span></h2>
+  <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1600px">DB requests (DBR001) and QA requests (FQA03 / FQA04) pass three confirmations first.</p>
+  <div class="steps" style="top:560px">
+    <div class="step reveal d1"><i>1</i><b>Raise</b><span>Dev Leader or a Dev member</span></div>
+    <div class="step reveal d2"><i>2</i><b>Dev Leader</b><span>confirms</span></div>
+    <div class="step reveal d3"><i>3</i><b>R&amp;D Chief</b><span>confirms</span></div>
+    <div class="step reveal d4"><i>4</i><b>PM</b><span>confirms</span></div>
+    <div class="step reveal d5"><i>5</i><b>DB / QA</b><span>The team’s chief takes it on</span></div>
+  </div>
+  <p class="note reveal d6" style="top:900px">QA answers with the <b>RQA05</b> result report; Development fixes and retests until every item passes.</p>
+</section>
+
+<!-- === 14. QA === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>12</b> · Quality &amp; release</div><div class="pg">14 / 20</div>
   <h2 class="reveal">Tested before <span>it ships.</span></h2>
   <div class="cards" style="top:560px;grid-template-columns:repeat(3,1fr);gap:60px">
     <div class="card r reveal d2"><div class="k">FQA03 / 04</div><div class="v">Release, beta or small-update test requests</div></div>
@@ -323,10 +467,26 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
   </div>
 </section>
 
-<!-- === 8. PROGRESS === -->
+<!-- === 15. SIGN-OFF === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>07</b> · Visibility</div><div class="pg">08 / 10</div>
+  <div class="num"><b>13</b> · Sign-off</div><div class="pg">15 / 20</div>
+  <h2 class="reveal">Signed off, <span>closed.</span></h2>
+  <p class="lead reveal d1" style="top:455px;font-size:34px;color:var(--grey);width:1600px">Once the version is released, or all its tickets are completed, Work Package suggests the sign-off.</p>
+  <div class="steps" style="top:560px">
+    <div class="step reveal d1"><i>1</i><b>Prepare</b><span>One sign-off per version</span></div>
+    <div class="step reveal d2"><i>2</i><b>Review</b><span>Everything about the version</span></div>
+    <div class="step reveal d3"><i>PM</i><b>Signs first</b></div>
+    <div class="step reveal d4"><i>DD</i><b>Deputy Director</b></div>
+    <div class="step reveal d5"><i>D</i><b>Director</b><span>Version closed, 100 %</span></div>
+  </div>
+  <p class="note reveal d6" style="top:900px">A version cannot be closed by hand: <b>only its sign-off closes it.</b></p>
+</section>
+
+<!-- === 16. PROGRESS === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>14</b> · Visibility</div><div class="pg">16 / 20</div>
   <div class="big reveal" style="left:110px;top:200px">7/8</div>
   <div class="cap reveal d1" style="left:124px;top:690px">report tabs run on live records</div>
   <div class="cards" style="top:560px;left:1000px;grid-template-columns:1fr;gap:40px">
@@ -335,22 +495,52 @@ h1{position:absolute;left:120px;top:300px;font:900 260px/0.88 var(--font-display
   </div>
 </section>
 
-<!-- === 9. DEMO === -->
+<!-- === 17. TIMESHEETS AND MEETINGS === -->
 <section class="slide">
   <div class="bar"></div>
-  <div class="num"><b>08</b> · Demo</div><div class="pg">09 / 10</div>
+  <div class="num"><b>15</b> · Time and contact</div><div class="pg">17 / 20</div>
+  <h2 class="reveal">Hours and <span>meetings.</span></h2>
+  <div class="cards" style="top:500px;grid-template-columns:repeat(2,1fr);gap:100px">
+    <div class="card r reveal d2"><div class="k">Weekly timesheet</div><div class="v">Starts from the officer’s active tasks and suggests 8 hours a day. The officer submits, the bureau chief reviews, the PM approves.</div></div>
+    <div class="card reveal d3"><div class="k">Meetings with the requester</div><div class="v">Recorded on the ticket after each meeting: type, who attended, summary, result, next step and a remark.</div></div>
+  </div>
+  <div class="steps" style="top:820px;right:1000px">
+    <div class="step reveal d4" style="border-top-width:3px;padding-top:16px"><b style="font-size:28px">Officer</b></div>
+    <div class="step reveal d5" style="border-top-width:3px;padding-top:16px"><b style="font-size:28px">Chief</b></div>
+    <div class="step reveal d6" style="border-top-width:3px;padding-top:16px;border-top-color:var(--red)"><b style="font-size:28px">PM</b></div>
+  </div>
+</section>
+
+<!-- === 18. ADMINISTRATION === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>16</b> · Administration</div><div class="pg">18 / 20</div>
+  <h2 class="reveal">Set up <span>once.</span></h2>
+  <div class="cards" style="top:500px;grid-template-columns:repeat(4,1fr);gap:50px">
+    <div class="card r reveal d1"><div class="k" style="font-size:36px">Officers</div><div class="v">Accounts, bureau, team and account role</div></div>
+    <div class="card reveal d2"><div class="k" style="font-size:36px">Permissions</div><div class="v">Menus and actions for each role</div></div>
+    <div class="card reveal d3"><div class="k" style="font-size:36px">Holidays</div><div class="v">Skipped by every timeline</div></div>
+    <div class="card reveal d4"><div class="k" style="font-size:36px">Audit</div><div class="v">Who changed what, and when</div></div>
+  </div>
+  <p class="note reveal d5" style="top:880px">The PMS Administrator can override a lock, and <b>every override is logged.</b></p>
+</section>
+
+<!-- === 19. DEMO === -->
+<section class="slide">
+  <div class="bar"></div>
+  <div class="num"><b>17</b> · Demo</div><div class="pg">19 / 20</div>
   <div class="big reveal" style="left:110px;top:200px;font-size:300px;letter-spacing:-10px">Demo</div>
   <h2 class="reveal d1" style="top:520px">See the <span>prototype.</span></h2>
   <a class="cta reveal d2" href="index.html" target="_blank">Open Demo Prototype &rarr;</a>
 </section>
 
-<!-- === 9. CLOSING === -->
+<!-- === 20. CLOSING === -->
 <section class="slide title">
   <div class="red"></div><div class="circle"></div><div class="sq"></div>
-  <div class="num reveal">10 / 10</div>
+  <div class="num reveal">20 / 20</div>
   <h1 class="reveal d1" style="font-size:230px">Thank<br>you<span>.</span></h1>
   <p class="reveal d2">Questions and discussion.</p>
-  <div class="foot">DICT IT-PMS · 15 December 2026</div>
+  <div class="foot">DICT-PMS · 16 December 2026</div>
 </section>
 
 </main>
@@ -386,7 +576,7 @@ const deck=new SlidePresentation();
 /* === INLINE EDITING (E key or top-left corner; Ctrl+S saves) === */
 const tg=document.getElementById('editToggle'),hz=document.querySelector('.edit-hotzone');let ht;
 function setEdit(on){deck.editing=on;tg.classList.toggle('active',on);tg.textContent=on?'Editing · Ctrl+S saves':'Edit · E';
-  document.querySelectorAll('h1,h2,p,.k,.v,b,span,small,.cap,.team,.act').forEach(el=>el.contentEditable=on)}
+  document.querySelectorAll('h1,h2,p,.k,.v,b,span,small,.cap,.team,.act,.glab,.toc a').forEach(el=>el.contentEditable=on)}
 tg.onclick=hz.onclick=()=>setEdit(!deck.editing);
 hz.onmouseenter=()=>{clearTimeout(ht);tg.classList.add('show')};
 hz.onmouseleave=tg.onmouseleave=()=>{ht=setTimeout(()=>{if(!deck.editing)tg.classList.remove('show')},400)};

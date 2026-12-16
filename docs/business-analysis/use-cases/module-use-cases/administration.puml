@@ -1,6 +1,6 @@
 @startuml administration
 ' Officers, bureaus, roles and permissions, menus, settings, audit, style.
-' Evidence: js/admin.js, js/pages.js (PERMISSIONS, settingsForm), js/app.js.
+' Evidence: js/admin.js, js/pages.js (PERMISSIONS, settingsForm), js/app.js, js/initform.js (public holidays).
 
 title Administration
 
@@ -24,6 +24,7 @@ rectangle "Administration" {
   usecase "UC-63 View audit history" as UC63
   usecase "UC-64 Reset demo data" as UC64
   usecase "UC-65 Switch style,\ncollapse menu" as UC65
+  usecase "UC-72 Keep the public holidays" as UC72
   usecase "Edit or delete officers;\nedit bureaus" as EDIT <<not implemented>>
   usecase "Edit SDLC templates,\nactivities and teams" as TPL <<not implemented>>
 }
@@ -33,6 +34,7 @@ ADM --> UC60
 ADM --> UC61
 ADM --> UC62
 ADM --> UC64
+ADM --> UC72
 ANY --> UC63
 ANY --> UC65
 

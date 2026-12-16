@@ -1,6 +1,7 @@
 @startuml initiation-planning
 ' Project initialization and charter with three signatures.
-' Evidence: js/tickets.js (draft, finalize, return, set version, createCharter), js/signoff.js, js/sdlc.js (planEditor, captureBaseline).
+' Evidence: js/initform.js (the 8-step form, timeline, save draft), js/charterform.js (template, edit, print, Add charter),
+' js/tickets.js (finalize, return, set version, charterDialog), js/signoff.js, js/sdlc.js (planEditor, captureBaseline).
 
 title Initiation & Planning · project initialization and charter
 
@@ -20,21 +21,31 @@ actor "Deputy Director" as DD
 actor "Director" as DIR
 
 rectangle "Project Initialization and Project Charter" {
-  usecase "UC-16 Draft project initialization" as UC16
+  usecase "UC-16 Draft project initialization\n(8 steps, working-day timeline)" as UC16
+  usecase "Save draft, continue later" as DRAFT
   usecase "Revise returned draft" as REV
   usecase "UC-17 Finalize project initialization" as UC17
   usecase "UC-18 Return with reason" as UC18
   usecase "UC-19 Set version" as UC19
-  usecase "UC-20 Create charter" as UC20
+  usecase "UC-20 Create charter\n(Add Charter: pick a finalized\ninitialization; review the template)" as UC20
+  usecase "UC-71 Edit charter sections,\nresource and timeline" as UC71
   usecase "UC-21 Plan the SDLC in the charter" as UC21
   usecase "UC-22 Sign as PM" as UC22
   usecase "UC-23 Record Deputy Director's /\nDirector's signature or return" as UC23
   usecase "UC-24 Print for signature" as UC24
   usecase "Sign the changes again\n(approved charter changed)" as RESIGN
+  usecase "UC-75 Delete a charter draft\n(frees its initializations; removes the\nstill-Waiting teams it added)" as UC75
 }
 
 TL --> UC16
 TL --> REV
+TL --> DRAFT
+PM --> DRAFT
+DRAFT .> UC16 : <<extend>>
+DRAFT .> UC17 : <<extend>>
+DRAFT .> UC20 : <<extend>>
+PM --> UC71
+PC --> UC71
 PM --> UC17
 PM --> UC18
 PM --> UC19
@@ -45,6 +56,7 @@ PM --> UC21
 PM --> UC22
 PM --> UC23
 PM --> UC24
+PM --> UC75
 PC --> UC21
 DD ..> UC23 : signs;\nrecorded by PM
 DIR ..> UC23 : signs;\nrecorded by PM
@@ -55,6 +67,6 @@ UC22 .> UC21 : <<include>>\nplan without gaps
 
 note bottom of UC23
   Director's signature: Approved by Management,
-  plan frozen as baseline. Return needs a reason.
+  plan and charter text frozen as baseline. Return needs a reason.
 end note
 @enduml

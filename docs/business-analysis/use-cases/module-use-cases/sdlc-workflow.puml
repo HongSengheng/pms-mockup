@@ -27,6 +27,7 @@ rectangle "SDLC and Project Sign-off" {
   usecase "UC-34 Assign members to an activity" as UC34
   usecase "UC-35 View SDLC Overview" as UC35
   usecase "UC-36 Prepare and review the sign-off" as UC36
+  usecase "UC-73 Fill the sign-off form\n(dates, resource and SDLC weights,\nfour comments)" as UC73
   usecase "UC-37 Sign the sign-off as PM" as UC37
   usecase "UC-38 Record Deputy Director's /\nDirector's signature or return" as UC38
   usecase "Drive activities from\nteam boards" as AUTO <<not implemented>>
@@ -36,6 +37,7 @@ PM --> UC32
 PM --> UC33
 PM --> UC34
 PM --> UC36
+PM --> UC73
 PM --> UC37
 PM --> UC38
 PC --> UC32
@@ -49,6 +51,7 @@ DIR ..> UC38 : signs;\nrecorded by PM
 ANY --> UC35
 
 UC37 .> UC36 : <<include>>\nevery ticket Completed
+UC73 .> UC36 : <<extend>>
 
 note bottom of UC38
   The Director's signature

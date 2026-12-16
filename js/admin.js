@@ -267,10 +267,11 @@ Object.assign(pages, {
   officers: officersPage,
   bureaus: bureausPage,
   systemsettings: () => {
-    const [tab, bar] = tabs("settings", ["General", "Roles & Permissions", "Integrations", "Audit history"]);
+    const [tab, bar] = tabs("settings", ["General", "Roles & Permissions", "Public holidays", "Integrations", "Audit history"]);
     const body = {
       General: () => withoutHead(generalSettings()),
       "Roles & Permissions": rolesAndPermissions,
+      "Public holidays": holidayPanel,
       Integrations: () => panel("Integration health", sampleRows([["Integration", "Status", "Last refresh"], ["GitLab", pill("Connected", "green"), "Sample: today 10:42"], ["Jenkins (DEV only)", pill("Connected", "green"), "Sample: today 10:40"], ["Telegram approval detection", pill("Future enhancement", "gray"), "—"]])),
       "Audit history": () => panel("Audit history", auditTable()),
     };

@@ -4,90 +4,103 @@
 - Initiation & Planning → Project Initialization (`projectinit`), Project Charter (`charter` → `charterdetail`)
 - Project Control → Projects & Versions (`projectversion` → `workspace`), Document Tracking (`documents`)
 
-**Files:** [js/tickets.js](../../../js/tickets.js) (project initialization, charter creation), [js/signoff.js](../../../js/signoff.js) (signatures), [js/sdlc.js](../../../js/sdlc.js) (delivery plan in the charter), [js/pages.js](../../../js/pages.js) (registers, project detail, health)
+**Files:** [js/initform.js](../../../js/initform.js) (the project initialization form, its timeline and the public holidays), [js/charterform.js](../../../js/charterform.js) (the charter form, its template, print and the Add charter picker), [js/tickets.js](../../../js/tickets.js) (initialization list, finalizing, charter creation), [js/signoff.js](../../../js/signoff.js) (signatures), [js/sdlc.js](../../../js/sdlc.js) (delivery plan in the charter), [js/pages.js](../../../js/pages.js) (registers, project detail, health)
 **API:** none (client-side only)
 
 ## Current implementation
 
 ### Project initialization
 
-Project initialization turns a ticket into projects. The Development leader drafts it once the R&D Chief has picked up the Development team. The PM finalizes it before development work can start ([tickets.js:1-3](../../../js/tickets.js#L1-L3)). The draft does not start empty: it opens with one block for each project already recorded on the ticket, so the leader confirms and adds, not retypes.
+Project initialization turns a ticket into projects. The Development leader drafts it once the R&D Chief has picked up the Development team. The PM finalizes it before development work can start. The form follows DICT's paper Project Initialization template (*Initiation-Timeline*): the leader fills in only the Development team's resource; the charter later adds the sponsor, the other teams and the signatures.
 
 ```mermaid
 flowchart TD
   S(["Development team picked up<br/>on a ticket"]) --> L1
   subgraph TL["Dev Leader"]
-    L1["Draft project initialization<br/>one block per project"]
-    L2["Fields: project (search, existing or new),<br/>version (optional, typed, always new),<br/>scope, size + effort, charter Required / Not required,<br/>deliverable, related projects (each with an optional version),<br/>related teams, tasks with team, member and dates"]
+    L1["Open the 8-step form<br/>(or continue a saved draft)"]
+    L2["Projects · Problem and objective ·<br/>Scope and deliverables · Risks ·<br/>Development team · Needs ·<br/>Dates and remark · Timeline"]
     L3["Submit to PM"]
+    L9["Save draft"]
     L4["Revise returned draft"]
   end
   subgraph SYS["System"]
-    S1["Validate: at least one project;<br/>a task line with member or date needs a title;<br/>finish not before start"]
-    S2["Init status: Submitted<br/>Work Package: PM to finalize"]
+    S1["Check each step; jump to the<br/>first step with a problem.<br/>Tasks over 10 working days: warn"]
+    S2["Init status: Submitted<br/>Charter from Needs (Yes / No / To decide)<br/>Work Package: PM to finalize"]
     S3["Create project if new:<br/>code DICT-platform-shortcut, managers"]
     S4["Create version if given and new<br/>(Planning)"]
-    S5["Related teams: new ones join as Waiting<br/>or start now; teams already on the ticket<br/>get the project recorded"]
-    S6["Create tasks (Not Started)"]
+    S5["Teams: new ones join as Waiting<br/>or start now; teams already on the ticket<br/>get the project recorded"]
+    S6["Create the timeline's tasks (Not Started)<br/>with working-day dates;<br/>risks into the risk register"]
     S7["Init status: Approved<br/>Development can start"]
     S8["Init status: Returned, with reason"]
   end
   subgraph PM["Project Manager"]
     P1{"Review on<br/>Project Initialization"}
-    P2["Correct fields and verify the related teams<br/>(Start now for those waiting);<br/>for a new project add KH name, shortcut,<br/>platform, type, managers; Finalize"]
+    P2["Correct any step; decide the charter<br/>and the teams for each Don't know;<br/>for a new project add KH name, shortcut,<br/>platform, type, managers; Finalize"]
+    P9["Save draft"]
     P3["Return with reason"]
-    P4{"Version set?"}
-    P5["Set version"]
     P6{"Charter required?"}
     P7["Create charter"]
   end
   L1 --> L2 --> L3 --> S1 --> S2 --> P1
-  P1 -->|"Finalize"| P2 --> S3 --> S4 --> S5 --> S6 --> S7 --> P4
+  L2 --> L9 --> L1
+  P1 -->|"Finalize"| P2 --> S3 --> S4 --> S5 --> S6 --> S7 --> P6
+  P2 --> P9 --> P1
   P1 -->|"Return"| P3 --> S8 --> L4 --> L3
-  P4 -->|"No"| P5 --> P6
-  P4 -->|"Yes"| P6
   P6 -->|"Yes"| P7 --> CH(["Charter process"])
   P6 -->|"No"| E(["PM plans the SDLC on<br/>Version Detail → Delivery"])
 ```
 
+**The eight steps.** The form is a wizard: a step list on the left, Back and Next, and every step reachable at any time (`initSteps`, `wizard` [initform.js:180](../../../js/initform.js#L180), [charterform.js:187](../../../js/charterform.js#L187)). The paper's Khmer and English labels are kept.
+
+| Step | What is filled in | Rule |
+|---|---|---|
+| 1. Projects | One block per project: project (search, existing or *New project…*), version (optional, typed, always new), related projects that may be involved, each with an optional version | Starts with one block per project the teams already recorded on the ticket (`draftStartProjects` [tickets.js:651](../../../js/tickets.js#L651)). At finalize, a new project also needs its KH name, shortcut, platform, type and managers. |
+| 2. Problem and objective | Problem, objective | Shared by every project of the draft |
+| 3. Scope and deliverables | Scope, dimension (who uses it), deliverables | Shared |
+| 4. Risks | Risk, impact (High / Medium / Low), risk reduction action | Optional. At finalize each risk goes into the risk register for the version. |
+| 5. Development team | Member and responsibility | Only the Development team; the other teams come in the charter (`devRow` [initform.js:73](../../../js/initform.js#L73)) |
+| 6. Needs | The paper's six questions, each Yes / No / Don't know: project charter; BA designs the UI / flow; database update; Training trains users; video (Media); announcement or instruction (Instruction) | Yes involves the team; Don't know leaves it to the PM. The charter answer sets *Required*, *Not required* or *To decide* (`NEEDS`, `charterFromNeeds` [initform.js:52](../../../js/initform.js#L52)). At finalize the PM sees the answers, a note of what the leader did not know, and decides the charter and the teams to involve. |
+| 7. Dates and remark | Expected starting date, expected completion date, remark | Optional |
+| 8. Timeline | One card per task: No, item and project, team and owner, predecessor (*After No*), days, start, finish | See below |
+
+**The timeline.** It replaces the old *size* and *effort* fields (`timelineEditor`, `recalcTimeline` [initform.js:170](../../../js/initform.js#L170), [initform.js:117](../../../js/initform.js#L117)).
+
+- The first task takes a start date (by default the expected starting date). A task with a predecessor starts the next working day after it finishes; its start is then worked out and read-only.
+- Finish = start + days in **working days**: weekends and public holidays are skipped (`finishOf` [initform.js:26](../../../js/initform.js#L26)). The holidays are kept by the administrator under *System Settings → Public holidays* (`holidayPanel` [initform.js:33](../../../js/initform.js#L33)); the sample list has Cambodia's 2026–2027 holidays.
+- A task longer than 10 working days shows *Split: n days*. Submitting asks to confirm; it is not blocked. A predecessor that is not above the task is flagged.
+- A task can belong to a project being drafted or to a **related project** ticked in step 1 (shown as "(related)"). At finalize, a related project's task is created under that project, and under its version if one was chosen (`taskHome` [tickets.js:984](../../../js/tickets.js#L984)).
+- Tasks move up and down and can be removed; predecessor numbers follow (`tlMove`, `tlRemove` [initform.js:101](../../../js/initform.js#L101)).
+- A summary line gives the number of tasks, the first start, the last finish and the working days, and warns when the timeline ends after the expected completion date.
+
+**Save draft.** Both the leader and the PM can save the form unchecked and come back. The leader's saved draft is not sent to the PM; the PM's saved changes do not touch the leader's submission until *Finalize*. Work Package then reads *Finish the project initialization draft* or *Finish finalizing…* with *Continue* (`saveInitDraft`, `saveFinalizeDraft` [initform.js:259](../../../js/initform.js#L259), [initform.js:267](../../../js/initform.js#L267)).
+
 | Step | Evidence | Status |
 |---|---|---|
-| Draft (several projects per ticket) | `draftDialog`, `confirmDraft`, `initFields` [tickets.js:609](../../../js/tickets.js#L609), [tickets.js:671](../../../js/tickets.js#L671) | Implemented |
-| Development blocked until finalized | `initReady`, `nextStep` [tickets.js:433](../../../js/tickets.js#L433), [tickets.js:610-612](../../../js/tickets.js#L610-L612) | Implemented |
-| A new project needs KH name, a 2–12 character shortcut (unique project code), platform, type and at least one manager | `initProblem` [tickets.js:651](../../../js/tickets.js#L651) | Implemented |
-| Finalize (with edits) | `finalizeDialog`, `confirmFinalize`, `approveInit`, `ensureProject` [tickets.js:1024](../../../js/tickets.js#L1024) | Implemented |
-| Return with reason | `returnDialog`, `confirmReturn` [tickets.js:933-946](../../../js/tickets.js#L933-L946) | Implemented |
-| Set the version later; it moves the tasks to the version | `versionDialog`, `confirmVersion` [tickets.js:1085](../../../js/tickets.js#L1085) | Implemented |
-| List by step: Waiting for draft, Waiting for PM, Returned, Finalized, All; each role opens on its own step | `initPage` [tickets.js:995-1026](../../../js/tickets.js#L995-L1026) | Implemented |
+| Draft (several projects per ticket, shared problem, scope, risks, needs and timeline) | `draftDialog`, `confirmDraft` [initform.js:277](../../../js/initform.js#L277), [initform.js:283](../../../js/initform.js#L283) | Implemented |
+| Development blocked until finalized | `initReady`, `nextStep` [tickets.js:509](../../../js/tickets.js#L509), [tickets.js:694](../../../js/tickets.js#L694) | Implemented |
+| Each step checked on submit; the form opens the step to fix | `initFormProblem`, `initProblem` [initform.js:221](../../../js/initform.js#L221), [tickets.js:632](../../../js/tickets.js#L632) | Implemented |
+| Finalize (with edits, PM decides charter and teams) | `finalizeDialog`, `confirmFinalize`, `approveInit`, `ensureProject` [initform.js:303](../../../js/initform.js#L303), [tickets.js:991](../../../js/tickets.js#L991) | Implemented |
+| Return with reason | `returnDialog` [tickets.js:1022](../../../js/tickets.js#L1022) | Implemented |
+| Set the version later; it moves the tasks to the version | `versionDialog` [tickets.js:1037](../../../js/tickets.js#L1037) | Implemented |
+| Working-day timeline with public holidays | `finishOf`, `recalcTimeline`, `holidayPanel` [initform.js:8-44](../../../js/initform.js#L8-L44) | Implemented |
+| View a finalized initialization, every section | `viewInit` [initform.js:322](../../../js/initform.js#L322) | Implemented |
+| List by step: Waiting for draft, Waiting for PM, Returned, Finalized, All; each role opens on its own step | `initPage` [tickets.js:1195](../../../js/tickets.js#L1195) | Implemented |
 
-**What the draft does**
-
-| Part | Rule | Evidence |
-|---|---|---|
-| Starts from | One block per project in Development's pick-up, the ticket's BA codes and the projects the PM already put on the ticket. A ticket with none opens with one empty block. | `draftStartProjects` [tickets.js:670](../../../js/tickets.js#L670) |
-| Project | A type-to-search box; *New project…* is in the list. A name that is not in the list is refused. | `initFields`, `initProjectChanged` |
-| Version | Optional, typed, never chosen from a list. The box suggests the versions that could come next (for v1.3.4: v1.3.5, v1.4.0, v2.0.0; for v1.0: v1.1, v2.0) and shows the project's latest. An initialization always starts a new version, so a version the project already has is refused; so is it in *Set version*. Changing the project clears the box. | `nextVersions`, `existingVersion` [tickets.js:543](../../../js/tickets.js#L543), [tickets.js:606](../../../js/tickets.js#L606) |
-| Related projects | Optional. Each ticked project can name an existing version (*Any version* by default). The project being initialized is not offered. They show as "Project v1.0" on the sheet and the ticket. | `relatedText` [tickets.js:599](../../../js/tickets.js#L599) |
-| Related teams | Every team shows whether it is already on the ticket. A team already on the ticket starts ticked, since it is involved. | `involveRows` [tickets.js:586](../../../js/tickets.js#L586) |
-| Task owners | Under a project, its own crew is listed first as *On this project*. Directors are not listed. | `memberOptions` [tickets.js:513](../../../js/tickets.js#L513) |
-| Submit | If the draft leaves out a project the teams recorded, or adds one they did not, the leader is asked to confirm. Removing a block that has text in it also asks. | `confirmDraft`, `removeInitBlock` [tickets.js:681](../../../js/tickets.js#L681), [tickets.js:628](../../../js/tickets.js#L628) |
-
-**What the PM does when finalizing.** The PM verifies the related teams, then finalizes. A team not yet on the ticket joins as *Waiting*, or as *Open* (waiting for its chief) when *Start now* is ticked. A team that is already *Waiting* can be started the same way. A team already on the ticket keeps its status; the project initialization is recorded on its assignment (`forInits`) and the history says "also involved in …". If the ticket was only Approved and a team now starts, it becomes In Progress.
-
-The charter defaults to *Required* for Action Plan tickets and *Not required* for Unplanned Requests; the leader or PM can change it ([tickets.js:494](../../../js/tickets.js#L494)).
+Earlier sample initializations that still have *size* and *effort* show the timeline's dates instead when it has any; finalizing removes the old fields.
 
 ### Project charter
 
-A charter carries the version's scope **and** its SDLC delivery plan. The PM signs first, then the Deputy Director, then the Director. Management does not log in, so the PM records the Deputy Director's and Director's signatures with the date each one signed ([signoff.js:1-5](../../../js/signoff.js#L1-L5)).
+A charter carries the version's scope **and** its SDLC delivery plan. The page and the print follow DICT's paper Project Charter. The PM signs first, then the Deputy Director, then the Director. Management does not log in, so the PM records the Deputy Director's and Director's signatures with the date each one signed ([signoff.js:1-5](../../../js/signoff.js#L1-L5)).
 
 ```mermaid
 flowchart TD
-  S(["Approved initialization<br/>with charter Required"]) --> P1
+  S(["Finalized initialization"]) --> P0
   subgraph PM["Project Manager"]
-    P1["Create charter (Draft)"]
-    P2["Edit objective and scope;<br/>plan the SDLC: activities, due dates, order"]
+    P0["Project Charter → Add Charter:<br/>pick the initialization (grouped by ticket)"]
+    P1["Review the template in 6 steps;<br/>Save draft or Create charter (Draft)"]
+    P2["Edit charter sections;<br/>plan the SDLC: activities, due dates, order"]
     P3["Sign as PM"]
-    P4["Print for signature"]
+    P4["Print for signature<br/>(charter + timeline annex)"]
     P5["Record Deputy Director's signature<br/>(date not before the PM's)"]
     P6["Record Director's signature"]
     P7["Revise and sign again"]
@@ -96,35 +109,92 @@ flowchart TD
     G{"Plan has gaps?<br/>(no activity, or one without a due date)"}
     S1["Waiting for Deputy Director<br/>Plan locked"]
     S2["Waiting for Director"]
-    S3["Approved by Management<br/>Plan frozen as baseline<br/>Plan unlocked; changes shown against it"]
+    S3["Approved by Management<br/>Plan and charter text frozen as baseline"]
     S4["Returned for Revision<br/>Plan unlocked"]
-    S5["Changed · sign again<br/>(plan dates, activities or scope<br/>differ from the baseline)"]
+    S5["Changed · sign again<br/>(plan, a charter section, the resource<br/>or the timeline annex differs)"]
     S6["Revision n: Draft<br/>last approval kept; baseline kept<br/>until the Director signs"]
   end
   P8["Sign the changes as PM"]
-  P1 --> P2 --> P3 --> G
+  P0 --> P1 --> P2 --> P3 --> G
   G -->|"Yes"| P2
   G -->|"No"| S1 --> P4 --> P5 --> S2 --> P6 --> S3
   S1 -->|"Deputy returns (reason)"| S4
   S2 -->|"Director returns (reason)"| S4
   S4 --> P7 --> G
-  S3 -->|"PM changes plan or scope"| S5 --> P8 --> S6 --> G
+  S3 -->|"PM changes plan or charter"| S5 --> P8 --> S6 --> G
 ```
 
-**Combined charter.** One charter can cover several finalized initializations of the **same ticket**. The PM picks a *base project* when creating it and ticks the others to cover. The base version gives the charter its version, PM and SDLC plan; the objective lists each project's scope, size and deliverable. There is one set of three signatures. Each covered initialization points at the charter, and its Version Detail reads *Planned in charter CH-xxx (base: …)*. The PM can add or remove covered projects while the charter is Draft or Returned (*Change combined projects*). *Create charter* and *Change combined projects* also show **Teams and tasks in this charter**: one block per project (the base, plus each ticked project). The PM ticks or unticks related teams (a team can be removed only while Waiting; a team already working stays) and adds, edits or removes tasks (only Not Started ones). A new team joins as Waiting; one already on the ticket gets the project recorded on it. Each change is added to the ticket history. Signing off the base version closes every covered version ([tickets.js](../../../js/tickets.js) `charterDialog`, `confirmCharter`; [signoff.js](../../../js/signoff.js)).
+**Add charter.** *Project Charter → Add Charter* lists only finalized initializations that have no charter yet, grouped by ticket. *Charter required* ones come first; *Not required* ones stay listed in case the decision changes. Each has *Create charter*, or *Continue draft* when a charter draft was saved (`pickCharterInit` [charterform.js:331](../../../js/charterform.js#L331)).
 
-A change to an approved charter must be signed again (decided 16 Dec 2026). The system compares the plan and the objective with the approved baseline. When they differ, the charter shows *Changed · sign again* with the list of changes, and the PM gets the step in Work Package. *Sign the changes as PM* keeps the earlier approval in the charter's revisions and starts the three signatures again. The old baseline stays until the Director signs, and that signature makes the new plan the baseline ([sdlc.js:110-135](../../../js/sdlc.js#L110-L135)).
+**The charter list.** The list has no *Edit*: a charter is changed on its own page, where the signing rules apply. Each row has *Open*, and *Delete* only on a Draft (the administrator can delete any charter) (`CHARTER_LIST` [pages.js:574](../../../js/pages.js#L574)). The version never changes: it comes from the initialization, so another version needs its own charter.
+
+**The charter template.** *Create charter* opens the paper template in six steps, so the PM reviews and revises what the system offers before the charter exists (`charterDialog` [tickets.js:1219](../../../js/tickets.js#L1219), `charterTemplateSteps` [charterform.js:297](../../../js/charterform.js#L297)):
+
+1. **Projects:** the base project and the others of the same ticket it also covers.
+2. **Project and sponsor:** sponsor, project owner, project leader, coordinators, request date.
+3. **Problem and objective:** problem, its reference (MoM, letter, DT), objective.
+4. **Scope and deliverables:** scope, dimension, deliverables.
+5. **Project resource:** member, position and role, responsibility, bureau or group.
+6. **Timeline:** the same task cards as the initialization; the annex the charter prints.
+
+**What is filled in for the PM.** Each field shows where its value comes from. The PM can overwrite any of them; a value left as offered stays linked to its source (`charterPull`, `applyCharterTemplate` [charterform.js:27](../../../js/charterform.js#L27), [charterform.js:318](../../../js/charterform.js#L318)).
+
+| Section | Filled in from | Left for the PM |
+|---|---|---|
+| Project name, code, version, PM | Project and version records | — |
+| Sponsor, owner, leader, coordinators, request date | Project owner, "IT Director", the project's coordinators, the ticket's request or decision date | Sponsor |
+| Problem, objective | The initialization; else the ticket's impact and expected outcome | Problem reference |
+| Scope, dimension, deliverables | The covered initializations (scopes numbered I., II. …) | — |
+| Risks | Open risks of the version and covered versions in the risk register | Ranks, risk owners |
+| Project resource | The PM, coordinators, each team's chief, leaders and members on the ticket; Development from the initialization's team | Officer positions (ranks) |
+| Milestones | The SDLC delivery plan | — |
+| Timeline annex | The initialization's timeline, read from the tasks it made on the ticket (No, predecessor, days kept). A charter without an initialization timeline uses the ticket's tasks. *Fill again from the ticket* reloads it. | — |
+| Attachments | The ticket's reference documents and its MoM / DT / letter documents | — |
+
+**Teams come from the timeline.** There is no separate teams step: when the charter is created, a team with a task in the timeline is linked to that project, and one not yet on the ticket joins as *Waiting*. No team is taken off. The timeline is the charter's plan; it does not change the teams' real tasks. A team the charter adds is marked as added by it, so deleting the charter can take it away again (`applyTeams` [tickets.js:1191](../../../js/tickets.js#L1191)).
+
+**Save draft.** *Save draft* keeps every step, including the covered projects and the timeline, on the base initialization. Work Package shows *Finish the charter draft for …* with *Continue* (`saveCharterDraft` [charterform.js:309](../../../js/charterform.js#L309)).
+
+**Charter Detail.** The page shows the paper's nine numbered sections with a jump strip: 1 Project and sponsor, 2 Problem and objective, 3 Scope and deliverables, 4 Risks, 5 Project resource, 6 Milestones, 7 Approval, 8 Timeline annex, 9 Attachments. *Edit charter* opens the same steps (without *Projects*); the timeline panel has *Edit timeline* (`charterEditDialog` [charterform.js:231](../../../js/charterform.js#L231)). The delivery plan editor sits under the milestones.
+
+| Button on Charter Detail | When | Evidence |
+|---|---|---|
+| *Edit charter* | While the charter can be edited (Draft or Returned; the administrator can override, logged) | `canEditCharter` |
+| *Change PM* | Draft or Returned. Logged with the old and new PM. | `charterPmDialog`, `saveCharterPm` [charterform.js:344](../../../js/charterform.js#L344) |
+| *Record signed copy* / *Change signed copy* | Once Approved by Management (the administrator at any time). The share-drive path shows under the buttons. | `charterCopyDialog`, `saveCharterCopy` [charterform.js:358](../../../js/charterform.js#L358) |
+| *Print for signature* | Always | `printCharter` |
+
+([sdlc.js:274-278](../../../js/sdlc.js#L274-L278))
+
+**Delete a charter.** Only a Draft can be deleted; the administrator can delete any charter, and the delete is logged. Deleting it:
+
+- frees its initializations: they show again in *Add charter*, and their teams are worked out again from the ticket;
+- removes the teams the charter added that are still *Waiting* with nobody picked, unless another initialization still needs them;
+- keeps every team that has been picked up or started, and every task, document and timesheet: these belong to the initialization and the teams, not the charter;
+- writes one history entry on each ticket, for example *Charter CH-016 deleted: Back in Add charter: GDT HomeTax … v2.2. Removed with the charter (still Waiting): Database Management*.
+
+The confirmation lists all of this before anything happens, ticket by ticket: what goes back to *Add charter*, which teams are removed and which stay, and, for a charter that is not a Draft, its status and who signed it (`charterDeleteEffects`, `freeCharterInits` [charterform.js:374-392](../../../js/charterform.js#L374-L392), `deleteMessage` [pages.js:932](../../../js/pages.js#L932)). Charters created before this change carry no *added by* mark, so deleting one frees its initializations but removes no team.
+
+**Print.** The paper layout in Khmer and English: the header table, each section, risks, resource, expected dates, milestones, and the Deputy Director's and Director's approval rows. A new page carries the **timeline annex**: No, item, predecessor, days, start, finish and a bar for each month, signed by the Director (approved), the Deputy Director (verified) and the PM (prepared) (`printCharter`, `charterAnnex` [charterform.js:257](../../../js/charterform.js#L257), [charterform.js:277](../../../js/charterform.js#L277)).
+
+**Combined charter.** One charter can cover several finalized initializations of the **same ticket**. The base version gives the charter its version, PM and SDLC plan; the scope lists each project's. There is one set of three signatures. Each covered initialization points at the charter, and its Version Detail reads *Planned in charter CH-xxx (base: …)*. While the charter is Draft or Returned, *Change combined projects* adds or removes covered projects; that dialog still shows each project's teams and tasks. Signing off the base version closes every covered version ([tickets.js](../../../js/tickets.js) `charterDialog`, `confirmCharter`; [signoff.js](../../../js/signoff.js)).
+
+A change to an approved charter must be signed again (decided 16 Dec 2026). The system compares the plan, each charter section, the project resource and the timeline annex with what the Director signed. When they differ, the charter shows *Changed · sign again* with the list of changes (for example *Project sponsor changed*, *Timeline annex changed*), and the PM gets the step in Work Package. *Sign the changes as PM* keeps the earlier approval in the charter's revisions and starts the three signatures again. The old baseline stays until the Director signs ([sdlc.js:104-135](../../../js/sdlc.js#L104-L135), `charterTextChanges` [charterform.js:118](../../../js/charterform.js#L118)).
 
 | Step | Evidence | Status |
 |---|---|---|
-| Create from initialization (objective built from scope, size and deliverable) | `createCharter` [tickets.js:969-978](../../../js/tickets.js#L969-L978) | Implemented |
-| Charter Detail: approval status, signatures, objective and scope, delivery plan | `pages.charterdetail` [sdlc.js:265-283](../../../js/sdlc.js#L265-L283) | Implemented |
-| PM's signature only when the plan has no gaps | `SIGN_KINDS.charters.gate`, `planGaps` [signoff.js:21-29](../../../js/signoff.js#L21-L29), [sdlc.js:93-99](../../../js/sdlc.js#L93-L99) | Implemented |
+| Add charter: finalized initializations without a charter, grouped by ticket | `pickCharterInit` [charterform.js:331](../../../js/charterform.js#L331) | Implemented |
+| List without Edit; Delete only on a Draft (administrator: any, logged) | `CHARTER_LIST` [pages.js:574](../../../js/pages.js#L574) | Implemented |
+| Change PM; record the signed copy | `charterPmDialog`, `charterCopyDialog` [charterform.js:344](../../../js/charterform.js#L344), [charterform.js:358](../../../js/charterform.js#L358) | Implemented |
+| Delete frees the initializations and removes the still-Waiting teams it added; the confirmation lists what happens | `charterDeleteEffects`, `freeCharterInits`, `deleteMessage` [charterform.js:374](../../../js/charterform.js#L374), [pages.js:932](../../../js/pages.js#L932) | Implemented |
+| Create from the reviewed template, or save a draft | `charterDialog`, `confirmCharter`, `saveCharterDraft` [tickets.js:1219](../../../js/tickets.js#L1219), [tickets.js:1264](../../../js/tickets.js#L1264) | Implemented |
+| Charter Detail: nine sections, approval, delivery plan | `pages.charterdetail`, `charterForm` [sdlc.js:269](../../../js/sdlc.js#L269), [charterform.js:139](../../../js/charterform.js#L139) | Implemented |
+| PM's signature only when the plan has no gaps | `SIGN_KINDS.charters.gate`, `planGaps` [signoff.js:21-29](../../../js/signoff.js#L21-L29), [sdlc.js:97](../../../js/sdlc.js#L97) | Implemented |
 | Signatures in order; a date cannot be before the previous signer's; return needs a reason | `signDialog`, `saveSign` [signoff.js:72-111](../../../js/signoff.js#L72-L111) | Implemented |
-| Plan locked while waiting for signatures (the administrator can override, logged) | `planEditor` [sdlc.js:173-182](../../../js/sdlc.js#L173-L182) | Implemented |
-| Director's signature captures the baseline: each activity's due date and the target | `captureBaseline` [sdlc.js:101-107](../../../js/sdlc.js#L101-L107) | Implemented |
-| A change to the plan or scope after approval must be signed again (PM → Deputy Director → Director); the earlier approval is kept as a revision | `charterChanges`, `needsResign`, `startResign` [sdlc.js:110-135](../../../js/sdlc.js#L110-L135) | Implemented |
-| Print for signature: the form with three signature boxes | `printCharter` [signoff.js:215-223](../../../js/signoff.js#L215-L223) | Implemented |
+| Plan and charter locked while waiting for signatures (the administrator can override, logged) | `planEditor`, `canEditCharter` [sdlc.js:176](../../../js/sdlc.js#L176), [charterform.js:125](../../../js/charterform.js#L125) | Implemented |
+| Director's signature captures the baseline: due dates, target and charter text | `captureBaseline` [sdlc.js:104](../../../js/sdlc.js#L104) | Implemented |
+| A change after approval must be signed again; the earlier approval is kept as a revision | `charterChanges`, `needsResign`, `startResign` [sdlc.js:114-135](../../../js/sdlc.js#L114-L135) | Implemented |
+| Print: paper charter and timeline annex | `printCharter`, `charterAnnex` [charterform.js:257](../../../js/charterform.js#L257) | Implemented |
 | Signed copy | A share-drive path or file name; no upload | UI Only |
 
 Charter statuses: `Draft`, `Waiting for Deputy Director`, `Waiting for Director`, `Approved by Management`, `Returned for Revision`.
@@ -157,17 +227,19 @@ Project Detail has a *Teams on this project* panel with one row per team (`teamP
 | Register | Fields | Workflow | Status |
 |---|---|---|---|
 | Documents ([pages.js:424](../../../js/pages.js#L424)) | Type (15 DICT types, from Project Charter to Project Sign-off Form), title, work unit, ticket, BA code, project & version, status, collected on, last updated, share-drive location | The PM collects each document and sets *Collected*, *Collected (soft copy only)* or *Missing*. Missing documents show on the version's Overview and the sign-off review. | Implemented (no upload) |
-| Risks ([pages.js:425](../../../js/pages.js#L425)) | Version, title, severity, owner, status | Open → Monitoring → Closed. Open High risks show in Work Package (Follow-up) and the *Risks & Exceptions* report. | Implemented |
+| Risks ([pages.js:425](../../../js/pages.js#L425)) | Version, title, severity, owner, status, risk reduction action | Open → Monitoring → Closed. Open High risks show in Work Package (Follow-up) and the *Risks & Exceptions* report. | Implemented |
 
 ## Observations
 
 - **Documents are not uploaded.** The PM records where each file is on the share drive.
 - **The signed copy of a charter is a typed path.**
+- **The timeline is a plan, not the tasks.** Editing the charter's timeline does not change the teams' tasks; *Fill again from the ticket* brings their current dates back in.
+- **Officer positions and signer names are typed.** The officer accounts do not hold ranks yet.
 - **A changed charter keeps working on the old baseline until the Director signs again.** Teams can follow the new dates in the meantime; nothing blocks them.
 - **Project Control → Project Management is not this module** (N1).
 
 ## Proposed improvements
 
 1. Upload documents and signed copies, or link to them on the share drive with a check that the path exists.
-2. Decide whether changes to an approved plan need new signatures (Q2).
+2. Keep officer ranks on the account so the charter's project resource fills in positions.
 3. Show a project's source tickets with their BA codes on the Projects list as well as on Project Detail.

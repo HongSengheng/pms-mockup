@@ -20,6 +20,13 @@ db.timesheets ||= [
     rows: [{ task: "TSK-007", hours: [0, 7, 7, 6, 7] }, { task: "", label: OTHER_ROW, hours: [8, 1, 1, 2, 1] }] },
   { id: "TS-004", officer: "Officer D", week: "2026-12-07", status: "Returned", submittedOn: "2026-12-11", returnedBy: "Bureau Chief", returnedOn: "2026-12-12", note: "", reason: "Monday has 8 hours under Other. Please say in the note what they were.",
     rows: [{ task: "TSK-007", hours: [0, 8, 0, 2, 4] }, { task: "TSK-013", hours: [0, 0, 8, 6, 4] }, { task: "", label: OTHER_ROW, hours: [8, 0, 0, 0, 0] }] },
+  // Human Resource System v1.0.0: the hours behind its sign-off's SDLC weights.
+  ...[["TS-006", "Officer B", "2026-10-05", "TSK-004", [7, 7, 6, 7, 6]], ["TS-007", "Officer C", "2026-10-19", "TSK-019", [8, 7, 8, 7, 6]], ["TS-008", "Officer C", "2026-10-26", "TSK-019", [6, 6, 5, 4, 3]],
+    ["TS-009", "Officer H", "2026-11-23", "TSK-024", [4, 6, 6, 0, 0]], ["TS-010", "QA Tester A", "2026-11-30", "TSK-020", [7, 7, 7, 6, 6]], ["TS-011", "QA Tester B", "2026-12-07", "TSK-021", [6, 6, 5, 6, 4]],
+    ["TS-012", "Officer E", "2026-11-30", "TSK-028", [5, 5, 4, 4, 3]], ["TS-013", "Officer F", "2026-12-07", "TSK-031", [3, 4, 4, 0, 0]], ["TS-014", "Officer G", "2026-12-07", "TSK-033", [2, 3, 3, 2, 0]],
+    // Tax on Income - ToI e-Filing v1.3.4: the hotfix, for SO-027.
+    ["TS-015", "QA Tester A", "2026-12-07", "TSK-023", [0, 6, 5, 0, 0]], ["TS-016", "Officer H", "2026-12-07", "TSK-025", [0, 3, 2, 0, 0]], ["TS-017", "Officer M", "2026-12-07", "TSK-035", [0, 2, 0, 0, 0]], ["TS-018", "Deploy Officer A", "2026-12-07", "TSK-036", [0, 0, 3, 0, 0]]]
+    .map(([id, officer, week, task, hours]) => ({ id, officer, week, status: "Approved", submittedOn: new Date(Date.parse(week) + 4 * 864e5).toISOString().slice(0, 10), ...signed, note: "", reason: "", rows: [{ task, hours }, { task: "", label: OTHER_ROW, hours: hours.map((h) => 8 - h) }] })),
 ];
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri"];

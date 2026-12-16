@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders the business analysis diagrams to SVG and PNG.
+# Renders the business analysis diagrams to SVG.
 #
 #   Mermaid  : extracted from the ```mermaid blocks in the .md files, rendered with mmdc
 #   PlantUML : the .puml files under use-cases/, rendered with plantuml
@@ -36,7 +36,9 @@ MERMAID_MAP=(
   "business-processes/backlog-action-plan.md|1|backlog-action-plan-flow"
   "business-processes/backlog-action-plan.md|2|backlog-unplanned-request-flow"
   "business-processes/backlog-action-plan.md|3|backlog-assign-teams-flow"
-  "business-processes/backlog-action-plan.md|4|backlog-team-assignment-states"
+  "business-processes/backlog-action-plan.md|4|backlog-pickup-flow"
+  "business-processes/backlog-action-plan.md|5|backlog-edit-pickup-flow"
+  "business-processes/backlog-action-plan.md|6|backlog-team-assignment-states"
   "business-processes/business-analysis.md|1|business-analysis-flow"
   "business-processes/project-management.md|1|project-initialization-flow"
   "business-processes/project-management.md|2|project-charter-flow"
@@ -86,7 +88,6 @@ render_mermaid() {
     extract_block "$ROOT/$file" "$n" > "$tmp/$name.mmd"
     if [ ! -s "$tmp/$name.mmd" ]; then echo "No mermaid block $n in $file" >&2; exit 1; fi
     "$MMDC" ${cfg[@]+"${cfg[@]}"} -q -c "$tmp/config.json" -b white -i "$tmp/$name.mmd" -o "$OUT_BP/$name.svg"
-    "$MMDC" ${cfg[@]+"${cfg[@]}"} -q -c "$tmp/config.json" -b white -s 2 -i "$tmp/$name.mmd" -o "$OUT_BP/$name.png"
     echo "mermaid  $name"
   done
   rm -rf "$tmp"
@@ -102,7 +103,6 @@ render_plantuml() {
     # Drop the diagram name after @startuml so the output file takes the descriptive name.
     sed "s/^@startuml.*/@startuml/" "$ROOT/use-cases/$file" > "$tmp/$name.puml"
     $PLANTUML -tsvg -o "$OUT_UC" "$tmp/$name.puml"
-    $PLANTUML -tpng -Sdpi=150 -o "$OUT_UC" "$tmp/$name.puml"
     echo "plantuml $name"
   done
   rm -rf "$tmp"

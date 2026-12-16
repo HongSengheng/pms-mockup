@@ -29,6 +29,7 @@ rectangle "Work Queue and team boards" {
   usecase "UC-05 Assign SDLC teams\n(9 teams, start now or later)" as UC05
   usecase "Reopen a Done team" as REOPEN
   usecase "UC-06 Pick up and choose crew\n(leader, members, P)" as UC06
+  usecase "UC-74 Edit pick-up\n(change crew, add project or BA code)" as UC74
   usecase "UC-07 Break down into tasks" as UC07
   usecase "UC-08 Work the ticket on the board\n(start, send for review, remark)" as UC08
   usecase "UC-09 Update task status and %\n(members: own tasks only)" as UC09
@@ -53,6 +54,8 @@ PC --> UC11
 MG ..> UC02 : decides;\nrecorded by PM
 MG ..> UC04 : decides;\nrecorded by PM
 CH --> UC06
+CH --> UC74
+UC74 .> UC06 : <<extend>>
 CH --> UC08
 CH --> UC07
 CH --> UC09

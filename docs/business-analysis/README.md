@@ -1,12 +1,12 @@
-# IT-PMS business process and use case analysis
+# DICT-PMS business process and use case analysis
 
-This folder describes what the DICT IT-PMS frontend does today: its business processes, who does what, and where the implementation stops short of the intended project lifecycle. Every statement points to the source file that shows it.
+This folder describes what the DICT-PMS frontend does today: its business processes, who does what, and where the implementation stops short of the intended project lifecycle. Every statement points to the source file that shows it.
 
 The analysis covers the working tree of this repository as of **16 Dec 2026**. It replaces the 10 Dec 2026 edition. [What changed since 15 Dec](#what-changed-since-15-dec-2026) and [What changed since 10 Dec](#what-changed-since-10-dec-2026) list the main differences.
 
 ## What the frontend is
 
-The IT-PMS frontend is a clickable mockup:
+The DICT-PMS frontend is a clickable mockup:
 
 - **No backend.** There are no `fetch`, XHR or `/api` calls anywhere. All records are sample data in the JavaScript files and are saved in the browser's localStorage under `dict-pms-mockup-v3` ([js/app.js:20-45](../../js/app.js#L20-L45)). The *API endpoint* column in the traceability matrix therefore reads "None" throughout.
 - **No URL routes.** Screens are keys passed to `go(key)` ([js/app.js:48-62](../../js/app.js#L48-L62)). The traceability matrix uses those keys as routes.
@@ -37,7 +37,7 @@ Because of this, the documents describe **frontend behaviour only**. Backend bus
 | [business-processes/business-analysis.md](business-processes/business-analysis.md) | Business Analyst work: BA codes, Flow and UI/UX cards, user demo, printed documents |
 | [business-processes/project-management.md](business-processes/project-management.md) | Project initialization, projects, charters with three signatures, documents, risks, pause and health |
 | [business-processes/version-management.md](business-processes/version-management.md) | Versions, progress from tasks, version detail, builds |
-| [business-processes/sdlc-workflow.md](business-processes/sdlc-workflow.md) | SDLC delivery plan and baseline, progress, SDLC Overview, release and three-signature sign-off |
+| [business-processes/sdlc-workflow.md](business-processes/sdlc-workflow.md) | SDLC delivery plan and baseline, progress, SDLC Overview, release, three-signature sign-off and the paper sign-off form |
 | [business-processes/development-integration.md](business-processes/development-integration.md) | Development team, DB requests (DBR001), Jenkins build and DEV deployment, GitLab |
 | [business-processes/qa-uat.md](business-processes/qa-uat.md) | QA requests (FQA03, FQA04), betas, UAT, RQA05, production approval and deployment |
 | [business-processes/reporting.md](business-processes/reporting.md) | Dashboard, Work Package, management and admin reports, weekly timesheets |
@@ -46,7 +46,7 @@ Because of this, the documents describe **frontend behaviour only**. Backend bus
 | [use-cases/module-use-cases/](use-cases/module-use-cases/) | One PlantUML use case diagram per module |
 | [traceability-matrix.md](traceability-matrix.md) | Every use case against actor, route, files, actions, API and status |
 
-Business process flows use Mermaid, and use case diagrams use PlantUML. Each process file puts **Current implementation** first and keeps **Proposed improvements** in a separate section at the end. [diagrams/render.sh](diagrams/render.sh) renders both to SVG and PNG in [diagrams/](diagrams/).
+Business process flows use Mermaid, and use case diagrams use PlantUML. Each process file puts **Current implementation** first and keeps **Proposed improvements** in a separate section at the end. [diagrams/render.sh](diagrams/render.sh) renders both to SVG in [diagrams/](diagrams/).
 
 ## Headline findings
 
@@ -58,6 +58,27 @@ Business process flows use Mermaid, and use case diagrams use PlantUML. Each pro
 6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are tracked as share-drive paths, not uploaded. Officers and bureaus cannot be edited or deleted. Three business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
 
 See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-comparison) for the full comparison.
+
+## What changed since 16 Dec 2026
+
+| Area | Change |
+|---|---|
+| Project initialization | Follows the paper *Initiation-Timeline* template in 8 steps: projects, problem and objective, scope and deliverables (with dimension), risks, Development team, needs (six Yes / No / Don't know questions), dates and remark, timeline. Size and effort are gone; the timeline replaces them. The leader and the PM can save a draft ([project-management.md](business-processes/project-management.md#project-initialization)) |
+| Timeline | One card per task: item and project (a related project too), team and owner, predecessor, days, start, finish. Finish dates skip weekends and public holidays; tasks over 10 working days are flagged. Tasks move up and down; predecessors follow |
+| Public holidays | System Settings → Public holidays, used by every timeline ([administration.md](business-processes/administration.md#system-settings-audit-and-look)) |
+| Charter template | Create charter opens the paper template in 6 steps (projects, project and sponsor, problem and objective, scope and deliverables, project resource, timeline). Fields are filled in from the system and can be revised; Save draft keeps it for later. The *Teams and tasks* step is gone: the timeline names the teams |
+| Charter page and print | Nine numbered sections as on paper, Edit charter, and a printed timeline annex with a month chart and three signatures. A change to any section, the resource or the timeline after approval is signed again |
+| Add charter | Lists only finalized initializations without a charter, grouped by ticket |
+| Delivery plan | Templates are New system, Enhancement and Fix bug; each activity can take a start date |
+| Sample data | AP-028-1 has the new initialization fields, a risk and a two-task timeline; CH-014 has a sponsor, owner, problem and reference |
+| Sign-off form | The sign-off has a *Sign-off form* tab and prints DICT's paper Project Sign-off: header, planned and actual development dates with durations in working days and weeks, objective / scope / deliverables, project resource with SDLC weights (each person's share of timesheet hours, frozen when the PM signs), four comments the PM ticks with the system's suggestion, and the Deputy Director's and Director's signatures. The PM's signature is kept but not printed; the request date is the day the PM signs ([sdlc-workflow.md](business-processes/sdlc-workflow.md#the-sign-off-form-dicts-paper-project-sign-off)) |
+| Sign-off samples | One sign-off per status: SO-028 Draft, SO-027 Returned, SO-026 Waiting for Deputy Director, new SO-029 (HomeTax v2.1) Waiting for Director, SO-021 Signed Off; timesheets for HRS v1.0.0 and ToI e-Filing v1.3.4 |
+| Edit pick-up | The chief can change a pick-up while the team is Assigned, In Progress or In Review: people, lead, projects, BA codes and weights. The status stays; work already started cannot be removed; the change goes into the ticket history ([backlog-action-plan.md](business-processes/backlog-action-plan.md#edit-pick-up-change-the-crew-after-pick-up)) |
+| Edit pick-up as admin | The administrator can also correct a pick-up after the team is Done; the dialog warns, and the history marks it *admin override*. BA codes saved before Flow and UI/UX stages stay one card when edited ([backlog-action-plan.md](business-processes/backlog-action-plan.md#edit-pick-up-change-the-crew-after-pick-up)) |
+| Sign-off list | No Edit; filters (With the PM, With management, Signed off); signature line, actual finish against plan, tickets and what to note; *Add Sign-off* picks a version ready to close; *Record signed copy*; Delete only on a Draft ([sdlc-workflow.md](business-processes/sdlc-workflow.md#the-sign-off-list-and-add-sign-off)) |
+| Charter list and page | No Edit in the list; *Change PM* and *Record signed copy* on the charter page; Delete only on a Draft. Deleting frees the initializations and removes the still-Waiting teams the charter added; tasks stay ([project-management.md](business-processes/project-management.md#project-charter)) |
+| Delete confirmation | Says what goes and what stays before anything is deleted: for a charter, ticket by ticket; for a sign-off, that the version goes back to Add Sign-off; for a signed record, who signed it |
+| Sample data | VER-014 Receiving Payment System v1.2 is released (FQA03-2026-024) and ready for sign-off |
 
 ## What changed since 15 Dec 2026
 
@@ -71,7 +92,7 @@ See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-co
 | Project initialization | The draft starts from the projects already recorded. The version is typed, optional, and always new (next versions are suggested; one the project already has is refused). Related projects can name a version. Related teams show who is already on the ticket; the PM verifies them and can start the waiting ones ([project-management.md](business-processes/project-management.md#project-initialization)) |
 | Data | A ticket's projects are derived from what teams recorded (BA codes, project crews, initializations) and are no longer typed into the ticket. Teams that picked up carry one crew per project in the sample data. A project's lead lives in one place, the saved project team; the old *Project leads* field is gone from the project form |
 | Combined charter | One charter covers several finalized initializations of the same ticket. The PM picks a *base project* (its version, PM and SDLC plan) and ticks the others, in *Create charter*, *Change combined projects* or the Add Charter form. The base version's sign-off closes all of them. Version Detail reads *Planned in charter … (base: …)* ([project-management.md](business-processes/project-management.md#project-charter)) |
-| Charter review | When the charter is made, the PM reviews and revises each covered project's teams (add; remove while Waiting) and tasks (add, edit or remove while Not Started). Changes go into the ticket history |
+| Charter review | When the charter is made, the PM reviews and revises each covered project's teams (add; remove while Waiting) and tasks (add, edit or remove while Not Started). Changes go into the ticket history. *Replaced on 16 Dec 2026 by the charter's Timeline step* |
 | Sample data | AP-033 has three finalized initializations (HomeTax Web v2.2, ToI Admin v1.1, ToI e-Filing v1.3.5) with no charter, to try combining |
 
 ## What changed since 10 Dec 2026

@@ -83,6 +83,7 @@ Every change is written to the audit log. See [actors-and-roles.md](../actors-an
 | Step | Evidence | Status |
 |---|---|---|
 | General: default reporting period, timezone, GitLab and Jenkins integration on/off | `settingsForm` [pages.js:1218-1222](../../../js/pages.js#L1218-L1222) | UI Only (stored, never read) |
+| Public holidays: date and name; add and remove. The project initialization and charter timelines skip them, with weekends, when working out finish dates. The sample list has Cambodia's 2026–2027 holidays | `holidayPanel`, `addHoliday`, `removeHoliday` [initform.js:33-49](../../../js/initform.js#L33-L49) | Implemented (browser storage) |
 | Integrations: GitLab, Jenkins, Telegram status | [admin.js:274](../../../js/admin.js#L274) | UI Only |
 | Audit history: account changes, record saves and deletes, decisions and signatures, SDLC changes, assignments, requests, plus each QA request's log | `logAdmin`, `auditTable` [admin.js:49-52](../../../js/admin.js#L49-L52), [admin.js:106-109](../../../js/admin.js#L106-L109) | Implemented (browser storage) |
 | Reset all demo data (administrator) | `resetData` [app.js:41-45](../../../js/app.js#L41-L45) | Implemented (mockup feature) |

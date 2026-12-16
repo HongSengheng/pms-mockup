@@ -17,10 +17,11 @@ const ACTIVITIES = [
   ["train", "Training", "TRNB", ["media"]],
   ["prod", "Production Deployment", "ITIB", ["qa", "sec"]],
 ];
+// Which activities each kind of work needs; the PM can still switch any of them on or off.
 const TEMPLATES = {
   "New system": ACTIVITIES.map((a) => a[0]),
-  "Bug fix": ["dev", "roll", "qa", "sec", "prod"],
-  "DB change": ["dbd", "dev", "roll", "qa", "sec", "prod"],
+  Enhancement: ["ba", "dbd", "dev", "roll", "qa", "sec", "ins", "prod"],
+  "Fix bug": ["dev", "roll", "qa", "sec", "prod"],
 };
 const workflows = {}; // version id -> activities
 const newWorkflow = () =>
@@ -106,6 +107,7 @@ function captureBaseline(c) {
   c.baseline = Object.fromEntries((workflows[v.id] || []).filter((a) => a.on).map((a) => [a.key, a.due]));
   c.baselineTarget = c.target = planTarget(v);
   c.baselineScope = c.objective || "";
+  c.baselineText = charterSnap(c); // every section of the form as the Director signed it
   delete c.changes;
 }
 // What changed in the plan or the scope since management approved the charter.
@@ -119,8 +121,7 @@ function charterChanges(c) {
     if (a.on && (a.due || "") !== (was || "")) return [`${name}: due ${was ? shortDate(was) : "not set"} → ${a.due ? shortDate(a.due) : "not set"}`];
     return [];
   });
-  if (c.baselineScope !== undefined && (c.objective || "") !== c.baselineScope) out.push("Objective and scope changed");
-  return out;
+  return out.concat(charterTextChanges(c));
 }
 // An approved charter whose plan or scope has changed since: the changes must be signed again (PM, Deputy Director, Director).
 const needsResign = (c) => c?.status === "Approved by Management" && charterChanges(c).length > 0;
@@ -196,13 +197,14 @@ function planEditor(v) {
     return [
       `<label><input type="checkbox" ${edit} ${a.on ? "checked" : ""} onchange="setSetup('${a.key}','on',this.checked)"> <b>${name}</b></label>`,
       bureau,
+      a.on ? (() => { const s = activityStart(v, a); return can ? `<input type="date" value="${esc(a.start || "")}" onchange="setSetup('${a.key}','start',this.value)" title="${s.auto && s.on ? "Empty: starts the day after what it waits for, " + shortDate(s.on) : ""}">${s.auto && s.on ? `<small class="muted">auto ${shortDate(s.on)}</small>` : ""}` : s.on ? shortDate(s.on) : "—"; })() : "—",
       a.on ? (can ? `<input type="date" value="${esc(a.due)}" onchange="setSetup('${a.key}','due',this.value)">` : a.due ? shortDate(a.due) : '<span class="muted">Not set</span>') : '<span class="muted">Not required</span>',
       !a.on || !i ? "—" : `<details><summary>${a.after.map((k) => info(k)[1]).join(", ") || "Nothing"}</summary>${depends}</details>`,
       ...was(a),
     ];
   });
   const target = planTarget(v), late = base && c.baselineTarget && target && target !== c.baselineTarget ? ` <span class="muted">(approved ${shortDate(c.baselineTarget)})</span>` : "";
-  return panel("Delivery plan (SDLC)", note + templates + sampleRows([["Activity", "Bureau", "Due date", "Starts after", ...(base ? ["Approved date"] : [])], ...rows]) +
+  return panel("Delivery plan (SDLC)", note + templates + sampleRows([["Activity", "Bureau", "Start", "Due date", "Starts after", ...(base ? ["Approved date"] : [])], ...rows]) +
     `<p>Target from the plan: <b>${target ? shortDate(target) : "not set"}</b>${late}</p>`);
 }
 
@@ -270,19 +272,25 @@ pages.charterdetail = () => {
   const v = versionOfCharter(c), edit = allowed("projects"), drafting = /Draft|Returned/.test(c.status);
   const gaps = v ? planGaps(v) : "The charter's version no longer exists.", req = v ? (workflows[v.id] || []).filter((a) => a.on) : [];
   const actions = [
-    edit ? button("Edit details", `openForm('charters','${c.id}')`) : "",
+    canEditCharter(c) ? button("Edit charter", `charterEditDialog('${c.id}')`, true) : "",
+    edit && drafting ? button("Change PM", `charterPmDialog('${c.id}')`) : "",
+    edit && (c.status === "Approved by Management" || role === "admin") ? button(c.file ? "Change signed copy" : "Record signed copy", `charterCopyDialog('${c.id}')`) : "",
     button("Print for signature", `printCharter('${c.id}')`),
   ].filter(Boolean).join(" ");
   const base = baselineOf(c);
   return head(`Charter ${esc(c.id)} · ${esc(c.version)}`, v ? `Plans <a class="link" onclick="openVersion('${v.id}')">${esc(c.version)}</a>. Draft the scope and the SDLC plan together; then the PM signs, then the Deputy Director, then the Director.` : "") +
     `<div class="cards">${metric("Approval status", charterState(c), `${SIGNERS.filter((x) => signsOf(c)[x.key]).length} of 3 signatures`)}${metric("Target", charterTarget(c) ? shortDate(charterTarget(c)) : "Not set", base && c.baselineTarget ? "Approved " + shortDate(c.baselineTarget) : "From the delivery plan")}${metric("SDLC activities", req.length, v && workflows[v.id] ? `${workflows[v.id].length - req.length} not required` : "No plan yet")}${metric("Project Manager", esc(c.pm || "—"), "")}</div>` +
     (actions ? `<div class="filters">${actions}</div>` : "") +
+    (c.file ? `<p class="muted">Signed copy: <span class="docpath">${esc(c.file)}</span></p>` : "") +
     (edit && drafting && gaps ? `<div class="notice">Before the PM signs: ${gaps}</div>` : "") +
     (needsResign(c) ? `<div class="notice"><b>Changed since the approval${c.decisionOn ? " of " + shortDate(c.decisionOn) : ""}. The changes must be signed again.</b><ul>${charterChanges(c).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${["admin", "pm"].includes(role) ? button("Sign the changes as PM", `startResign('${c.id}')`, true) : '<span class="muted">Waiting for the PM to sign the changes.</span>'}</div>`
       : c.rev && c.status !== "Approved by Management" && c.changes?.length ? `<div class="notice">Revision ${c.rev}: signing these changes again.<ul>${c.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "") +
-    panel("Signatures", `<p class="muted">The PM signs first, then the Deputy Director, then the Director. The Director's signature approves the charter and freezes its plan as the baseline.</p>${signBoxes(c, "charters")}`) +
     ((c.covers || []).length ? panel("Projects covered", `<p class="muted">Base: <b>${esc(c.version)}</b>. The base version's plan and sign-off apply to all of them.</p><ul>${c.covers.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`) : "") +
     (edit && drafting && c.ticket ? `<div class="filters">${button("Change combined projects", `charterDialog('${c.ticket}','${c.base}','${c.id}')`)}</div>` : "") +
-    panel("Objective and scope", `<p class="prewrap">${esc(c.objective || "")}</p>${c.file ? `<p class="muted">Signed copy: ${esc(c.file)}</p>` : ""}`) +
-    (v ? planEditor(v) : "");
+    charterNav() +
+    panel(`<span class="kh">ការស្នើសុំដាក់ឱ្យដំណើរការគម្រោង</span> Project Charter`, `<p class="muted">In the order of DICT's paper charter. Fields marked <small class="pulled">from …</small> are filled in from the system; the PM types the rest with <b>Edit charter</b>.${awaitingApproval(c) ? " The charter is waiting for signatures, so it cannot be changed now." : ""}</p>${charterForm(c)}${c.file ? `<p class="muted">Signed copy: ${esc(c.file)}</p>` : ""}`) +
+    charterRiskPanel(c, canEditCharter(c)) + charterResourcePanel(c, canEditCharter(c)) + charterMilestonePanel(c) +
+    (v ? planEditor(v) : "") +
+    anchored(7, panel(secTitle(7, "ការអនុម័ត", "Approval"), `<p class="muted">The PM signs first, then the Deputy Director, then the Director. The Director's signature approves the charter and freezes its plan as the baseline.</p>${signBoxes(c, "charters")}`)) +
+    charterTimelinePanel(c) + charterAttachPanel(c);
 };

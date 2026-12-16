@@ -57,7 +57,7 @@ const db = {
   ],
   versions: [
     { id: "VER-001", project: "Tax on Income - ToI e-Filing", version: "v1.3.3", start: "2026-09-01", target: "2026-12-31", status: "In Progress", progress: 65 },
-    { id: "VER-002", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "v2.1", start: "2026-09-15", target: "2026-12-10", status: "In Progress", progress: 82 },
+    { id: "VER-002", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "v2.1", start: "2026-09-15", target: "2026-12-10", status: "In Progress", progress: 100 },
     { id: "VER-003", project: "Tax Certificate Management System", version: "v1.7", start: "2026-06-01", target: "2026-11-30", status: "In Progress", progress: 100 },
     { id: "VER-004", project: "Human Resource System", version: "v1.0.0", start: "2026-10-01", target: "2026-12-30", status: "In Progress", progress: 70 },
     { id: "VER-005", project: "Tax on Income - ToI e-Filing", version: "v1.3.4", start: "2026-12-06", target: "2026-12-31", status: "In Progress", progress: 40 },
@@ -70,6 +70,8 @@ const db = {
     { id: "VER-011", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "v2.2", start: "2026-12-07", target: "2027-01-29", status: "Planning", progress: 0 },
     { id: "VER-012", project: "Tax on Income - ToI e-Filing (Admin)", version: "v1.1", start: "2026-12-07", target: "2027-01-29", status: "Planning", progress: 0 },
     { id: "VER-013", project: "Tax on Income - ToI e-Filing", version: "v1.3.5", start: "2026-12-07", target: "2027-01-29", status: "Planning", progress: 0 },
+    // Released on 27 Nov with no sign-off yet: the version Add Sign-off offers.
+    { id: "VER-014", project: "Receiving Payment System", version: "v1.2", start: "2026-09-01", target: "2026-11-30", status: "In Progress", progress: 100 },
     { id: "VER-009", project: "Tax Certificate Management System for Officer", version: "v1.0", start: "2026-11-02", target: "2027-03-31", status: "In Progress", progress: 15 },
   ],
   actions: [
@@ -112,8 +114,11 @@ const db = {
       // Sample: two drafts waiting for the PM, one on an existing project (new version), one on a new project.
       inits: [
         { id: "AP-028-1", team: "Development", project: "Receiving Payment System", version: "v2.0", scope: "Add KHQR as a payment method at the counter and online", size: "Medium", effort: "4", effortUnit: "weeks", charter: "Required", deliverable: "KHQR payment screens, API integration and test note", projects: ["GDT HomeTax / Cambodia Tax Administration System (App)"], teams: ["Database Management", "Quality Assurance"],
-          tasks: [{ unit: "Development", title: "KHQR API integration", owner: "Officer A", start: "2026-12-16", due: "2027-01-08" }, { unit: "Database Management", title: "Payment table changes", owner: "Officer C", start: "2026-12-16", due: "2026-12-23" }], status: "Submitted", by: "Developer Leader", submittedOn: "2026-12-12" },
-        { id: "AP-028-2", team: "Development", project: "KHQR Payment Gateway", version: "v1.0", scope: "A shared gateway that other systems call to create and confirm KHQR payments", size: "Large", effort: "2", effortUnit: "months", charter: "Required", deliverable: "Gateway service and API documentation", projects: ["Receiving Payment System"], teams: ["Security Assurance"], tasks: [], status: "Submitted", by: "Developer Leader", submittedOn: "2026-12-12" },
+          group: "AP-028-G1", problem: "Taxpayers can pay only by bank transfer or cash at the counter, and queue at peak times.", objective: "Taxpayers pay by scanning a KHQR code, at the counter and online.",
+          usage: "Counter officers of the Receiving Payment System; taxpayers on HomeTax App.", risks: [{ risk: "The bank's KHQR API changes during development", impact: "Medium", action: "Agree a fixed API version with the bank" }],
+          devTeam: [{ name: "Officer A", resp: "Lead the team; develop API" }, { name: "Officer N", resp: "Develop UI" }], needs: { charter: "Yes", ba: "Yes", db: "Yes", training: "Don't know", video: "No", instruction: "Don't know" }, unsure: ["Training", "Instruction"], expStart: "2026-12-16", expEnd: "",
+          tasks: [{ no: 1, unit: "Database Management", title: "Payment table changes", owner: "Officer C", days: 5, start: "2026-12-16", due: "2026-12-22" }, { no: 2, unit: "Development", title: "KHQR API integration", owner: "Officer A", pred: 1, days: 12, start: "2026-12-23", due: "2027-01-08" }], status: "Submitted", by: "Developer Leader", submittedOn: "2026-12-12" },
+        { id: "AP-028-2", group: "AP-028-G1", team: "Development", project: "KHQR Payment Gateway", version: "v1.0", scope: "A shared gateway that other systems call to create and confirm KHQR payments", size: "Large", effort: "2", effortUnit: "months", charter: "Required", deliverable: "Gateway service and API documentation", projects: ["Receiving Payment System"], teams: ["Security Assurance"], tasks: [], status: "Submitted", by: "Developer Leader", submittedOn: "2026-12-12" },
       ],
       history: [
         { at: "1 Dec 2026, 10:00", by: "Project Manager", event: "Registered", detail: "" },
@@ -223,7 +228,7 @@ const db = {
     { id: "CH-012", version: "Human Resource System v1.0.0", pm: "PM B", objective: "Staff records, leave and payroll inputs in one system for DICT HR", target: "2026-12-30", status: "Approved by Management", decisionOn: "2026-09-25", decidedBy: "Director", submittedOn: "2026-09-18",
       signs: { pm: { by: "PM B", on: "2026-09-18", recordedBy: "Project Manager" }, deputy: { by: "Deputy Director", on: "2026-09-22", ref: "Signed paper", recordedBy: "Project Manager" }, director: { by: "Director", on: "2026-09-25", ref: "MoM 25 Sep 2026", recordedBy: "Project Manager" } }, file: "Charter HRS v1.0.0 signed.pdf",
       baseline: { ba: "2026-10-20", dbd: "2026-10-31", dev: "2026-11-20", roll: "2026-11-25", qa: "2026-12-09", sec: "2026-12-05", ins: "2026-12-10", media: "2026-12-15", train: "2026-12-22", prod: "2026-12-30" }, baselineTarget: "2026-12-30" },
-    { id: "CH-014", version: "Tax on Income - ToI e-Filing v1.3.3", pm: "PM A", objective: "Tax reporting enhancements", target: "2026-12-31", status: "Waiting for Director", submittedOn: "2026-12-08", file: "",
+    { id: "CH-014", version: "Tax on Income - ToI e-Filing v1.3.3", pm: "PM A", objective: "Tax reporting enhancements", sponsor: "GDT Deputy Director General", owner: "DLT Director", requestedOn: "2026-11-02", problem: "Officers find mismatches between the ToI e-Filing reports and the filed returns, and correct them by hand each month.", problemRef: "MoM 30 Oct 2026 with DLT", target: "2026-12-31", status: "Waiting for Director", submittedOn: "2026-12-08", file: "",
       signs: { pm: { by: "PM A", on: "2026-12-08", recordedBy: "Project Manager" }, deputy: { by: "Deputy Director", on: "2026-12-11", ref: "Signed paper", recordedBy: "Project Manager" } } },
     { id: "CH-015", version: "Enterprise Audit System v1.0", pm: "PM C", objective: "Track audit cases, findings and follow-ups in one system instead of spreadsheets", status: "Draft", createdOn: "2026-12-10", file: "", signs: {} },
   ],
@@ -246,7 +251,7 @@ const db = {
     { id: "DOC-124", type: "Entity Relationship Diagram", title: "ERD Human Resource System", code: "", unit: "Database Management", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-10-30", status: "Collected", collectedOn: "2026-10-31", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\ERD HRS.pdf" },
     { id: "DOC-125", type: "Data Dictionary", title: "Data dictionary HRS v1.0.0", code: "", unit: "Database Management", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-11-02", status: "Collected (soft copy only)", collectedOn: "2026-11-03", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\Data dictionary HRS.xlsx" },
     { id: "DOC-116", type: "Testing Report", title: "UAT round 1 report HRS", code: "", unit: "Quality Assurance", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-12-11", status: "Collected", collectedOn: "2026-12-12", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\UAT round 1 report.pdf" },
-    { id: "DOC-117", type: "QA Result Report (RQA05)", title: "RQA05-2026-027 · Tax on Income - ToI e-Filing v1.3.4", code: "", unit: "Quality Assurance", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", updatedOn: "2026-12-09", status: "Collected", collectedOn: "2026-12-10", link: "IT-PMS RQA05-2026-027" },
+    { id: "DOC-117", type: "QA Result Report (RQA05)", title: "RQA05-2026-027 · Tax on Income - ToI e-Filing v1.3.4", code: "", unit: "Quality Assurance", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", updatedOn: "2026-12-09", status: "Collected", collectedOn: "2026-12-10", link: "DICT-PMS RQA05-2026-027" },
     { id: "DOC-118", type: "Other", title: "Vulnerability scan report HRS", code: "", unit: "Security Assurance", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-12-04", status: "Collected", collectedOn: "2026-12-05", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\Vulnerability scan.pdf" },
     { id: "DOC-119", type: "Other", title: "Certificate renewal record", code: "", unit: "Security Assurance", ticket: "UP-013", version: "", updatedOn: "2026-12-12", status: "Missing", collectedOn: "", link: "" },
     { id: "DOC-120", type: "Other", title: "HRS user guide v1.0", code: "", unit: "Instruction", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-12-11", status: "Collected (soft copy only)", collectedOn: "2026-12-12", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\HRS user guide v1.0.docx" },
@@ -254,12 +259,51 @@ const db = {
     { id: "DOC-122", type: "Other", title: "Training attendance list HRS", code: "", unit: "Training", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "", status: "Missing", collectedOn: "", link: "" },
     { id: "DOC-123", type: "Other", title: "Deployment record ToI v1.3.4 hotfix", code: "", unit: "Deployment", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", updatedOn: "2026-12-09", status: "Collected", collectedOn: "2026-12-10", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.4\\Deployment record.pdf" }
   ],
-  risks: [{ id: "RSK-001", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Open regression defects", severity: "High", owner: "R&DB Lead", status: "Open" }],
+  risks: [{ id: "RSK-001", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Open regression defects", severity: "High", owner: "R&DB Lead", status: "Open", action: "Fix the open defects first; QA retests before the release request" },
+    { id: "RSK-002", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Team members moved to other urgent projects", severity: "Medium", owner: "PM A", status: "Monitoring", action: "Agree the crew with the R&D Chief before each phase" }],
   // The PM signs, then the Deputy Director, then the Director. The PM records management's signatures.
   signoffs: [
-    { id: "SO-021", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", preparedBy: "PM B", status: "Signed Off", signs: { pm: { by: "PM B", on: "2026-09-03", recordedBy: "Project Manager" }, deputy: { by: "Deputy Director", on: "2026-09-07", ref: "Signed paper", recordedBy: "Project Manager" }, director: { by: "Director", on: "2026-09-10", ref: "DT 2026/0912", recordedBy: "Project Manager" } } },
-    { id: "SO-026", version: "Tax Certificate Management System v1.7", preparedBy: "PM C", status: "Waiting for Deputy Director", signs: { pm: { by: "PM C", on: "2026-12-08", note: "Released 28 Nov; the user manual is still being printed.", recordedBy: "Project Manager" } } },
-    { id: "SO-027", version: "Tax on Income - ToI e-Filing v1.3.4", preparedBy: "PM A", status: "Draft", signs: {} },
+    // One sample per stage: Signed Off (SO-021), Waiting for Director (SO-029), Waiting for Deputy Director (SO-026),
+    // Returned (SO-027) and Draft (SO-028). The older versions have no charter, so their form text is saved on the sign-off;
+    // SO-028 shows a form filled in from its approved charter and the timesheets, with the comments only suggested.
+    { id: "SO-021", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", preparedBy: "PM B", status: "Signed Off",
+      signs: { pm: { by: "PM B", on: "2026-09-03", recordedBy: "Project Manager" }, deputy: { by: "Deputy Director", on: "2026-09-07", ref: "Signed paper", recordedBy: "Project Manager" }, director: { by: "Director", on: "2026-09-10", ref: "DT 2026/0912", recordedBy: "Project Manager" } },
+      fields: { sponsor: "GDT Director General", owner: "GDT Deputy Director General (Taxpayer Services)", leader: "IT Director", coordinators: "Coordinator A, Coordinator B",
+        objective: "Let taxpayers file and pay the monthly taxes online instead of at the tax branch.",
+        scope: "HomeTax (Web) v2.0:\n- Taxpayer profile update\n- Monthly returns: prepayment on profit, salary tax, VAT\n- Online payment through partner banks\nExcluded: the annual tax on income return (ToI e-Filing).",
+        deliverables: "HomeTax v2.0 on production, user guide, training video, three classroom sessions for taxpayers' accountants." },
+      actualStart: "2026-03-02", actualEnd: "2026-08-27",
+      resource: [{ name: "PM B", position: "Project Manager", resp: "Manage and follow up the project", group: "Project management team" }, { name: "Coordinator A", position: "Project Coordinator", resp: "Coordinate with GDT departments", group: "Project management team" },
+        { name: "Officer B", position: "Team Leader", resp: "Business analysis: lead", group: "Research and development" }, { name: "Officer A", position: "Team Leader", resp: "Development: lead; payment API", group: "Research and development" }, { name: "Officer N", position: "Team Member", resp: "Development: filing screens", group: "Research and development" },
+        { name: "Officer C", position: "Team Leader", resp: "Database design and migration", group: "Data management" }, { name: "QA Tester A", position: "Team Member", resp: "UAT and regression", group: "Quality assurance" },
+        { name: "Officer H", position: "Team Leader", resp: "Security scan and production deployment", group: "IT infrastructure" }, { name: "Officer G", position: "Team Leader", resp: "Classroom training", group: "Training" }, { name: "Officer F", position: "Team Leader", resp: "Training video", group: "Media" }],
+      hours: { "Officer B": 180, "Officer A": 420, "Officer N": 360, "Officer C": 150, "QA Tester A": 210, "Officer H": 60, "Officer G": 48, "Officer F": 40 },
+      comments: { document: true, scope: true, quality: true, time: true } },
+    { id: "SO-029", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", preparedBy: "PM B", status: "Waiting for Director",
+      signs: { pm: { by: "PM B", on: "2026-12-12", note: "Released one day late: the bank's test environment was down on 9 Dec.", recordedBy: "Project Manager" }, deputy: { by: "Deputy Director", on: "2026-12-14", ref: "Signed paper", recordedBy: "Project Manager" } },
+      fields: { sponsor: "GDT Director General", owner: "GDT Deputy Director General (Taxpayer Services)", leader: "IT Director", coordinators: "Coordinator A",
+        objective: "Add KHQR payment and e-receipts to HomeTax.", scope: "HomeTax (Web) v2.1:\n- Pay by KHQR from the return screen\n- E-receipt by email after payment\nExcluded: refunds.", deliverables: "HomeTax v2.1 on production, updated user guide." },
+      actualStart: "2026-09-15", actualEnd: "2026-12-11",
+      resource: [{ name: "PM B", position: "Project Manager", resp: "Manage and follow up the project", group: "Project management team" }, { name: "Officer A", position: "Team Leader", resp: "KHQR integration", group: "Research and development" },
+        { name: "Officer N", position: "Team Member", resp: "E-receipt screens", group: "Research and development" }, { name: "Officer I", position: "Team Member", resp: "Payment tables", group: "Data management" },
+        { name: "QA Tester B", position: "Team Member", resp: "UAT", group: "Quality assurance" }, { name: "Deploy Officer A", position: "Team Member", resp: "Production deployment", group: "IT infrastructure" }, { name: "Officer E", position: "Team Leader", resp: "User guide update", group: "IT services" }],
+      hours: { "Officer A": 210, "Officer N": 160, "Officer I": 40, "QA Tester B": 96, "Deploy Officer A": 12, "Officer E": 24 },
+      comments: { document: true, scope: true, quality: true, time: false } },
+    { id: "SO-026", version: "Tax Certificate Management System v1.7", preparedBy: "PM C", status: "Waiting for Deputy Director",
+      signs: { pm: { by: "PM C", on: "2026-12-08", note: "Released 28 Nov; the user manual is still being printed.", recordedBy: "Project Manager" } },
+      fields: { sponsor: "GDT Director General", owner: "Director of Tax Certificates", leader: "IT Director", coordinators: "Coordinator B",
+        objective: "Issue tax compliance certificates online with a QR code anyone can check.", scope: "Tax Certificate Management System v1.7:\n- Online request and payment\n- Certificate with QR code\n- Public check page\nExcluded: certificates for officers (separate system).",
+        deliverables: "TCM v1.7 on production, printed user manual, public check page." },
+      actualStart: "2026-06-01", actualEnd: "2026-11-28",
+      resource: [{ name: "PM C", position: "Project Manager", resp: "Manage and follow up the project", group: "Project management team" }, { name: "Officer B", position: "Team Leader", resp: "Business analysis", group: "Research and development" },
+        { name: "Officer N", position: "Team Member", resp: "Development", group: "Research and development" }, { name: "Officer C", position: "Team Leader", resp: "Database", group: "Data management" },
+        { name: "QA Tester A", position: "Team Member", resp: "UAT", group: "Quality assurance" }, { name: "Officer J", position: "Team Member", resp: "User manual", group: "IT services" }],
+      hours: { "Officer B": 120, "Officer N": 380, "Officer C": 90, "QA Tester A": 140, "Officer J": 56 },
+      comments: { document: false, scope: true, quality: true, time: true } },
+    { id: "SO-027", version: "Tax on Income - ToI e-Filing v1.3.4", preparedBy: "PM A", status: "Returned", signs: {},
+      returned: { by: "Deputy Director", on: "2026-12-12", reason: "Attach RQA05-2026-027, and say in the scope that this hotfix fixes the session timeout only.", recordedBy: "Project Manager", recordedOn: "2026-12-12" },
+      fields: { sponsor: "GDT Director General", owner: "DLT Director", leader: "IT Director", coordinators: "Coordinator A",
+        objective: "Stop officers being signed out while they file.", scope: "ToI e-Filing v1.3.4 hotfix: the session timeout fix.", deliverables: "v1.3.4 on production." } },
     { id: "SO-028", version: "Human Resource System v1.0.0", preparedBy: "PM A", status: "Draft", signs: {} },
   ],
   tasks: [
@@ -441,10 +485,10 @@ const REG = {
   versions: { prefix: "VER", title: "Version", fields: [["project", "Project", () => db.projects.map((p) => p.name)], ["version", "Version"], ["start", "Start date", "date"], ["target", "Target date", "date"], ["status", "Status", VERSION_STATUS], ["progressOverride", "Progress override %", "number", true, { hint: "Leave empty: progress comes from the version's tasks" }], ["progressReason", "Reason for the override", "text", true]] },
   actions: { prefix: "AP", title: "Action", fields: [["title", "Action title (KH)"], ["titleEn", "Action title (EN)", "text", true], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date"], ["target", "Planned finish", "date"], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["status", "Status", ["Draft", "Approved", "In Progress", "Completed", "On Hold"]], ["decisionOn", "Approval date", "date", true], ["decidedBy", "Approved by", ["", ...MANAGEMENT], true], ["decisionRef", "Approval reference", "text", true, { hint: "Action Plan 2026 · MoM 12 Jan 2026" }], ["outcome", "Expected outcome", "textarea", true], ["remark", "PM remark", "textarea", true]] },
   unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title (KH)"], ["titleEn", "Request title (EN)", "text", true], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["requestedOn", "Requested date", "date", true], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date", true], ["target", "Planned finish", "date", true], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["decisionOn", "Decision date", "date", true], ["decidedBy", "Decided by", ["", ...MANAGEMENT], true], ["status", "Status (after approval)", ["Not started", "In Progress", "Completed", "On Hold"]], ["impact", "Impact / justification", "textarea"], ["refDocs", "Reference documents", { refs: true }, true], ["remark", "PM remark", "textarea", true]] },
-  charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["coverIds", "Also cover (finalized initializations of the same ticket)", { cover: true }, true], ["objective", "Objective and scope", "textarea"], ["file", "Signed copy (file name)", "text", true]], onchange: "charterCovers" },
+  charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["coverIds", "Also cover (finalized initializations of the same ticket)", { cover: true }, true], ["file", "Signed copy (file name)", "text", true]], onchange: "charterCovers" },
   // Field 5 is optional: { show(record) } hides a field that does not apply (it keeps its value), { hint } is a placeholder.
   documents: { prefix: "DOC", title: "Document", onchange: "docCascade", fields: [["type", "Document type", DOC_TYPES], ["title", "Title"], ["unit", "Work unit", () => ["", ...Object.values(UNITS)], true, { show: () => !onUnitPage() }], ["ticket", "Ticket", teamTickets, true], ["code", "BA code", (r) => codesFor(r.ticket), true, { show: isBA }], ["version", "Project & Version", (r) => versionsFor(r.ticket, r.code), true], ["status", "Status", DOC_STATUS], ["collectedOn", "Collected on", "date", true], ["updatedOn", "Last updated", "date", true], ["link", "Location on the share drive", "text", true, { hint: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\…" }]] },
-  risks: { prefix: "RSK", title: "Risk", fields: [["version", "Project / Version", versionNames], ["title", "Risk or issue"], ["severity", "Severity", ["High", "Medium", "Low"]], ["owner", "Owner"], ["status", "Status", ["Open", "Monitoring", "Closed"]]] },
+  risks: { prefix: "RSK", title: "Risk", fields: [["version", "Project / Version", versionNames], ["title", "Risk or issue"], ["severity", "Severity", ["High", "Medium", "Low"]], ["owner", "Owner"], ["status", "Status", ["Open", "Monitoring", "Closed"]], ["action", "Risk reduction action", "textarea", true]] },
   signoffs: { prefix: "SO", title: "Sign-off", fields: [["version", "Project / Version", versionNames], ["preparedBy", "Prepared by (PM)", () => namesWithAccess("Project Manager")], ["file", "Signed copy (share-drive path)", "text", true, { hint: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\…\\Sign-off signed.pdf" }]] },
   tasks: { prefix: "TSK", title: "Task", fields: [["title", "Task"], ["ticket", "Ticket", ticketChoices, true], ["code", "BA code", "text", true], ["unit", "Work unit", Object.values(UNITS)], ["project", "Project", () => ["", ...db.projects.map((p) => p.name)], true], ["version", "Version", () => ["", ...versionNames()], true], ["owner", "Owner(s)", { owners: () => officerNames() }, true], ["assignedOn", "Assign date", "date", true], ["start", "Start date", "date", true], ["due", "Due date", "date", true], ["status", "Status", TASK_STATUS], ["progress", "Progress %", "number", true, { hint: "0 when Not Started, 100 when Done; set it while the task is in progress" }], ["finishedOn", "Finished", "date", true], ["label", "Label", { labels: true }, true]] },
   labels: { prefix: "LBL", title: "Label", fields: [["unit", "Work unit", Object.values(UNITS)], ["name", "Label name"], ["color", "Colour", { swatch: LABEL_COLORS }]] },
@@ -525,7 +569,9 @@ function saveDecision(form, name, id) {
 }
 // The charter and sign-off lists show the decision date and who decided under the status.
 // Charter lists open the charter (scope and SDLC plan together); the target comes from the plan.
-const CHARTER_LIST = { extra: (r) => `<a class="link" onclick="openCharter('${r.id}')">Open</a> ·`, derived: [["Approval status", (r) => `<span class="stack">${charterState(r)}${signChain(r)}</span>`], ["Target (from plan)", (r) => (charterTarget(r) ? shortDate(charterTarget(r)) : '<span class="muted">Not planned</span>')]] };
+// A charter is changed on its own page (Edit charter, Change PM, Change combined projects), never in a record form.
+// Only a Draft is deleted (the administrator can delete any); deleting frees its initializations for Add charter.
+const CHARTER_LIST = { form: () => "pickCharterInit()", can: (r) => !r && allowed("projects"), canDelete: (r) => allowed("projects") && (r.status === "Draft" || role === "admin"), extra: (r) => `<a class="link" onclick="openCharter('${r.id}')">Open</a> ·`, derived: [["Approval status", (r) => `<span class="stack">${charterState(r)}${signChain(r)}</span>`], ["Target (from plan)", (r) => (charterTarget(r) ? shortDate(charterTarget(r)) : '<span class="muted">Not planned</span>')]] };
 const DECISION_MERGE = (name) => [{ label: name === "charters" ? "Approval status" : "Status", keys: name === "charters" ? ["status", "decisionOn", "decidedBy"] : ["status"], cell: (r) => show("status", r.status) + decisionLine(name, r) }];
 // The local date (Cambodia is UTC+7: toISOString would give yesterday before 7 a.m.).
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -882,12 +928,37 @@ function saveForm(event, name, id) {
   if (created) toast(`Reference code ${id} generated${name === "actions" || name === "unplanned" ? " — use it to trace this item later" : ""}.`);
   logAdmin(`Saved ${REG[name].title} ${id}`, currentPage);
 }
+// The delete confirmation says what goes and what stays, so nobody deletes blind.
+function deleteMessage(name, r) {
+  const what = `${REG[name]?.title || "record"} ${r.id}`.trim(), label = r.version || r.name || r.title || "";
+  const lines = [`Delete ${what}${label ? ` (${label})` : ""}?`, ""];
+  const signed = SIGNERS.filter((x) => signsOf(r)[x.key]).map((x) => x.label);
+  if (name === "charters" || name === "signoffs") {
+    if (r.status !== "Draft") lines.push(`It is ${r.status}${signed.length ? `, signed by ${signed.join(", ")}` : ""}. Only the admin can delete it, and the delete is logged.`, "");
+  }
+  if (name === "charters") {
+    const effects = charterDeleteEffects(r);
+    if (effects.length) lines.push("What happens:");
+    for (const { t, freed, removed, kept } of effects) {
+      if (freed.length) lines.push(`• ${t.id}: ${freed.map(iniLabel).join(", ")} goes back to Add charter`);
+      if (removed.length) lines.push(`• ${t.id}: ${removed.map((a) => a.team).join(", ")} removed (added by this charter, nobody picked up yet)`);
+      if (kept.length) lines.push(`• ${t.id}: ${kept.join(", ")} stays (already picked up)`);
+    }
+    if (!effects.length) lines.push("No ticket initialization is linked to it.");
+    lines.push("", `Tasks, documents and timesheets stay.${effects.some((e) => e.freed.length) ? " The PM can make a new charter for the freed projects." : ""}`);
+  } else if (name === "signoffs") {
+    lines.push(`${r.version} goes back to the Add sign-off list. Tickets, tasks and timesheets stay.`);
+    if (r.file) lines.push(`The signed copy (${r.file}) is no longer linked.`);
+  } else lines.push("This cannot be undone.");
+  return lines.join("\n");
+}
 function removeRecord(name, id) {
   const record = db[name].find((r) => r.id === id);
   if (name === "projects" && db.versions.some((v) => v.project === record.name)) return alert("Delete this project's versions first.");
   if (name === "versions" && isUsed(record)) return alert("Delete the tasks, documents and other records of this version first.");
-  if (!confirm(`Delete ${id}?`)) return;
+  if (!confirm(deleteMessage(name, record))) return;
   db[name].splice(db[name].indexOf(record), 1);
+  if (name === "charters") freeCharterInits(record);
   logAdmin(`Deleted ${REG[name].title} ${id}`, currentPage);
 }
 
@@ -1262,7 +1333,7 @@ const pages = {
   workspace: workspacePage,
   versiondetail: versionPage,
   documents: () => head("Document Tracking", "Documents each team produces, where they are on the share drive, and their review status.") + register("documents", { merge: DOC_MERGE }),
-  signoff: () => head("Project Sign-off", "The PM signs once every ticket of the version is Completed, then the Deputy Director and the Director. Review a sign-off to see everything about the version before signing.") + register("signoffs", SIGNOFF_LIST),
+  signoff: () => head("Project Sign-off", "The PM signs once every ticket of the version is Completed, then the Deputy Director and the Director. Review a sign-off to see everything about the version before signing.") + signoffList(),
   adminreport: adminReport,
   managementreport: managementPage,
   systemsettings: settingsForm,

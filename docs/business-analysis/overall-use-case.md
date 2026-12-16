@@ -1,10 +1,10 @@
 # Overall use case model
 
-The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-cases.puml). Detailed diagrams per module are in [use-cases/module-use-cases/](use-cases/module-use-cases/). Rendered SVG and PNG files are in [diagrams/use-cases/](diagrams/use-cases/); re-render them with [diagrams/render.sh](diagrams/render.sh).
+The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-cases.puml). Detailed diagrams per module are in [use-cases/module-use-cases/](use-cases/module-use-cases/). Rendered SVG files are in [diagrams/use-cases/](diagrams/use-cases/); re-render them with [diagrams/render.sh](diagrams/render.sh).
 
 ## How to read the diagrams
 
-- **System boundary:** the `DICT IT-PMS` rectangle. Packages inside it follow the sidebar menu groups.
+- **System boundary:** the `DICT-PMS` rectangle. Packages inside it follow the sidebar menu groups.
 - **Actors:** the business actors, plus the PMS Administrator as a supporting system actor. Every actor specializes **Any officer**, which covers what anyone can do: view the dashboard, Work Package and reports, trace a ticket, export CSV, switch the style.
 - **Chief, Team Leader and Team Member** stand for the role of the officer's own bureau or team. Where a step belongs to one team (for example the QA Leader), the use case name says so.
 - **Management** (Director and Deputy Director) decides outside the system. A dotted line labelled *recorded by PM* shows a decision or signature the PM enters for them.
@@ -31,15 +31,15 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 
 | Diagram | Covers | Use cases |
 |---|---|---|
-| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, boards, tasks, Work Package, Trace, meetings | UC-01 to UC-13, UC-66 |
+| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, pick-up and Edit pick-up, boards, tasks, Work Package, Trace, meetings | UC-01 to UC-13, UC-66, UC-74 |
 | [business-analysis.puml](use-cases/module-use-cases/business-analysis.puml) | BA codes, Flow and UI/UX cards, user demo | UC-14 to UC-15 |
-| [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization, charter, signatures | UC-16 to UC-24 |
+| [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization, charter, signatures | UC-16 to UC-24, UC-71, UC-75 |
 | [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, pause, versions, documents, risks | UC-25 to UC-31 |
-| [sdlc-workflow.puml](use-cases/module-use-cases/sdlc-workflow.puml) | SDLC plan and progress, SDLC Overview, sign-off | UC-32 to UC-38 |
+| [sdlc-workflow.puml](use-cases/module-use-cases/sdlc-workflow.puml) | SDLC plan and progress, SDLC Overview, sign-off and its paper form | UC-32 to UC-38, UC-73 |
 | [development-jenkins.puml](use-cases/module-use-cases/development-jenkins.puml) | DB requests, Jenkins, GitLab | UC-39 to UC-42 |
 | [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA requests, betas, UAT, RQA05, production | UC-43 to UC-51 |
 | [reporting-timesheet.puml](use-cases/module-use-cases/reporting-timesheet.puml) | Dashboard, reports, weekly timesheets, export | UC-52 to UC-58 |
-| [administration.puml](use-cases/module-use-cases/administration.puml) | Officers, bureaus, permissions, menus, settings, audit, style | UC-59 to UC-65 |
+| [administration.puml](use-cases/module-use-cases/administration.puml) | Officers, bureaus, permissions, menus, settings, public holidays, audit, style | UC-59 to UC-65, UC-72 |
 
 Each use case ID is traced to its route, files and status in [traceability-matrix.md](traceability-matrix.md).
 
@@ -49,7 +49,7 @@ The same screen behaves differently by role:
 
 | Screen | Difference |
 |---|---|
-| Every register | Add, Edit and Delete follow the register's permission (`tickets`, `projects` or `documents`); PM and Coordinator by default ([js/pages.js:459-460](../../js/pages.js#L459-L460)) |
+| Every register | Add, Edit and Delete follow the register's permission (`tickets`, `projects` or `documents`); PM and Coordinator by default ([js/pages.js:459-460](../../js/pages.js#L459-L460)). Charters and sign-offs have no Edit in the list and can be deleted only as a Draft (administrator: any). Every delete asks first and says what goes and what stays (`deleteMessage` [js/pages.js:932](../../js/pages.js#L932)) |
 | Team boards | A card's button appears only for roles that act for that team (`canPick`, `canWork`, `canReview`, [js/tickets.js:165-168](../../js/tickets.js#L165-L168)); others see what the card is waiting for |
 | Charter and sign-off | The PM's signature only for `pm` and the administrator; the Deputy Director's and Director's for roles with the signature permission |
 | SDLC plan | Editable by PM and Coordinator; locked while the charter waits for signatures, except for the administrator |

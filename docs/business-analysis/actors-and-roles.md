@@ -56,7 +56,7 @@ The two names look alike but mean different things.
 | | **Team Leader** | **Project lead** |
 |---|---|---|
 | What it is | An account role, with a PMS role per team (`devlead`, `qalead`, …) | The person who leads a team's work on one project or ticket |
-| Set by | The administrator, on the Officer List | The chief of the team's bureau, at pick-up or in *Teams on this project* |
+| Set by | The administrator, on the Officer List | The chief of the team's bureau, at pick-up (or later with *Edit pick-up*) or in *Teams on this project* |
 | Lasts | While the account has the role | For that project or ticket |
 | Decides | What the person may do: move any task of the team, complete reviews, draft project initialization | Only who is named as the lead. It gives no permissions. |
 
@@ -101,7 +101,7 @@ From `PERMISSIONS` ([js/pages.js:433-454](../../js/pages.js#L433-L454)). ✅ mea
 | Permission | Director, Deputy | PM | Coordinator | Chiefs | Leaders | Members |
 |---|---|---|---|---|---|---|
 | Create, edit and assign tickets | — | ✅ | ✅ | — | — | — |
-| Pick up tickets and choose the crew for each project | — | — | — | ✅ own bureau | — | — |
+| Pick up tickets and choose the crew for each project; change it later with *Edit pick-up* | — | — | — | ✅ own bureau | — | — |
 | Set a project's team (lead, co-lead, members) | — | — | — | ✅ own bureau | — | — |
 | Move cards, add tasks and remarks | — | — | — | ✅ own bureau | ✅ own team | ✅ own team |
 | Complete a team review | — | — | — | ✅ own bureau | ✅ own team | — |
@@ -121,7 +121,7 @@ From `PERMISSIONS` ([js/pages.js:433-454](../../js/pages.js#L433-L454)). ✅ mea
 | Record sign-off signatures (Deputy Director, Director) | ✅ | ✅ | — | — | — | — |
 | Manage officers and bureaus; change settings | — | — | — | — | — | — |
 
-The PM's own signature on a charter or sign-off can be given only by the `pm` role or the administrator (`canSign`, [js/signoff.js:38-41](../../js/signoff.js#L38-L41)).
+The PM's own signature on a charter or sign-off can be given only by the `pm` role or the administrator (`canSign`, [js/signoff.js:38-41](../../js/signoff.js#L38-L41)). The PM's signature on a sign-off is not printed: DICT's paper sign-off has only the Deputy Director and the Director. The PM fills the sign-off form until they sign; after that only the administrator can change it (`canEditSignoff`, [js/signoffform.js:23](../../js/signoffform.js#L23)).
 
 ### Step owners outside the permission list
 

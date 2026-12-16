@@ -309,7 +309,7 @@ function makeRqa05() {
   const items = qa.items.filter((i) => i.inScope);
   qa.report = { id: qa.id.replace(/^FQA0\d/, "RQA05"), beta: isBeta(qa), on: today(), by: ROLES[role], items: items.map((i) => ({ id: i.id, name: i.name, desc: i.desc || "", tester: i.tester, attempts: [...i.attempts], result: i.result })) };
   const t = findTicket(qa.ticket);
-  db.documents.push({ id: newReference("documents"), type: "QA Result Report (RQA05)", title: `${qa.report.id} · ${qa.version}`, code: "", unit: "Quality Assurance", ticket: qa.ticket, version: qa.version, updatedOn: today(), status: "Collected", collectedOn: today(), link: `IT-PMS ${qa.report.id}` });
+  db.documents.push({ id: newReference("documents"), type: "QA Result Report (RQA05)", title: `${qa.report.id} · ${qa.version}`, code: "", unit: "Quality Assurance", ticket: qa.ticket, version: qa.version, updatedOn: today(), status: "Collected", collectedOn: today(), link: `DICT-PMS ${qa.report.id}` });
   if (t) addHistory(t.id, `${qa.report.id} issued`, `QA result report for ${qa.id}${isBeta(qa) ? " (beta build)" : ""}: all ${items.length} items passed`);
 }
 function rqa05Panel(r) {

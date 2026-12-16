@@ -327,11 +327,14 @@ function backToForm() {
   if (parkedForm) document.getElementById("dialog").replaceChildren(parkedForm);
   parkedForm = null;
 }
-function pickDialog(id, team) {
-  const t = findTicket(id), cfg = TEAMS[team];
+// edit: change a pick-up already saved (Edit pick-up). The dialog opens with what was saved; the team's status stays.
+function pickDialog(id, team, edit = false) {
+  const t = findTicket(id), cfg = TEAMS[team], a = (t.assign || []).find((x) => x.team === team);
+  if (edit && !canEditPick(a, team)) return alert("Only the team's chief can change its pick-up, and only while the team works on the ticket.");
+  const saved = edit ? pickUnits(a, team) : [];
   const kind = t.id.startsWith("AP") ? "Planned" : "Unplanned";
   const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform pickform" onsubmit="confirmPick(event,'${id}','${esc(team)}')" onchange="pickSummary(this)" oninput="pickSummary(this)"><header><div><h3>Pick up ${esc(id)}</h3><small>${esc(team)} · ${esc(cfg.bureau)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
+  dialog.innerHTML = `<form class="recform pickform" onsubmit="confirmPick(event,'${id}','${esc(team)}',${edit})" onchange="pickSummary(this)" oninput="pickSummary(this)"><header><div><h3>${edit ? "Edit pick-up" : "Pick up"} ${esc(id)}</h3><small>${esc(team)} · ${esc(cfg.bureau)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
     <div class="pickbody">${projectList()}
       <aside class="pickfile" aria-label="About this ticket">
         <div class="ref"><b>${esc(t.id)}</b><span class="kindstamp">${kind}</span>${prioChip(t.priority)}</div>
@@ -339,15 +342,17 @@ function pickDialog(id, team) {
         ${ticketSummary(t, team)}
       </aside>
       <div class="pickmain">
+        ${edit && pickOverride(a) ? `<p class="notice warn">${esc(team)} is <b>Done</b> on this ticket. As admin you can still correct its pick-up; the change is logged as an admin override.</p>` : ""}${edit ? `<p class="notice">Change who works on it, or add a ${cfg.codes ? "BA code" : "project"}. The team stays <b>${esc(a.status)}</b>. A ${cfg.codes ? "BA code whose card has started or has tasks" : "project with tasks"} cannot be removed, nor a person who still owns open tasks: reassign those tasks first.</p>` : ""}
         ${cfg.codes
-          ? `<section><h4>BA codes and who works on each <b class="req">*</b></h4><p class="hint">Each BA code belongs to one project and has its own project lead. It starts from the project's BA team when one is set; change it to match who really works on it. A co-lead and members are optional; mark one P as the main focus. With several codes, give each a weight: its share of the BA work. Change one and the others adjust, so they always add up to 100%.</p><div class="codes">${codeBlock(team, true)}</div><button type="button" class="link addcode" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', codeBlock('${esc(team)}'));evenWeights(this.form);pickSummary(this.form)">＋ Add another BA code</button><div class="oneflow"><label><input type="checkbox" name="oneflow" onchange="pickSummary(this.form)"> <span><b>One Flow for all BA codes</b> — draw a single flow that covers every code with Flow ticked, as one shared card.</span></label><label class="flowcode"><span>Flow BA code <b class="req">*</b></span><input name="flowcode" placeholder="e.g. BA-2026-057" autocomplete="off" oninput="pickSummary(this.form)"><small>The shared Flow has its own BA code, apart from each project's code.</small></label></div></section>`
-          : `<section><h4>Projects and who works on each <b class="req">*</b></h4><p class="hint">Choose every project this ticket touches; the ones already on it come first. Each project has its own project lead, who is accountable. It starts from the project's team when one is set; change it to match who really works on it. A co-lead and members are optional; mark one P as the main focus.</p><div class="projs">${(definedProjects(t.id, team).length ? definedProjects(t.id, team) : [{ project: "", version: "", note: "" }]).map((x, i) => projBlock(team, i === 0, t.id, x.project, x.version || autoVersion(t.id, team, x.project), x.note)).join("")}</div><button type="button" class="link addcode" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', projBlock('${esc(team)}', false, '${t.id}'));pickSummary(this.form)">＋ Add another project</button></section>`}
+          ? `<section><h4>BA codes and who works on each <b class="req">*</b></h4><p class="hint">Each BA code belongs to one project and has its own project lead. It starts from the project's BA team when one is set; change it to match who really works on it. A co-lead and members are optional; mark one P as the main focus. With several codes, give each a weight: its share of the BA work. Change one and the others adjust, so they always add up to 100%.</p><div class="codes">${edit ? saved.map((u, i) => codeBlock(team, i === 0)).join("") : codeBlock(team, true)}</div><button type="button" class="link addcode" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', codeBlock('${esc(team)}'));evenWeights(this.form);pickSummary(this.form)">＋ Add another BA code</button><div class="oneflow"><label><input type="checkbox" name="oneflow" onchange="pickSummary(this.form)"> <span><b>One Flow for all BA codes</b> — draw a single flow that covers every code with Flow ticked, as one shared card.</span></label><label class="flowcode"><span>Flow BA code <b class="req">*</b></span><input name="flowcode" placeholder="e.g. BA-2026-057" autocomplete="off" oninput="pickSummary(this.form)"><small>The shared Flow has its own BA code, apart from each project's code.</small></label></div></section>`
+          : `<section><h4>Projects and who works on each <b class="req">*</b></h4><p class="hint">Choose every project this ticket touches; the ones already on it come first. Each project has its own project lead, who is accountable. It starts from the project's team when one is set; change it to match who really works on it. A co-lead and members are optional; mark one P as the main focus.</p><div class="projs">${edit ? saved.map((u, i) => projBlock(team, i === 0, t.id, u.project, u.version)).join("") : (definedProjects(t.id, team).length ? definedProjects(t.id, team) : [{ project: "", version: "", note: "" }]).map((x, i) => projBlock(team, i === 0, t.id, x.project, x.version || autoVersion(t.id, team, x.project), x.note)).join("")}</div><button type="button" class="link addcode" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', projBlock('${esc(team)}', false, '${t.id}'));pickSummary(this.form)">＋ Add another project</button></section>`}
         <section><h4>Team remark <em class="muted">optional</em></h4><textarea name="stepremark" rows="2" placeholder="Anything the PM or the team should know about this pick-up"></textarea></section>
       </div>
     </div>
-    <footer><p class="picksum" aria-live="polite"></p><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Pick up</button></footer></form>`;
-  dialog.showModal();
-  prefillPickup(dialog, t, team);
+    <footer><p class="picksum" aria-live="polite"></p><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">${edit ? "Save changes" : "Pick up"}</button></footer></form>`;
+  if (!dialog.open) dialog.showModal(); // Edit pick-up can open over Trace
+  if (edit) fillPickEdit(dialog, t, a, team, saved);
+  else prefillPickup(dialog, t, team);
   pickSummary(dialog.querySelector("form"));
 }
 // Within one crew: picking a new leader makes the old one a member; only members can be marked P.
@@ -405,18 +410,20 @@ function pickSummary(form) {
   if (pblocks.length) { out.innerHTML = pblocks.map((b) => `${pblocks.length > 1 ? esc((b.querySelector("[name=pproject]").value || "Project?") + (b.querySelector("[name=pversion]")?.value ? " " + b.querySelector("[name=pversion]").value : "")) + ": " : ""}${line(readCrew(b.querySelector(".crew")))}`).join(" · "); return; }
   const blocks = [...form.querySelectorAll(".codeblock")], shared = blocks.length > 1 && form.querySelector("[name=oneflow]")?.checked;
   out.innerHTML = blocks.length
-    ? blocks.map((b) => `${esc(b.querySelector("[name=bacode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'}${blocks.length > 1 ? ` (${Number(b.querySelector("[name=baweight]").value) || 0}%)` : ""} ${[...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value).join(" + ") || '<span class="need">no stage ticked</span>'}${!shared && b.querySelectorAll("[name=bapart]:checked").length === 2 ? ` (Flow ${esc(b.querySelector("[name=baflowcode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'})` : ""}: ${line(readCrew(b.querySelector(".crew") || b))}`).join(" · ")
+    ? blocks.map((b) => `${esc(b.querySelector("[name=bacode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'}${blocks.length > 1 ? ` (${Number(b.querySelector("[name=baweight]").value) || 0}%)` : ""} ${b.dataset.legacy ? "one card" : [...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value).join(" + ") || '<span class="need">no stage ticked</span>'}${!shared && b.querySelectorAll("[name=bapart]:checked").length === 2 ? ` (Flow ${esc(b.querySelector("[name=baflowcode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'})` : ""}: ${line(readCrew(b.querySelector(".crew") || b))}`).join(" · ")
       + (blocks.length > 1 && weightTotal(form) !== 100 ? ` · <span class="need">weights add up to ${weightTotal(form)}%, not 100%</span>` : "")
       + (shared ? ` · shared Flow ${esc(form.querySelector("[name=flowcode]").value.trim().toUpperCase()) || '<span class="need">BA code?</span>'}` : "")
     : form.querySelector(".crew") ? line(readCrew(form.querySelector(".crew"))) : "";
   form.querySelectorAll("[name=baweight]").forEach((i) => i.classList.toggle("over", blocks.length > 1 && weightTotal(form) !== 100));
 }
-function confirmPick(event, id, team) {
+function confirmPick(event, id, team, edit = false) {
   event.preventDefault();
-  const form = event.target, a = findTicket(id).assign.find((x) => x.team === team);
+  const form = event.target, a = findTicket(id).assign.find((x) => x.team === team), before = JSON.parse(JSON.stringify(a));
+  const status = edit ? a.status : "Assigned";
+  let next;
   if (TEAMS[team].codes) {
-    const codes = [...form.querySelectorAll(".codeblock")].map((b) => ({ code: b.querySelector("[name=bacode]").value.trim().toUpperCase(), project: b.querySelector("[name=baproject]").value, weight: Number(b.querySelector("[name=baweight]").value) || 0, parts: [...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value), flowCode: b.querySelector("[name=baflowcode]").value.trim().toUpperCase(), ...readCrew(b.querySelector(".crew") || b) })).filter((c) => c.code);
-    const noWork = codes.find((c) => !c.parts.length);
+    const codes = [...form.querySelectorAll(".codeblock")].map((b) => ({ code: b.querySelector("[name=bacode]").value.trim().toUpperCase(), project: b.querySelector("[name=baproject]").value, weight: Number(b.querySelector("[name=baweight]").value) || 0, parts: b.dataset.legacy ? [] : [...b.querySelectorAll("[name=bapart]:checked")].map((i) => i.value), legacy: !!b.dataset.legacy, flowCode: b.querySelector("[name=baflowcode]").value.trim().toUpperCase(), ...readCrew(b.querySelector(".crew") || b) })).filter((c) => c.code);
+    const noWork = codes.find((c) => !c.legacy && !c.parts.length);
     if (noWork) return alert(`Tick the stage for ${noWork.code}: Flow, UI/UX or both.`);
     if (codes.length === 1) codes[0].weight = 100;
     else if (codes.some((c) => c.weight < 1)) return alert("Give each BA code a weight of at least 1%.");
@@ -430,7 +437,7 @@ function confirmPick(event, id, team) {
     if (twice) return alert(`${twice.code} is entered twice. Put everyone working on it under one code.`);
     // One BA code belongs to one project: the same code may not point at two projects on any other ticket.
     const seen = {};
-    for (const c of [...codesInUse(), ...codes]) {
+    for (const c of [...codesInUse().filter((x) => x.ticket !== id), ...codes]) {
       if (seen[c.code] && seen[c.code].project !== c.project) return alert(`${c.code} already belongs to ${seen[c.code].project}${seen[c.code].ticket ? ` (on ${seen[c.code].ticket})` : ""}. One BA code belongs to one project.`);
       seen[c.code] ||= c;
     }
@@ -444,17 +451,18 @@ function confirmPick(event, id, team) {
     const noFlow = both.find((c) => !c.flowCode);
     if (noFlow) return alert(`Enter the Flow BA code for ${noFlow.code}. With both stages, the Flow has its own BA code.`);
     const owns = shareFlow ? [own] : both.map((c) => c.flowCode);
-    const used = [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).flatMap((x) => (x.streams || []).filter((s) => s.own).map((s) => ({ code: s.own, project: "a Flow", ticket: t.id }))));
+    const used = [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).flatMap((x) => (x.streams || []).filter((s) => s.own).map((s) => ({ code: s.own, project: "a Flow", ticket: t.id })))).filter((x) => x.ticket !== id);
     for (const [i, o] of owns.entries()) {
       if (owns.indexOf(o) !== i) return alert(`${o} is entered for two Flows. Each Flow needs a BA code of its own.`);
       if (codes.some((c) => c.code === o)) return alert(`${o} is already one of the project codes. The Flow needs a code of its own.`);
-      const taken = [...codesInUse(), ...used].find((c) => c.code === o);
+      const taken = [...codesInUse().filter((c) => c.ticket !== id), ...used].find((c) => c.code === o);
       if (taken) return alert(`${o} is already used for ${taken.project}${taken.ticket ? ` (on ${taken.ticket})` : ""}. Give the Flow a new BA code.`);
     }
     const ownOf = (part, list) => (part !== "Flow" ? "" : shareFlow ? own : both.find((c) => c.code === list[0])?.flowCode || "");
-    const streams = [...(shareFlow ? [flowCodes] : flowCodes.map((c) => [c])).map((list) => ["Flow", list]), ...codes.filter((c) => c.parts.includes("UI/UX")).map((c) => ["UI/UX", [c.code]])]
-      .map(([part, list]) => ({ key: streamKey(part, list), part, codes: list, ...(ownOf(part, list) ? { own: ownOf(part, list) } : {}), status: "Assigned", doneOn: "" }));
-    Object.assign(a, { status: "Assigned", streams, codes: codes.map(({ flowCode, ...c }) => ({ ...c, status: "Assigned" })), leader: leaders.join(", "), members: [...new Set(codes.flatMap((c) => c.members))].filter((m) => !leaders.includes(m)), main: "" });
+    const streams = [...(shareFlow ? [flowCodes] : flowCodes.map((c) => [c])).map((list) => ["Flow", list]), ...codes.filter((c) => c.parts.includes("UI/UX")).map((c) => ["UI/UX", [c.code]]), ...codes.filter((c) => c.legacy).map((c) => ["", [c.code]])]
+      .map(([part, list]) => ({ key: part ? streamKey(part, list) : list[0], part, codes: list, ...(ownOf(part, list) ? { own: ownOf(part, list) } : {}), status: "Assigned", doneOn: "" }))
+      .map((x) => { const old = streamsOf(before).find((o) => o.key === x.key); return old ? { ...x, status: old.status, doneOn: old.doneOn || "" } : x; }); // a card that exists keeps its progress
+    next = { status, streams, codes: codes.map(({ flowCode, legacy, ...c }) => ({ ...c, status: (before.codes || []).find((o) => o.code === c.code)?.status || "Assigned" })), leader: leaders.join(", "), members: [...new Set(codes.flatMap((c) => c.members))].filter((m) => !leaders.includes(m)), main: "" };
   } else {
     const blocks = [...form.querySelectorAll(".projblock")].map((b) => ({ project: b.querySelector("[name=pproject]").value, version: b.querySelector("[name=pversion]")?.value || "", ...readCrew(b.querySelector(".crew")) }));
     if (blocks.length > 1 && blocks.some((b) => !b.project)) return alert("Choose the project for each block, or remove the empty one.");
@@ -462,16 +470,117 @@ function confirmPick(event, id, team) {
     if (twice) return alert(`${twice.project}${twice.version ? " " + twice.version : ""} is added twice. Put everyone working on it in one block.`);
     const noLead = blocks.find((b) => !b.leader);
     if (noLead) return alert(`Choose a project lead${noLead.project ? " for " + noLead.project : ""}: set one person to Project lead.`);
-    if (blocks.length === 1 && !blocks[0].project) { const { project, version, ...crew } = blocks[0]; Object.assign(a, { status: "Assigned", ...crew }); }
+    if (blocks.length === 1 && !blocks[0].project) { const { project, version, ...crew } = blocks[0]; next = { status, ...crew, crews: undefined }; }
     else {
       const uniq = (list) => [...new Set(list.filter(Boolean))];
       const leads = uniq(blocks.map((b) => b.leader)), cos = uniq(blocks.map((b) => b.colead));
-      Object.assign(a, { status: "Assigned", crews: blocks, leader: leads.join(", "), colead: cos.join(", "), members: uniq(blocks.flatMap((b) => b.members)).filter((m) => ![...leads, ...cos].includes(m)), main: blocks.find((b) => b.main)?.main || "" });
+      next = { status, crews: blocks, leader: leads.join(", "), colead: cos.join(", "), members: uniq(blocks.flatMap((b) => b.members)).filter((m) => ![...leads, ...cos].includes(m)), main: blocks.find((b) => b.main)?.main || "" };
     }
   }
+  if (edit) { const problem = pickEditProblem(id, team, before, next); if (problem) return alert(problem); }
+  Object.assign(a, next);
+  if (!a.crews) delete a.crews;
+  if (edit) syncCodes(a);
   stepRemark = form.querySelector("[name=stepremark]")?.value.trim() || "";
-  addHistory(id, `${team}: picked up`, peopleOf(a));
-  finish(`${team} picked up ${id}`);
+  if (!edit) { addHistory(id, `${team}: picked up`, peopleOf(a)); return finish(`${team} picked up ${id}`); }
+  const changes = pickChanges(before, a, team);
+  if (!changes.length && !stepRemark) { document.getElementById("dialog").close(); return toast("Nothing changed."); }
+  addHistory(id, `${team}: pick-up changed${pickOverride(a) ? " (admin override, team was Done)" : ""}`, changes.join("; ") || "Remark only");
+  finish(`${team} changed its pick-up of ${id}: ${changes.join("; ")}`);
+  toast(`${team} pick-up of ${id} saved.`);
+}
+
+/* ---------- Edit pick-up: change the people, projects or BA codes after pick-up ---------- */
+const PICK_EDITABLE = ["Assigned", "In Progress", "In Review", DEMO];
+// The admin can also change a finished team's pick-up (a lock override): the dialog says so and the history marks it.
+const pickOverride = (a) => role === "admin" && a?.status === "Done";
+const canEditPick = (a, team) => !!a && canPick(team) && (PICK_EDITABLE.includes(a.status) || pickOverride(a));
+// The pick-up as units: one per BA code, one per project crew, or the single crew of a ticket without a project.
+function pickUnits(a, team) {
+  const crew = (x) => ({ leader: x.leader || "", colead: x.colead || "", members: x.members || [], main: x.main || "" });
+  if (TEAMS[team].codes) return (a.codes || []).map((c) => ({ key: c.code, label: c.code, code: c.code, project: c.project, weight: c.weight, parts: c.parts || [], ...crew(c) }));
+  if ((a.crews || []).length) return a.crews.map((c) => ({ key: `${c.project}|${c.version || ""}`, label: c.project + (c.version ? " " + c.version : ""), project: c.project, version: c.version || "", ...crew(c) }));
+  return [{ key: "|", label: "the team", project: "", version: "", ...crew(a) }];
+}
+const pickPeople = (units) => new Set(units.flatMap((u) => [u.leader, u.colead, ...u.members]).flatMap((x) => String(x || "").split(",")).map((x) => x.trim()).filter(Boolean));
+// Fills the dialog with the saved pick-up. A BA code whose card has started, or that has tasks, keeps its code, project and stages.
+function fillPickEdit(dialog, t, a, team, saved) {
+  const form = dialog.querySelector("form");
+  if (TEAMS[team].codes) {
+    const shared = streamsOf(a).find((s) => s.part === "Flow" && s.codes.length > 1);
+    if (shared) { form.oneflow.checked = true; form.flowcode.value = shared.own || ""; form.flowcode.readOnly = shared.status !== "Assigned"; }
+    form.querySelectorAll(".codeblock").forEach((b, i) => {
+      const u = saved[i], own = streamsOf(a).find((s) => s.part === "Flow" && s.codes.length === 1 && s.codes[0] === u.code)?.own || "";
+      b.querySelector("[name=bacode]").value = u.code;
+      b.querySelector("[name=baproject]").value = u.project;
+      b.querySelector("[name=baweight]").value = u.weight || 100;
+      const parts = u.parts.length ? u.parts : [...new Set(streamsOf(a, u.code).map((s) => s.part).filter(Boolean))];
+      // A code saved before Flow and UI/UX stages existed is one card for the whole code: it stays that way.
+      if (!parts.length) {
+        b.dataset.legacy = "1";
+        b.querySelector(".workpick").hidden = true;
+        b.querySelector("[name=baflowcode]").required = false;
+        b.querySelector(".coderow").insertAdjacentHTML("afterend", `<p class="hint">${esc(u.code)} was recorded as one card, without Flow and UI/UX stages. It stays one card.</p>`);
+      }
+      b.querySelectorAll("[name=bapart]").forEach((x) => (x.checked = parts.includes(x.value)));
+      b.querySelector("[name=baflowcode]").value = own;
+      presetCrew(b.querySelector(".crew"), u);
+      b.querySelector(".crew").dataset.auto = "";
+      if (streamsOf(a, u.code).some((s) => s.status !== "Assigned") || tasksOf(t.id, team).some((k) => codesOfTask(k).includes(u.code))) {
+        b.querySelectorAll("[name=bacode],[name=baproject],[name=baflowcode]").forEach((x) => (x.readOnly = true));
+        b.querySelectorAll("[name=bapart]").forEach((x) => (x.onclick = () => false));
+        b.querySelector(".coderow .x")?.remove();
+        b.querySelector(".coderow").insertAdjacentHTML("afterend", `<p class="hint">Work has started on ${esc(u.code)}, so its code, project and stages stay. Its people can change.</p>`);
+      }
+    });
+  } else {
+    form.querySelectorAll(".projblock").forEach((b, i) => {
+      const crew = b.querySelector(".crew");
+      if (!crew) return;
+      markProjectLead(crew, projectNamed(saved[i].project), rosterOf(projectNamed(saved[i].project)?.id, team)?.leader);
+      presetCrew(crew, saved[i]);
+      crew.dataset.auto = ""; // the saved crew counts as the chief's own: changing the project does not refill it
+    });
+  }
+  pickSummary(form);
+}
+// What cannot go: a code or card with work on it, a project with tasks, a person who still owns open tasks.
+function pickEditProblem(id, team, before, next) {
+  const old = pickUnits(before, team), now = pickUnits({ ...before, ...next }, team), keys = new Set(now.map((u) => u.key));
+  const tasks = db.tasks.filter((k) => k.ticket === id && k.unit === team && k.status !== "Cancelled");
+  for (const u of old.filter((x) => !keys.has(x.key))) {
+    if (TEAMS[team].codes) {
+      if (streamsOf(before, u.code).some((s) => s.status !== "Assigned")) return `Work has started on ${u.code}, so it cannot be removed.`;
+      if (tasks.some((k) => codesOfTask(k).includes(u.code))) return `${u.code} has tasks. Move or cancel them before removing the code.`;
+    } else if (u.project && tasks.some((k) => k.project === u.project)) return `${u.label} has tasks on this ticket. Move or cancel them before removing the project.`;
+  }
+  const gone = streamsOf(before).filter((s) => !(next.streams || []).some((x) => x.key === s.key) && (s.status !== "Assigned" || tasksOf(id, team, s.key).length));
+  if (TEAMS[team].codes && gone.length) return `${streamName(gone[0])} has started or has tasks, so it cannot be removed. Keep its stage ticked.`;
+  const left = pickPeople(now), owners = [...pickPeople(old)].filter((p) => !left.has(p));
+  for (const p of owners) {
+    const open = tasks.filter((k) => k.owner === p && k.status !== "Done");
+    if (open.length) return `${p} still owns ${plural(open.length, "open task")} on ${id}:\n${open.slice(0, 5).map((k) => `• ${k.title} (${k.status})`).join("\n")}\n\nReassign ${open.length === 1 ? "it" : "them"} before taking ${p} off the ticket.`;
+  }
+  return "";
+}
+// The change in words, for the ticket's history: what was added or removed, and each crew's changes.
+function pickChanges(before, after, team) {
+  const old = pickUnits(before, team), now = pickUnits(after, team), out = [];
+  const role = (u, p) => (u.leader === p ? "project lead" : u.colead === p ? "co-lead" : u.members.includes(p) ? "member" : "");
+  for (const u of now.filter((x) => !old.some((o) => o.key === x.key))) out.push(`${u.label} added (project lead ${u.leader})`);
+  for (const u of old.filter((x) => !now.some((o) => o.key === x.key))) out.push(`${u.label} removed`);
+  for (const u of now) {
+    const o = old.find((x) => x.key === u.key);
+    if (!o) continue;
+    const where = now.length > 1 || u.key !== "|" ? `${u.label}: ` : "", bits = [];
+    if (o.leader !== u.leader) bits.push(`project lead ${o.leader || "none"} → ${u.leader}`);
+    for (const p of pickPeople([u])) if (p !== u.leader && role(o, p) !== role(u, p)) bits.push(role(o, p) ? `${p} ${role(o, p)} → ${role(u, p)}` : `${p} added as ${role(u, p)}`);
+    for (const p of pickPeople([o])) if (!pickPeople([u]).has(p) && p !== o.leader) bits.push(`${p} removed`);
+    if (o.leader && o.leader !== u.leader && !pickPeople([u]).has(o.leader)) bits.push(`${o.leader} removed`);
+    if (TEAMS[team].codes && o.weight !== u.weight) bits.push(`weight ${o.weight}% → ${u.weight}%`);
+    if (bits.length) out.push(where + bits.join(", "));
+  }
+  return out;
 }
 // Before a team finishes a ticket, ask if some of its tasks are not done yet. Returns false if the user says no.
 function okToFinish(id, team, verb, code) {
@@ -530,8 +639,8 @@ const taskRow = (t, task = {}, project = "") => {
 };
 const addTaskRow = (button, id) => button.previousElementSibling.insertAdjacentHTML("beforeend", taskRow(findTicket(id), {}, button.closest(".initfields")?.querySelector("[name=ppick]").value || ""));
 // Size of the work: Small / Medium / Large plus an estimated effort. Older drafts kept one free-text "dimension".
-const SIZES = ["Small", "Medium", "Large"];
-const dimText = (x) => (x.size ? `${x.size}${x.effort ? ` · ${x.effort} ${x.effortUnit || "days"}` : ""}` : x.dimension || "—");
+// When the work runs: from the first task's start to the last one's finish (older drafts kept a size and effort).
+const dimText = (x) => { const d = (x.tasks || []).flatMap((k) => [k.start, k.due]).filter(Boolean).sort(); return d.length ? `${shortDate(d[0])} – ${shortDate(d.at(-1))}` : x.expStart || x.expEnd ? `${x.expStart ? shortDate(x.expStart) : "…"} – ${x.expEnd ? shortDate(x.expEnd) : "…"}` : x.size ? `${x.size}${x.effort ? ` · ${x.effort} ${x.effortUnit || "days"}` : ""}` : "—"; };
 const knownProject = (name) => db.projects.find((p) => p.name.toLowerCase() === String(name || "").toLowerCase().trim());
 const INIT_STATE = { Submitted: "Waiting for PM", Returned: "Returned", Approved: "Finalized" };
 const initPill = (x) => pill(INIT_STATE[x.status] || x.status, statusColor(x.status === "Submitted" ? "Pending" : x.status));
@@ -606,30 +715,11 @@ function relatedSummary(details) {
 const existingVersion = (project, version) => { const p = knownProject(project), v = String(version || "").trim().toLowerCase(); return v && p && versionsOf(p).find((x) => x.version.toLowerCase() === v)?.version; };
 const NEW_PROJECT = "＋ New project…";
 let initSeq = 0;
-const initFields = (t, ini = {}, finalize = false) => {
-  const charter = ini.charter || (t.id.startsWith("AP") ? "Required" : "Not required");
-  const known = knownProject(ini.project), isNew = !!ini.project && !known;
-  const related = ini.projects || [], lid = "initprojects" + ++initSeq;
-  return `<div class="formgrid initfields" data-ticket="${t.id}">
-  <div class="field"><label>Project <b class="req">*</b></label><input name="ppick" required list="${lid}" placeholder="Search project…" autocomplete="off" value="${known ? esc(known.name) : isNew ? NEW_PROJECT : ""}" onchange="initProjectChanged(this)"><datalist id="${lid}">${db.projects.map((p) => `<option value="${esc(p.name)}"></option>`).join("")}<option value="${NEW_PROJECT}"></option></datalist>
-    <input name="pnew" placeholder="New project name (EN)" aria-label="New project name" value="${isNew ? esc(ini.project) : ""}" ${isNew ? "required" : "hidden"}></div>
-  <div class="field"><label>Version <em>optional</em></label><input name="version" list="initversions${initSeq}" placeholder="${esc(versionHint(known ? known.name : ""))}" autocomplete="off" value="${esc(ini.version || "")}"><datalist id="initversions${initSeq}">${versionList(known ? known.name : "")}</datalist></div>
-  ${finalize ? newProjectFields(ini, isNew) : ""}
-  <div class="field wide"><label>Scope <b class="req">*</b></label><textarea name="scope" rows="2" required>${esc(ini.scope || "")}</textarea></div>
-  <div class="field"><label>Size <b class="req">*</b></label><div class="sizerow"><select name="size" required aria-label="Size"><option value="">—</option>${SIZES.map((x) => `<option ${x === ini.size ? "selected" : ""}>${x}</option>`).join("")}</select>
-    <input type="number" name="effort" min="0.5" step="0.5" placeholder="Effort" aria-label="Estimated effort" value="${esc(ini.effort || "")}"><select name="effortUnit" aria-label="Effort unit">${["days", "weeks", "months"].map((x) => `<option ${x === (ini.effortUnit || "days") ? "selected" : ""}>${x}</option>`).join("")}</select></div>${!ini.size && ini.dimension ? `<small class="muted">Was: ${esc(ini.dimension)}</small>` : ""}</div>
-  <div class="field"><label>Charter</label><select name="charter">${["Required", "Not required"].map((o) => `<option ${o === charter ? "selected" : ""}>${o}</option>`).join("")}</select></div>
-  <div class="field wide"><label>Deliverable <b class="req">*</b></label><textarea name="deliverable" rows="2" required>${esc(ini.deliverable || "")}</textarea></div>
-  <div class="field wide"><label>Related projects that may be involved <em>optional</em></label><details class="pick" onchange="relatedSummary(this)"><summary>${esc(relatedText(ini)) || "None"}</summary><div class="picklist">${db.projects.map((p) => `<div class="relrow" ${p.name === ini.project ? "hidden" : ""}><label class="pickrow"><input type="checkbox" name="rproject" value="${esc(p.name)}" ${related.includes(p.name) ? "checked" : ""}><span>${esc(p.name)}</span></label><select name="rversion" aria-label="Version of ${esc(p.name)}" ${related.includes(p.name) ? "" : "hidden"}><option value="">Any version</option>${versionsOf(p).map((v) => `<option ${(ini.relatedVersions || {})[p.name] === v.version ? "selected" : ""}>${esc(v.version)}</option>`).join("")}</select></div>`).join("")}</div></details></div>
-  <div class="field wide"><label>Related teams to involve <em>optional</em></label>${involveRows(t, ini, finalize)}</div>
-  <div class="field wide"><label>Tasks to do and assigned member <em>optional</em></label><div class="tasklist">${(ini.tasks || [{}]).map((task) => taskRow(t, task, ini.project)).join("")}</div><button type="button" class="btn" onclick="addTaskRow(this,'${t.id}')">＋ Add task</button></div></div>`;
-};
 // A block someone has already filled in asks before it goes.
 function removeInitBlock(link) {
   const block = link.closest(".initblock"), typed = [...block.querySelectorAll("[name=scope],[name=deliverable],[name=ttitle]")].some((x) => x.value.trim());
   if (!typed || confirm("Remove this project? What you typed in it will be lost.")) block.remove();
 }
-const initBlock = (t, ini) => `<div class="initblock">${initFields(t, ini)}<a class="link" onclick="removeInitBlock(this)">Remove this project</a></div>`;
 const readInits = (form) => [...form.querySelectorAll(".initfields")].map((block) => {
   const value = (el, name) => (el.querySelector(`[name=${name}]`)?.value || "").trim();
   const pick0 = value(block, "ppick"), pick = pick0 === NEW_PROJECT ? "__new" : pick0;
@@ -655,7 +745,7 @@ function initProblem(list, form) {
     if (!x.project) return "Choose the project, or type the name of the new one.";
     const taken = existingVersion(x.project, x.version);
     if (taken) return `${x.project} already has ${taken}. A project initialization starts a new version: type the next one, or leave it empty.`;
-    if (x.tasks.some((k) => k.start && k.due && k.due < k.start)) return "A task's expected finish date cannot be before its start date.";
+    if ((x.tasks || []).some((k) => k.start && k.due && k.due < k.start)) return "A task's expected finish date cannot be before its start date.";
     const n = x.newProject;
     if (n) {
       if (!n.nameKh || !n.platform || !n.type || !n.managers) return `Fill in the new project's details for ${x.project}: KH name, platform, type and at least one manager.`;
@@ -668,28 +758,6 @@ function initProblem(list, form) {
 }
 // The projects already recorded before the draft: Development's own pick-up, BA codes, and projects the PM already put on the ticket.
 const draftStartProjects = (t) => [...new Set([...(t.assign || []).filter((a) => a.team === "Development").flatMap((a) => a.crews || []).map((c) => c.project), ...(t.assign || []).flatMap((a) => a.codes || []).map((c) => c.project), ...(t.projects || []).map((x) => projectOfVersion(x) || x)].filter(Boolean))];
-function draftDialog(id, team) {
-  const t = findTicket(id), returned = teamInits(t, team).filter((x) => x.status === "Returned");
-  const note = returned.map((x) => `<p class="muted"><b>Returned by PM:</b> ${esc(x.note || "no reason given")}</p>`).join("");
-  const dialog = document.getElementById("dialog");
-  dialog.innerHTML = `<form class="recform" onsubmit="confirmDraft(event,'${id}','${esc(team)}')"><header><div><h3>Draft project initialization · ${esc(id)}</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
-    <div class="trace"><p class="muted">One ticket can lead to several projects. Add one block per project. Development starts after the PM finalizes this.</p>${note}
-    <div id="initBlocks">${returned.length ? returned.map((x) => initBlock(t, x)).join("") : (draftStartProjects(t).length ? draftStartProjects(t) : [""]).map((p) => initBlock(t, p ? { project: p } : undefined)).join("")}</div><template id="initTpl">${initBlock(t)}</template><button type="button" class="btn" onclick="initBlocks.append(initTpl.content.cloneNode(true))">＋ Add another project</button></div>
-    <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Submit to PM</button></footer></form>`;
-  dialog.showModal();
-}
-function confirmDraft(event, id, team) {
-  event.preventDefault();
-  const t = findTicket(id), list = readInits(event.target), problem = initProblem(list, event.target);
-  if (problem) return alert(problem);
-  const planned = draftStartProjects(t), named = list.map((x) => x.project), left = planned.filter((p) => !named.includes(p)), extra = planned.length ? named.filter((p) => !planned.includes(p)) : [];
-  if ((left.length || extra.length) && !confirm(`This draft does not match what the teams recorded.\n${left.length ? "Left out: " + left.join(", ") + "\n" : ""}${extra.length ? "Not on a BA code or in the pick-up: " + extra.join(", ") + "\n" : ""}Submit anyway?`)) return;
-  let n = Math.max(0, ...(t.inits || []).map((x) => Number(x.id.split("-")[2]) || 0));
-  t.inits = (t.inits || []).filter((x) => !(x.team === team && x.status === "Returned"));
-  for (const x of list) t.inits.push({ id: `${id}-${++n}`, team, ...x, status: "Submitted", by: ROLES[role], submittedOn: today() });
-  addHistory(id, `${team}: project initialization drafted`, `${list.length} project${list.length > 1 ? "s" : ""} sent to the PM to finalize`);
-  finish(`Project initialization drafted for ${id}`);
-}
 function completeReview(id, team) {
   if (!okToFinish(id, team, "Complete the review")) return;
   Object.assign(findTicket(id).assign.find((x) => x.team === team), { status: "Done", doneOn: today() });
@@ -777,7 +845,7 @@ function teamBoard(unit) {
       ${c && streamsOf(a).length > 1 ? `<b class="kh" title="${esc(t.titleEn || "")}">${esc(t.title)}</b>` : `<b class="kh">${esc(t.title)}</b>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}`}
       <ul class="bcmeta"><li>${due}${c && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${(a.codes || []).length ? `<li class="codes">${c && c.own ? `<span class="code own" title="BA code of the shared Flow">${esc(c.own)} <small>${c.codes.length > 1 ? `Flow for ${c.codes.length} projects` : `Flow for ${esc(c.codes[0])}`}</small></span>` : ""}${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a> · ${avgPct(tasks)}% ${pctBar(avgPct(tasks))}</li>` : ""}${docs.length ? `<li>Documents ${signed}/${docs.length} collected</li>` : ""}</ul>
       ${latestRemark(t, unit, c)}
-      <div class="bcactions">${step.fn ? `<button type="button" class="btn small" onclick="stepDialog(${esc(JSON.stringify(step.fn))},'${esc(step.label)}','${esc(t.id + (c && c.codes ? " · " + streamName(c) : "") + " · " + unit)}')">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}${["Assigned", "In Progress", DEMO].includes(w.status) && canAssignTasks(unit) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">${tasks.length ? "Add tasks" : "Break down"}</button>` : ""}</div>
+      <div class="bcactions">${step.fn ? `<button type="button" class="btn small" onclick="stepDialog(${esc(JSON.stringify(step.fn))},'${esc(step.label)}','${esc(t.id + (c && c.codes ? " · " + streamName(c) : "") + " · " + unit)}')">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}${["Assigned", "In Progress", DEMO].includes(w.status) && canAssignTasks(unit) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">${tasks.length ? "Add tasks" : "Break down"}</button>` : ""}${canEditPick(a, unit) && (!c || c === streamsOf(a)[0]) ? `<button type="button" class="btn small ghost" onclick="pickDialog('${t.id}','${unit}',true)">Edit pick-up</button>` : ""}</div>
       ${c && w.status !== "Done" && flowPending(a, c) ? `<small class="waits" title="Flow comes first. This is a reminder: the card can still move.">Flow for ${esc(c.codes.join(", "))} not done yet</small>` : ""}
       ${tasks.length && tasksDone === tasks.length && w.status === "In Progress" ? '<small class="bcnote ok">All tasks done. Mark the ticket done when ready.</small>' : ""}
     </article>`;
@@ -1021,6 +1089,14 @@ function ensureProject(t, ini) {
     db.versions.push({ id: newReference("versions"), project: p.name, version: ini.version, start: t.start || today(), target: t.target || today(), status: "Planning", progress: 0 });
   return p;
 }
+// A task for a related project goes to that project (and its chosen version); the rest to the initialized version.
+function taskHome(ini, x, p, label) {
+  if (x.project && x.project !== p.name && (ini.projects || []).includes(x.project)) {
+    const ver = (ini.relatedVersions || {})[x.project];
+    return { project: x.project, version: ver ? `${x.project} ${ver}` : "" };
+  }
+  return { project: p.name, version: ini.version ? label : "" };
+}
 function approveInit(id, iniId) {
   const t = findTicket(id), ini = iniOf(t, iniId), p = ensureProject(t, ini);
   Object.assign(ini, { status: "Approved", finalizedOn: today(), finalizedBy: ROLES[role] });
@@ -1042,7 +1118,7 @@ function approveInit(id, iniId) {
   }
   if (["Approved", "Not started"].includes(t.status) && t.assign.some((x) => x.status !== "Waiting")) t.status = "In Progress";
   for (const x of ini.tasks || [])
-    db.tasks.push({ id: newReference("tasks"), ...x, ticket: id, project: p.name, version: ini.version ? label : "", init: ini.id, assignedOn: x.owner ? today() : "", status: "Not Started", label: "" });
+    db.tasks.push({ id: newReference("tasks"), ...x, ticket: id, ...taskHome(ini, x, p, label), init: ini.id, assignedOn: x.owner ? today() : "", status: "Not Started", label: "" });
   if ((ini.tasks || []).length) addHistory(id, "Tasks created", `${ini.tasks.length} for ${label}`);
   logAdmin(`Finalized project initialization ${ini.id}`, currentPage);
 }
@@ -1052,21 +1128,6 @@ const initDialog = (title, sub, body, submit, button) => {
     <footer><button type="button" class="btn" onclick="this.closest('dialog').close()">${button ? "Cancel" : "Close"}</button>${button ? `<button class="btn primary">${button}</button>` : ""}</footer></form>`;
   dialog.showModal();
 };
-function finalizeDialog(id, iniId) {
-  const t = findTicket(id), ini = iniOf(t, iniId);
-  initDialog(`Finalize project initialization · ${esc(ini.id)}`, `${esc(t.title)} · drafted by ${esc(ini.by)}`,
-    `<p class="muted">Correct the draft if needed. Finalizing creates the project and version if they are new, adds the related teams to the ticket (or records the project on a team already there) and creates the tasks.</p>${initFields(t, ini, true)}`,
-    `confirmFinalize(this,'${id}','${iniId}')`, "Finalize");
-}
-function confirmFinalize(form, id, iniId) {
-  const list = readInits(form), problem = initProblem(list, form);
-  if (problem) return alert(problem);
-  const ini = iniOf(findTicket(id), iniId);
-  delete ini.dimension; // replaced by size and effort
-  Object.assign(ini, list[0]);
-  document.getElementById("dialog").close();
-  approveInit(id, iniId);
-}
 function returnDialog(id, iniId) {
   const t = findTicket(id), ini = iniOf(t, iniId);
   initDialog(`Return to the team · ${esc(ini.id)}`, `${esc(ini.project)} ${esc(ini.version || "")}`,
@@ -1126,12 +1187,13 @@ function charterBlock(t, ini, shown) {
 }
 // Ticking a covered project shows its teams and tasks.
 function charterShow(box) { const form = box.closest("form"); for (const b of form.querySelectorAll(".cblock[data-cover]")) b.hidden = !form.querySelector(`[name=cover][value="${b.dataset.ini}"]`)?.checked; }
-function applyTeams(t, ini, picked) {
+// charterId tags a team (or a project on a team) the charter added, so deleting the charter can take it back while still Waiting.
+function applyTeams(t, ini, picked, charterId = "") {
   const label = iniLabel(ini);
   for (const team of Object.keys(TEAMS).filter((x) => x !== "Development")) {
     const a = (t.assign || []).find((x) => x.team === team), tied = teamTied(t, ini, team), want = picked.includes(team);
-    if (want && !a) { t.assign.push({ team, status: "Waiting", leader: "", members: [], forInits: [{ init: ini.id, project: label }] }); addHistory(t.id, `Assigned to ${team}`, `Added in the charter for ${label}; waits until the PM starts it`); }
-    else if (want && !tied) { (a.forInits ||= []).push({ init: ini.id, project: label }); addHistory(t.id, `${team}: also involved in ${label}`, "Added in the charter"); }
+    if (want && !a) { t.assign.push({ team, status: "Waiting", leader: "", members: [], forInits: [{ init: ini.id, project: label, ...(charterId ? { charter: charterId } : {}) }], ...(charterId ? { addedBy: charterId } : {}) }); addHistory(t.id, `Assigned to ${team}`, `Added in the charter for ${label}; waits until the PM starts it`); }
+    else if (want && !tied) { (a.forInits ||= []).push({ init: ini.id, project: label, ...(charterId ? { charter: charterId } : {}) }); addHistory(t.id, `${team}: also involved in ${label}`, "Added in the charter"); }
     else if (!want && tied && a.status === "Waiting") {
       a.forInits = (a.forInits || []).filter((f) => f.init !== ini.id);
       if (!a.forInits.length && !a.leader && !(a.members || []).length) t.assign.splice(t.assign.indexOf(a), 1);
@@ -1159,12 +1221,22 @@ function charterDialog(id, iniId, charterId) {
   const baseOf = (x) => (t.inits || []).find((y) => y.id === x);
   const bases = charterId ? [baseOf(c.base)] : (t.inits || []).filter((x) => x.status === "Approved" && x.charter === "Required" && x.version && !x.charterId);
   const base = baseOf(charterId ? c.base : iniId);
-  const others = charterOptions(t, base.id, c);
+  const others = charterOptions(t, base.id, c), draft = !charterId && base.charterDraft;
+  const ticked = (x) => (c ? c.covers?.includes(iniLabel(x)) : draft?.coverIds?.includes(x.id));
   const body = (charterId ? `<p class="muted">Base project: <b>${esc(iniLabel(base))}</b>. Its version, PM and SDLC plan are the charter's, and its sign-off closes every combined project.</p>` :
     `<div class="field"><label>Base project <b class="req">*</b></label><select name="base" onchange="charterBase(this,'${id}')">${bases.map((x) => `<option value="${x.id}"${x.id === iniId ? " selected" : ""}>${esc(iniLabel(x))}</option>`).join("")}</select><small class="muted">Its version, PM and SDLC plan become the charter's. Its sign-off closes the combined projects.</small></div>`) +
-    `<div class="field"><label>Also cover (optional)</label><div class="coverlist">${others.length ? others.map((x) => `<label class="chk"><input type="checkbox" name="cover" value="${x.id}" onchange="charterShow(this)"${c?.covers?.includes(iniLabel(x)) ? " checked" : ""}> ${esc(iniLabel(x))}</label>`).join("") : '<span class="muted">No other finalized initialization on this ticket needs a charter.</span>'}</div></div>`;
-  const blocks = [base, ...others].map((x) => charterBlock(t, x, x.id === base.id || c?.coverIds?.includes(x.id)).replace("<fieldset class=\"cblock\"", x.id === base.id ? "<fieldset class=\"cblock\"" : "<fieldset class=\"cblock\" data-cover=\"1\"")).join("");
-  initDialog(charterId ? `Combined projects · ${esc(c.id)}` : `Create charter · ${esc(t.id)}`, esc(t.title), body + `<div class="field wide"><label>Teams and tasks in this charter</label><small class="muted">Review and revise who is involved. Teams already working cannot be removed here.</small></div>${blocks}`, `confirmCharter(this,'${id}','${base.id}','${charterId || ""}')`, charterId ? "Save" : "Create charter");
+    `<div class="field"><label>Also cover (optional)</label><div class="coverlist">${others.length ? others.map((x) => `<label class="chk"><input type="checkbox" name="cover" value="${x.id}" onchange="charterShow(this);${charterId ? "" : `refreshCharterTemplate(this.form,'${id}','${base.id}')`}"${ticked(x) ? " checked" : ""}> ${esc(iniLabel(x))}</label>`).join("") : '<span class="muted">No other finalized initialization on this ticket needs a charter.</span>'}</div></div>`;
+  const blocks = [base, ...others].map((x) => charterBlock(t, x, x.id === base.id || c?.coverIds?.includes(x.id) || draft?.coverIds?.includes(x.id)).replace("<fieldset class=\"cblock\"", x.id === base.id ? "<fieldset class=\"cblock\"" : "<fieldset class=\"cblock\" data-cover=\"1\"")).join("");
+  const teamsNote = "Review and revise who is involved. Teams already working cannot be removed here.";
+  if (charterId) return initDialog(`Combined projects · ${esc(c.id)}`, esc(t.title), body + `<div class="field wide"><label>Teams and tasks in this charter</label><small class="muted">${teamsNote}</small></div>${blocks}`, `confirmCharter(this,'${id}','${base.id}','${charterId}')`, "Save");
+  // Create: the paper template in steps, from the projects it covers to the people on it.
+  const { groups, resource, timeline } = charterTemplateSteps(id, base.id, draft);
+  const steps = [["Projects", body, "The base project gives the charter its version, PM and SDLC plan. Tick the other projects of this ticket that the same charter covers."], ...groups, resource,
+    [timeline[0], timeline[1], timeline[2] + " A team with a task here that is not on the ticket yet joins it as Waiting.", timeline[3]]];
+  initDialog(`Create charter · ${esc(t.id)}`, esc(t.title), wizard(steps), `confirmCharter(this,'${id}','${base.id}','')`, "Create charter");
+  recalcTimeline(document.querySelector("#dialog .tltable tbody"));
+  wizMarks(document.querySelector("#dialog .wiz"));
+  if (!charterId) document.querySelector("#dialog footer .btn.primary").insertAdjacentHTML("beforebegin", `${draft ? `<small class="muted">Draft saved ${shortDate(draft.savedOn)} by ${esc(draft.savedBy)}</small>` : ""}<button type="button" class="btn" onclick="saveCharterDraft(this.form,'${id}','${base.id}')">Save draft</button>`);
 }
 // The ticket and finalized initialization behind a charter's version name, and the others it may also cover.
 const baseOfVersion = (name) => { for (const t of [...db.actions, ...db.unplanned]) { const ini = (t.inits || []).find((x) => x.status === "Approved" && x.version && iniLabel(x) === name); if (ini) return { t, ini }; } return null; };
@@ -1192,7 +1264,6 @@ function charterBase(sel, id) { charterDialog(id, sel.value); }
 function confirmCharter(form, id, baseId, charterId) {
   const t = findTicket(id), base = iniOf(t, baseId), picked = [...form.querySelectorAll("[name=cover]:checked")].map((x) => iniOf(t, x.value));
   let c = db.charters.find((x) => x.id === charterId);
-  const objective = (list) => list.length > 1 ? list.map((x) => `${iniLabel(x)}: ${x.scope}\nSize: ${dimText(x)}\nDeliverables: ${x.deliverable}`).join("\n\n") : `${base.scope}\nSize: ${dimText(base)}\nDeliverables: ${base.deliverable}`;
   if (c) for (const x of (t.inits || [])) if (x.charterId === c.id && x.id !== base.id) delete x.charterId; // removed ones go back to "Required"
   if (!c) {
     const p = ensureProject(t, base);
@@ -1200,9 +1271,20 @@ function confirmCharter(form, id, baseId, charterId) {
     db.charters.push(c);
     base.charterId = c.id;
   }
-  for (const x of [base, ...picked]) { const b = form.querySelector(`.cblock[data-ini="${x.id}"]`); if (b) { applyTeams(t, x, [...b.querySelectorAll("[name=cteam]:checked")].map((i) => i.value)); applyTasks(t, x, b); } }
+  for (const x of [base, ...picked]) { const b = form.querySelector(`.cblock[data-ini="${x.id}"]`); if (b) { applyTeams(t, x, [...b.querySelectorAll("[name=cteam]:checked")].map((i) => i.value), c.id); applyTasks(t, x, b); } }
+  // Create: the timeline names the teams. One not tied to a project yet joins for it; none is taken off.
+  if (!charterId) {
+    const lines = readTimeline(form, base.project), all = [base, ...picked];
+    for (const x of all) {
+      const mine = lines.filter((k) => k.project === x.project || (x === base && !all.some((y) => y.project === k.project))).map((k) => k.unit);
+      const tied = Object.keys(TEAMS).filter((team) => teamTied(t, x, team)), add = mine.filter((team) => team !== "Development" && !tied.includes(team));
+      if (add.length) applyTeams(t, x, [...new Set([...tied, ...add])], c.id);
+    }
+  }
   c.covers = picked.map(iniLabel); c.coverIds = picked.map((x) => x.id);
-  c.objective = objective([base, ...picked]);
+  // The template the PM reviewed: what was typed is kept, the rest stays filled in from the system.
+  applyCharterTemplate(c, form);
+  delete base.charterDraft;
   for (const x of picked) x.charterId = c.id;
   addHistory(id, charterId ? "PM changed the projects of a charter" : "PM created project charter", `${c.id} for ${[c.version, ...c.covers].join(", ")}`);
   document.getElementById("dialog").close();
@@ -1211,12 +1293,6 @@ function confirmCharter(form, id, baseId, charterId) {
   logAdmin(`${charterId ? "Changed" : "Created"} charter ${c.id} from ${base.id}`, "charterdetail");
 }
 // Everything in one draft, read-only.
-function viewInit(id, iniId) {
-  const t = findTicket(id), ini = iniOf(t, iniId);
-  const row = (k, v) => `<dt>${k}</dt><dd>${v || "—"}</dd>`;
-  initDialog(`Project initialization · ${esc(ini.id)}`, `${esc(t.title)} · ${initPill(ini)}`,
-    `${ini.status === "Returned" ? `<p class="sheetreason"><b>Returned:</b> ${esc(ini.note || "")}</p>` : ""}<dl class="pteam">${row("Project", esc(ini.project) + (knownProject(ini.project) ? "" : ' <small class="muted">new project</small>'))}${row("Version", esc(ini.version) || '<span class="muted">Not decided yet</span>')}${row("Scope", esc(ini.scope))}${row("Size", esc(dimText(ini)))}${row("Deliverable", esc(ini.deliverable))}${row("Charter", esc(ini.charterId || ini.charter))}${row("Related projects", esc(relatedText(ini)))}${row("Related teams", esc((ini.teams || []).join(", ")))}${row("Tasks", (ini.tasks || []).map((x) => `${TEAMS[x.unit]?.label || esc(x.unit)}: ${esc(x.title)}${x.owner ? ` <small class="muted">${esc(x.owner)}</small>` : ""}`).join("<br>"))}${row("Drafted by", `${esc(ini.by)}${ini.submittedOn ? ", " + shortDate(ini.submittedOn) : ""}`)}${ini.finalizedOn ? row("Finalized", `${shortDate(ini.finalizedOn)} by ${esc(ini.finalizedBy)}`) : ""}</dl>`);
-}
 const allInits = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.inits || []).map((ini) => ({ t, ini })));
 // Tickets where a team that drafts project initialization (Development) has been picked up but has no draft yet.
 const awaitingDraft = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).filter((a) => TEAMS[a.team].init && WORKING.includes(a.status) && !teamInits(t, a.team).length).map((a) => ({ t, a })));
@@ -1224,7 +1300,7 @@ function draftRows() {
   return awaitingDraft().map(({ t, a }) => [`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`,
     `<span class="iwrap kh">${esc(t.title)}</span>${t.titleEn ? `<small class="en iwrap">${esc(t.titleEn)}</small>` : ""}`,
     t.priority ? prioChip(t.priority) : "—", esc(a.team), esc(crewText(a)) || '<span class="muted">—</span>', show("target", t.target, t),
-    canDraftInit() ? `<a class="link" onclick="draftDialog('${t.id}','${esc(a.team)}')">Draft</a>` : '<span class="muted">Waiting for the leader</span>']);
+    canDraftInit() ? `<a class="link" onclick="draftDialog('${t.id}','${esc(a.team)}')">${savedInitDraft(t, a.team) ? "Continue draft" : "Draft"}</a>` : '<span class="muted">Waiting for the leader</span>']);
 }
 function initPage() {
   const all = allInits(), count = (st) => all.filter(({ ini }) => ini.status === st).length;
@@ -1239,10 +1315,10 @@ function initPage() {
   const rows = all.filter(({ ini }) => !want || ini.status === want).map(({ t, ini }) => {
     const link = (fn, text) => `<a class="link" onclick="${fn}('${t.id}','${ini.id}')">${text}</a>`;
     const acts = [link("viewInit", "View")];
-    if (can && ini.status === "Submitted") acts.push(link("finalizeDialog", "Finalize"), link("returnDialog", "Return"));
+    if (can && ini.status === "Submitted") acts.push(link("finalizeDialog", ini.finalizeDraft ? "Continue finalizing" : "Finalize"), link("returnDialog", "Return"));
     if (ini.status === "Returned" && canDraftInit()) acts.push(`<a class="link" onclick="draftDialog('${t.id}','${esc(ini.team)}')">Revise</a>`);
     if (can && ini.status === "Approved" && !ini.version) acts.push(link("versionDialog", "Set version"));
-    else if (can && ini.status === "Approved" && ini.charter === "Required" && !ini.charterId) acts.push(link("createCharter", "Create charter"));
+    else if (can && ini.status === "Approved" && ini.charter === "Required" && !ini.charterId) acts.push(link("createCharter", ini.charterDraft ? "Continue charter draft" : "Create charter"));
     const tasks = ini.tasks || [];
     return [`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a><small class="en">${esc(ini.id)}</small>`,
       `<span class="iwrap">${esc(ini.project)}${knownProject(ini.project) ? "" : ' <small class="tag">new project</small>'}</span><small class="en">${esc(ini.version) || "Version not decided yet"}</small>`,
@@ -1255,7 +1331,7 @@ function initPage() {
   });
   return head("Project Initialization", "The Development leader drafts scope, size, deliverables, related teams and tasks for each project. The PM finalizes them before development starts, and creates the charter where one is required.") +
     bar + summary +
-    exportPanel("Project initialization", searchBox + sampleRows([["Ticket", "Project and version", "Scope", "Size", "Tasks", "Charter", "Status", ""], ...rows], { "Waiting for PM": "Nothing is waiting for the PM.", Returned: "No draft is waiting for the team to revise.", Finalized: "Nothing finalized yet." }[tab] || "No project initialization yet."));
+    exportPanel("Project initialization", searchBox + sampleRows([["Ticket", "Project and version", "Scope", "Timeline", "Tasks", "Charter", "Status", ""], ...rows], { "Waiting for PM": "Nothing is waiting for the PM.", Returned: "No draft is waiting for the team to revise.", Finalized: "Nothing finalized yet." }[tab] || "No project initialization yet."));
 }
 
 /* ---------- Trace: the whole journey of one ticket ---------- */
@@ -1345,10 +1421,10 @@ function traceReference(id, fromForm = false) {
     ${about.length ? `<h4>About</h4><dl>${about.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
     ${(item.refDocs || []).length ? `<h4>Reference documents <small class="muted">on the share drive</small></h4><ul class="pathlist">${item.refDocs.map((x) => `<li><span class="refhead">${refChip(x.type)} <b>${esc(x.title)}</b><span class="path">${esc(x.path).replace(/\\/g, "\\<wbr>")}</span></span><button type="button" class="btn small ghost" onclick="copyPath(this)" data-path="${esc(x.path)}">Copy path</button></li>`).join("")}</ul>` : ""}
     ${meetingsPanel(item)}
-    <h4>Teams (${assign.length})</h4>${assign.length ? sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a))])]) : '<p class="muted">No teams assigned yet.</p>'}
+    <h4>Teams (${assign.length})</h4>${assign.length ? sampleRows([["Team", "State", "People"], ...assign.map((a) => [esc(a.team), teamTag(a), esc(peopleOf(a)) + (canEditPick(a, a.team) ? ` <a class="link" onclick="pickDialog('${id}','${esc(a.team)}',true)">Edit pick-up</a>` : "")])]) : '<p class="muted">No teams assigned yet.</p>'}
     ${tasksOf.length ? `<h4>Tasks (${tasksOf.length})</h4>${sampleRows([["Team", "Task", "Owner", "Due", "Status"], ...tasksOf.map((k) => [TEAMS[k.unit] ? TEAMS[k.unit].label : esc(k.unit), esc(k.title), esc(k.owner) || "—", show("due", k.due, k), show("status", k.status)])])}` : ""}
     ${docsOf.length ? `<h4>Documents (${docsOf.length})</h4>${sampleRows([["Team", "Document", "Last updated", "Status"], ...docsOf.map((d) => [TEAMS[d.unit] ? TEAMS[d.unit].label : esc(d.unit || "—"), `${esc(d.title || d.type)}${d.title ? ` <small class="muted">${esc(d.type)}</small>` : ""}`, d.updatedOn ? shortDate(d.updatedOn) : "—", show("status", d.status) + (d.collectedOn ? ` <small class="muted">${shortDate(d.collectedOn)}</small>` : "")])])}` : ""}
-    ${inits.length ? `<h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Size", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version) || "—", esc(x.scope), esc(dimText(x)), esc(x.deliverable), esc(relatedText(x)) || "—", esc(x.charterId || x.charter), initPill(x)])])}` : ""}
+    ${inits.length ? `<h4>Project initialization (${inits.length})</h4>${sampleRows([["Project", "Version", "Scope", "Timeline", "Deliverable", "Related projects", "Charter", "Status"], ...inits.map((x) => [esc(x.project), esc(x.version) || "—", esc(x.scope), esc(dimText(x)), esc(x.deliverable), esc(relatedText(x)) || "—", esc(x.charterId || x.charter), initPill(x)])])}` : ""}
     <h4>Timeline <small class="muted">newest first</small></h4>${hist.length ? `<ul class="timeline">${hist.map((h) => `<li><small>${esc(h.at)}, ${esc(h.by)}</small><b>${esc(h.event)}</b>${h.detail ? `<span>${esc(h.detail)}</span>` : ""}${h.remark ? `<span class="hremark">Team remark: ${esc(h.remark)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted">No events recorded yet for this item.</p>'}
     </div><footer>${fromForm ? '<button type="button" class="btn primary" onclick="backToForm()">Back to pick-up</button>' : '<button class="btn primary">Close</button>'}</footer></form>`;
   if (!dialog.open) dialog.showModal();

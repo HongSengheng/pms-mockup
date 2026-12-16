@@ -1,9 +1,9 @@
 @startuml overall-use-cases
-' DICT IT-PMS: overall use case diagram, from the frontend mockup (15 Dec 2026).
+' DICT-PMS: overall use case diagram, from the frontend mockup (15 Dec 2026).
 ' Grey use cases marked <<not implemented>> are intended steps with no control in the code.
 ' Detailed diagrams per module are in module-use-cases/.
 
-title DICT IT-PMS · Overall use cases (current frontend)
+title DICT-PMS · Overall use cases (current frontend)
 
 left to right direction
 skinparam packageStyle rectangle
@@ -34,7 +34,7 @@ TL -|> Officer
 TM -|> Officer
 ADM -|> Officer
 
-rectangle "DICT IT-PMS" {
+rectangle "DICT-PMS" {
 
   package "Work Queue" {
     usecase "Register Action Plan item\nor Unplanned Request" as UC_REG

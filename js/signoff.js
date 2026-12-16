@@ -15,7 +15,7 @@ const SIGN_KINDS = {
     title: "Sign-off", final: "Signed Off", returned: "Returned", perm: "signoff",
     gate: (s) => { const c = signoffCheck(s); return c.notDone.length ? `The PM can sign only when every ticket is Completed. Still open: ${c.notDone.map((t) => `${t.id} (${t.status})`).join(", ")}.` : ""; },
     notes: (s) => signoffCheck(s).notes.map((x) => x[0]),
-    onPm: () => {},
+    onPm: (s) => { s.hours = soWork(s).hours; }, // the SDLC weights freeze when the PM signs; the request date is that day
     onFinal: (s) => { const v = versionOfSignoff(s), c = v && db.charters.find((x) => x.version === vName(v)); for (const x of [v, ...(c ? combinedOf(c) : [])]) if (x) Object.assign(x, { status: "Closed", progress: 100 }); }, // the base version's sign-off closes every combined one too; // signing off closes the version
     done: (s) => `${s.version} is signed off and closed.`,
   },
@@ -126,17 +126,74 @@ function signBoxes(s, name) {
 }
 
 /* ---------- The list ---------- */
-// "PM ✓ 12 Dec · Deputy Director ✓ 13 Dec · Director …" under the status.
-const signChain = (s) => `<small class="en">${SIGNERS.map((x) => { const g = signsOf(s)[x.key]; return g ? `${x.key === "pm" ? "PM" : x.label} ✓ ${shortDate(g.on)}` : `<span class="muted">${x.key === "pm" ? "PM" : x.label} …</span>`; }).join(" · ")}</small>`;
+// "PM ✓ 12 Dec · Deputy Director ✓ 13 Dec · Director …" under the status, once someone has signed.
+const SIGN_SHORT = { pm: "PM", deputy: "Deputy", director: "Director" };
+const signChain = (s) => `<small class="en">${SIGNERS.map((x) => { const g = signsOf(s)[x.key]; return g ? `${SIGN_SHORT[x.key]} ✓ ${shortDate(g.on)}` : `<span class="muted">${SIGN_SHORT[x.key]} …</span>`; }).join(" · ")}</small>`;
+// Work first: what the PM must do, then what management must sign, then the finished ones.
+const SIGNOFF_ORDER = ["Returned", "Draft", "Waiting for Deputy Director", "Waiting for Director", "Signed Off"];
+const SIGNOFF_FILTERS = { All: () => true, "With the PM": (s) => ["Draft", "Returned"].includes(s.status), "With management": (s) => s.status.startsWith("Waiting"), "Signed off": (s) => s.status === "Signed Off" };
+// Actual completion against the plan, the fact management asks about first.
+function finishedText(s) {
+  const d = soDates(s);
+  if (!d.aEnd) return '<span class="muted">Not released yet</span>';
+  const late = d.pEnd ? dayDiff(d.pEnd, d.aEnd) : null;
+  return `<span class="stack">${shortDate(d.aEnd)} ${d.aEnd.slice(0, 4)}<small class="${late > 0 ? "late" : "en"}">${late === null ? "No planned date" : late > 0 ? `${plural2(late, "day", "days")} late` : late < 0 ? `${plural2(-late, "day", "days")} early` : "On time"}</small></span>`;
+}
 const SIGNOFF_LIST = {
   extra: (s) => `<a class="link" onclick="openSignoff('${s.id}')">Review</a> ·`,
+  hide: ["file"], // the signed copy's path is on the review page
   derived: [
-    ["Status", (s) => `<span class="stack">${show("status", s.status)}${signChain(s)}</span>`],
+    ["Status", (s) => `<span class="stack">${show("status", s.status)}${Object.keys(signsOf(s)).length ? signChain(s) : ""}</span>`],
+    ["Finished", finishedText],
     ["Tickets", (s) => { const c = signoffCheck(s); return c.tickets.length ? c.tickets.map((t) => `<span class="stack"><a class="link" onclick="traceReference('${t.id}')">${t.id}</a><small class="en">${esc(t.status)}</small></span>`).join(" ") : '<span class="muted">None linked</span>'; }],
-    ["To note", (s) => { if (s.status === "Signed Off") return "—"; const c = signoffCheck(s); return c.notDone.length ? pill(`${c.notDone.length} ticket${c.notDone.length > 1 ? "s" : ""} not completed`, "red") : c.notes.length ? pill(`${c.notes.length} open`, "amber") : pill("Clear", "green"); }],
+    ["To note", (s) => { if (s.status === "Signed Off") return "—"; const c = signoffCheck(s); return c.notDone.length ? pill(`${plural(c.notDone.length, "ticket")} open`, "red") : c.notes.length ? pill(`${c.notes.length} open`, "amber") : pill("Clear", "green"); }],
   ],
-  preset: { status: "Draft" },
+  sort: (a, b) => SIGNOFF_ORDER.indexOf(a.status) - SIGNOFF_ORDER.indexOf(b.status),
+  // Add opens the picker of versions ready to close; a sign-off is changed on its review page, not in a record form.
+  form: () => "pickSignoffVersion()",
+  can: (r) => !r && allowed("projects"),
+  canDelete: (r) => allowed("projects") && (r.status === "Draft" || role === "admin"), // signed papers are not deleted
 };
+function signoffList() {
+  const f = SIGNOFF_FILTERS[ui.signoffFilter] ? ui.signoffFilter : "All";
+  const chips = `<div class="seg" role="group" aria-label="Show">${Object.keys(SIGNOFF_FILTERS).map((k) => `<button type="button" aria-pressed="${k === f}" onclick="ui.signoffFilter='${k}';go('signoff')">${k} <span class="count">${db.signoffs.filter(SIGNOFF_FILTERS[k]).length}</span></button>`).join("")}</div>`;
+  return register("signoffs", { ...SIGNOFF_LIST, filter: SIGNOFF_FILTERS[f], tools: chips, empty: f === "All" ? "No sign-off yet. Add one when a version is released or all its tickets are Completed." : "None here." });
+}
+
+/* ---------- Add Sign-off: pick a version that is ready to close ---------- */
+// Ready: a production release (not a beta) is recorded, or every ticket of the version is Completed. The same rule as Work Package.
+function signoffReadiness(v) {
+  const name = vName(v), ts = ticketsFor("", name), done = ts.filter((t) => t.status === "Completed").length;
+  const release = soReleaseDay({ version: name }), released = db.qaRequests.some((r) => r.version === name && r.step === "released" && !isBeta(r));
+  return { v, name, ts, done, release, ready: released || (ts.length > 0 && done === ts.length), charter: charterFor(v) };
+}
+function pickSignoffVersion() {
+  const open = db.versions.filter((v) => !signoffOf(v)).map(signoffReadiness);
+  const ready = open.filter((x) => x.ready), notReady = open.filter((x) => !x.ready && v_started(x.v));
+  const row = (x, force) => `<tr><td><b>${esc(x.name)}</b><small class="muted">${x.ts.length ? `${x.done} / ${x.ts.length} ticket${x.ts.length > 1 ? "s" : ""} Completed` : "No ticket linked"}${x.release ? ` · released ${shortDate(x.release)}` : " · not released"}</small></td>
+    <td>${x.charter ? `<span class="stack">${esc(x.charter.id)}<small class="muted">${x.charter.baselineTarget ? "target " + shortDate(x.charter.baselineTarget) : esc(x.charter.status)}</small></span>` : '<span class="muted">No charter</span>'}</td>
+    <td class="pickact"><button type="button" class="btn ${force ? "" : "primary"}" onclick="document.getElementById('dialog').close();prepareSignoff('${esc(x.name)}')">${force ? "Prepare anyway" : "Prepare sign-off"}</button></td></tr>`;
+  const byProject = (list, force) => [...new Set(list.map((x) => x.v.project))].map((p) => `<section class="pickgroup"><h4>${esc(p)}</h4><table class="picktable"><tbody>${list.filter((x) => x.v.project === p).map((x) => row(x, force)).join("")}</tbody></table></section>`).join("");
+  const body = (ready.length ? byProject(ready) : `<p class="muted">No version is ready to close yet.</p>`) +
+    `<p class="muted">Versions appear here once their production release is recorded or all their tickets are Completed, and only while they have no sign-off.</p>` +
+    (role === "admin" && notReady.length ? `<details class="pickmore"><summary>Not ready yet (${notReady.length}): the administrator can prepare one anyway</summary>${byProject(notReady, true)}</details>` : "");
+  initDialog("Add sign-off", "Pick the version to close", body, "", "");
+}
+const v_started = (v) => !["Planning", "Closed"].includes(v.status);
+
+// The signed paper's place on the share drive, once the Director has signed.
+function signedCopyDialog(id) {
+  const s = db.signoffs.find((x) => x.id === id);
+  initDialog(`Signed copy · ${esc(s.id)}`, esc(s.version), `<div class="field wide"><label>Share-drive path of the signed paper <b class="req">*</b></label><input name="file" required value="${esc(s.file || "")}" placeholder="P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Sign-off\\${esc(s.id)}.pdf"></div>`, `saveSignedCopy(this,'${id}')`, "Save");
+}
+function saveSignedCopy(form, id) {
+  const s = db.signoffs.find((x) => x.id === id), file = form.file.value.trim();
+  if (!file) return alert("Enter where the signed paper is kept.");
+  s.file = file;
+  document.getElementById("dialog").close();
+  toast(`Signed copy of ${id} recorded.`);
+  logAdmin(`Recorded the signed copy of ${id}: ${file}`, "signoffdetail");
+}
 function openSignoff(id) {
   ui.signoff = id;
   ui.tab.signoffreview = "Summary";
@@ -158,7 +215,7 @@ pages.signoffdetail = () => {
   const s = db.signoffs.find((x) => x.id === ui.signoff) || db.signoffs[0];
   if (!s) return head("Project Sign-off", "No sign-off yet.");
   const c = signoffCheck(s), v = c.v, name = s.version;
-  const [tab, bar] = tabs("signoffreview", ["Summary", "Tickets & teams", "Delivery", "QA & release", "Documents", "Tasks & risks", "Timesheets", "History"]);
+  const [tab, bar] = tabs("signoffreview", ["Summary", "Sign-off form", "Tickets & teams", "Delivery", "QA & release", "Documents", "Tasks & risks", "Timesheets", "History"]);
   const ch = v ? charterFor(v) : null, base = baselineOf(ch), target = v ? planTarget(v) || v.target : "";
   const done = SIGNERS.filter((x) => signsOf(s)[x.key]).length;
   const late = base && ch.baselineTarget && target ? dayDiff(ch.baselineTarget, target) : null;
@@ -174,6 +231,7 @@ pages.signoffdetail = () => {
       panel("Signatures", `<p class="muted">The PM signs first, then the Deputy Director, then the Director. Signing off closes the version.</p>${signBoxes(s, "signoffs")}`) +
       panel("Review before signing", `<ul class="checks">${checklist.map(([k, t]) => `<li class="${k}">${t}</li>`).join("")}</ul>`) +
       ticketPanel(c.tickets, v?.project || ""),
+    "Sign-off form": () => signoffFormTab(s),
     "Tickets & teams": () => c.tickets.length ? c.tickets.map((t) => panel(`${t.id} · ${esc(t.titleEn || t.title)}`,
       `<p><span class="kh">${esc(t.title)}</span>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}</p><p>${show("status", t.status)} ${t.priority ? prioChip(t.priority) : ""} <a class="link" onclick="traceReference('${t.id}')">Trace</a></p>` +
       sampleRows([["Team", "People", "Status", "Done on"], ...(t.assign || []).map((a) => [esc(a.team), `<span class="iwrap">${esc(peopleOf(a))}</span>`, status(a.status), a.doneOn ? shortDate(a.doneOn) : "—"])], "No team assigned.") +
@@ -191,12 +249,12 @@ pages.signoffdetail = () => {
     History: () => panel("History of this version and its tickets", v ? versionAudit(v, c.tickets) : ""),
   };
   return head(`Sign-off ${esc(s.id)} · ${esc(name)}`, `Review everything about the version and its tickets, then sign. ${v ? `<a class="link" onclick="openVersion('${v.id}')">Open the version</a>` : ""}`) +
-    `<div class="filters">${button("Back to the sign-off list", "go('signoff')")}${button("Print for signature", `printSignoff('${s.id}')`)}${allowed("projects") ? button("Signed copy", `openForm('signoffs','${s.id}')`) : ""}</div>` +
+    `<div class="filters">${button("Back to the sign-off list", "go('signoff')")}${button("Print for signature", `printSignoff('${s.id}')`)}${allowed("projects") && (s.status === "Signed Off" || role === "admin") ? button(s.file ? "Change signed copy" : "Record signed copy", `signedCopyDialog('${s.id}')`) : ""}</div>` +
     (s.file ? `<p class="muted">Signed copy: <span class="docpath">${esc(s.file)}</span></p>` : "") + bar + content[tab]();
 };
 
 /* ---------- Print for signature (charter and sign-off are signed on paper) ---------- */
-// The page prints only the form: its details, then three signature boxes in signing order.
+// The page prints only the form (charter or sign-off), as on DICT's paper.
 function printSheet(html) {
   let sheet = document.getElementById("printsheet");
   if (!sheet) { sheet = document.createElement("div"); sheet.id = "printsheet"; document.body.appendChild(sheet); }
@@ -206,29 +264,6 @@ function printSheet(html) {
   window.addEventListener("afterprint", done);
   window.print();
 }
-const sheetHead = (form, id, title, sub) => `<header class="ps-head"><div><b>DICT · IT Department</b><small>IT-PMS</small></div><div class="ps-title"><h1>${form}</h1><small>${esc(title)}</small></div><div class="ps-ref">${esc(id)}<small>${sub}</small></div></header>`;
 const printRows = (head, rows) => `<table class="ps-table"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${head.length}">—</td></tr>`}</tbody></table>`;
-// Three boxes: who signs, their name, signature and date. A signature already recorded prints its date.
-const sheetSigns = (s, pmName) => `<section class="ps-signs">${SIGNERS.map((x) => { const g = signsOf(s)[x.key]; return `<div class="ps-sign"><b>${x.key === "pm" ? "Prepared by" : x.key === "deputy" ? "Reviewed by" : "Approved by"}</b><span>${x.label}</span>
-  <div class="ps-line">Name: ${x.key === "pm" ? esc(g?.by || pmName || "") : ""}</div><div class="ps-line ps-sigline">Signature:</div><div class="ps-line">Date: ${g ? shortDate(g.on) + " " + new Date(g.on).getFullYear() : ""}</div></div>`; }).join("")}</section>`;
-
-function printCharter(id) {
-  const c = db.charters.find((x) => x.id === id), v = versionOfCharter(c), p = db.projects.find((x) => x.name === v?.project);
-  const plan = v ? (workflows[v.id] || []).filter((a) => a.on) : [];
-  printSheet(sheetHead("Project Charter", c.id, c.version, p?.code || "") +
-    `<dl class="ps-facts"><dt>Project</dt><dd>${esc(p?.nameKh || "")}<br>${esc(v?.project || "")}</dd><dt>Version</dt><dd>${esc(v?.version || "")}</dd><dt>Project Manager</dt><dd>${esc(c.pm || "")}</dd><dt>Project owner</dt><dd>${esc(p?.owner || "")}</dd><dt>Target</dt><dd>${charterTarget(c) ? shortDate(charterTarget(c)) + " " + charterTarget(c).slice(0, 4) : "—"}</dd></dl>` +
-    `<h2>Objective and scope</h2><p class="prewrap">${esc(c.objective || "")}</p>` +
-    `<h2>Delivery plan (SDLC)</h2>` + printRows(["Activity", "Bureau", "Starts after", "Due date"], plan.map((a) => [info(a.key)[1], info(a.key)[2], (a.after || []).map((k) => info(k)[1]).join(", ") || "—", a.due ? shortDate(a.due) + " " + a.due.slice(0, 4) : "—"])) +
-    `<p class="ps-note">The PM signs first, then the Deputy Director, then the Director. The Director's signature approves the charter and its plan as the baseline.</p>` + sheetSigns(c, c.pm));
-}
-function printSignoff(id) {
-  const s = db.signoffs.find((x) => x.id === id), c = signoffCheck(s), v = c.v, p = db.projects.find((x) => x.name === v?.project);
-  const ch = v ? charterFor(v) : null, target = v ? planTarget(v) || v.target : "";
-  const builds = buildsOf(s.version);
-  printSheet(sheetHead("Project Sign-off", s.id, s.version, p?.code || "") +
-    `<dl class="ps-facts"><dt>Project</dt><dd>${esc(p?.nameKh || "")}<br>${esc(v?.project || "")}</dd><dt>Version</dt><dd>${esc(v?.version || "")}</dd><dt>Project Manager</dt><dd>${esc(s.preparedBy || "")}</dd><dt>Charter</dt><dd>${ch ? `${esc(ch.id)} · approved target ${ch.baselineTarget ? shortDate(ch.baselineTarget) : "—"}` : "No charter"}</dd><dt>Delivered</dt><dd>${target ? shortDate(target) + " " + target.slice(0, 4) : "—"}</dd></dl>` +
-    `<h2>Tickets</h2>` + printRows(["Ticket", "Title", "Teams", "Status"], c.tickets.map((t) => [t.id, `${esc(t.title)}<br><small>${esc(t.titleEn || "")}</small>`, (t.assign || []).map((a) => `${esc(a.team)}: ${esc(a.status)}${a.doneOn ? " " + shortDate(a.doneOn) : ""}`).join("<br>"), esc(t.status)])) +
-    `<h2>Testing and release</h2>` + printRows(["Request", "Build", "Result report", "Status"], builds.map((r) => [r.id, buildName(r), r.report?.id || "—", esc(qaStage(r))])) +
-    `<h2>Open items noted at sign-off</h2>${c.notes.length ? `<ul>${c.notes.map((x) => `<li>${x[0]}</li>`).join("")}</ul>` : "<p>None.</p>"}` +
-    `<p class="ps-note">The PM signs once every ticket is Completed, then the Deputy Director, then the Director. The Director's signature closes the version.</p>` + sheetSigns(s, s.preparedBy));
-}
+// printCharter is in charterform.js: it follows DICT's paper charter.
+// printSignoff is in signoffform.js: it follows DICT's paper sign-off.

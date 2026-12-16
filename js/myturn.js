@@ -67,14 +67,14 @@ function myTurnItems() {
   }
 
   /* Initialization & charters */
-  if (canDraftInit()) for (const { t, a } of awaitingDraft()) add("Initialization & charters", ["devlead"], t.id, "Draft project initialization", status(a.status), lastEventOf(t, a.team), "Draft", `draftDialog('${t.id}','${esc(a.team)}')`);
+  if (canDraftInit()) for (const { t, a } of awaitingDraft()) add("Initialization & charters", ["devlead"], t.id, savedInitDraft(t, a.team) ? "Finish the project initialization draft" : "Draft project initialization", savedInitDraft(t, a.team) ? pill("Draft saved") : status(a.status), lastEventOf(t, a.team), savedInitDraft(t, a.team) ? "Continue" : "Draft", `draftDialog('${t.id}','${esc(a.team)}')`);
   for (const { t, ini } of allInits()) {
     const what = `${esc(ini.id)}: ${esc(ini.project)} ${esc(ini.version || "")}`;
-    if (ini.status === "Submitted" && allowed("initFinalize")) add("Initialization & charters", ["pm"], t.id, `Finalize project initialization ${what}`, status("Submitted"), ini.submittedOn, "Finalize", `finalizeDialog('${t.id}','${ini.id}')`);
+    if (ini.status === "Submitted" && allowed("initFinalize")) add("Initialization & charters", ["pm"], t.id, `${ini.finalizeDraft ? "Finish finalizing" : "Finalize"} project initialization ${what}`, ini.finalizeDraft ? pill("Draft saved") : status("Submitted"), ini.submittedOn, ini.finalizeDraft ? "Continue" : "Finalize", `finalizeDialog('${t.id}','${ini.id}')`);
     if (ini.status === "Returned" && canDraftInit()) add("Initialization & charters", ["devlead"], t.id, `Revise returned initialization ${what}: ${esc(ini.note || "")}`, status("Returned"), ini.returnedOn, "Revise", `draftDialog('${t.id}','${esc(ini.team)}')`);
     if (ini.status === "Approved" && allowed("initFinalize")) {
       if (!ini.version) add("Initialization & charters", ["pm"], t.id, `Set the version for ${what}`, status("Finalized"), ini.finalizedOn, "Set version", `versionDialog('${t.id}','${ini.id}')`);
-      else if (ini.charter === "Required" && !ini.charterId) add("Initialization & charters", ["pm"], t.id, `Create the charter for ${what}`, status("Finalized"), ini.finalizedOn, "Create charter", `createCharter('${t.id}','${ini.id}')`);
+      else if (ini.charter === "Required" && !ini.charterId && !(t.inits || []).some((x) => x.charterDraft?.coverIds?.includes(ini.id))) add("Initialization & charters", ["pm"], t.id, ini.charterDraft ? `Finish the charter draft for ${what}` : `Create the charter for ${what}`, ini.charterDraft ? pill("Draft saved", "amber") : status("Finalized"), ini.charterDraft?.savedOn || ini.finalizedOn, ini.charterDraft ? "Continue" : "Create charter", `createCharter('${t.id}','${ini.id}')`);
     }
   }
   db.charters.filter(needsResign).forEach((c) => add("Initialization & charters", ["pm"], c.id, `Sign the changes to the approved charter for ${esc(c.version)} again: ${esc(charterChanges(c).join("; "))}`, pill("Changed · sign again", "amber"), c.decisionOn, "Open", `openCharter('${c.id}')`));
