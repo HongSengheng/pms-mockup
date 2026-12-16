@@ -11,14 +11,14 @@
 
 ### Project initialization
 
-Project initialization turns a ticket into projects. The Development leader drafts it once the R&D Chief has picked up the Development team. The PM finalizes it before development work can start ([tickets.js:1-3](../../../js/tickets.js#L1-L3)).
+Project initialization turns a ticket into projects. The Development leader drafts it once the R&D Chief has picked up the Development team. The PM finalizes it before development work can start ([tickets.js:1-3](../../../js/tickets.js#L1-L3)). The draft does not start empty: it opens with one block for each project already recorded on the ticket, so the leader confirms and adds, not retypes.
 
 ```mermaid
 flowchart TD
   S(["Development team picked up<br/>on a ticket"]) --> L1
   subgraph TL["Dev Leader"]
     L1["Draft project initialization<br/>one block per project"]
-    L2["Fields: project (existing or new), version (optional or new),<br/>scope, size + effort, charter Required / Not required,<br/>deliverable, related projects, related teams,<br/>tasks with team, member and dates"]
+    L2["Fields: project (search, existing or new),<br/>version (optional, typed, always new),<br/>scope, size + effort, charter Required / Not required,<br/>deliverable, related projects (each with an optional version),<br/>related teams, tasks with team, member and dates"]
     L3["Submit to PM"]
     L4["Revise returned draft"]
   end
@@ -27,14 +27,14 @@ flowchart TD
     S2["Init status: Submitted<br/>Work Package: PM to finalize"]
     S3["Create project if new:<br/>code DICT-platform-shortcut, managers"]
     S4["Create version if given and new<br/>(Planning)"]
-    S5["Add related teams to ticket as Waiting"]
+    S5["Related teams: new ones join as Waiting<br/>or start now; teams already on the ticket<br/>get the project recorded"]
     S6["Create tasks (Not Started)"]
     S7["Init status: Approved<br/>Development can start"]
     S8["Init status: Returned, with reason"]
   end
   subgraph PM["Project Manager"]
     P1{"Review on<br/>Project Initialization"}
-    P2["Correct fields; for a new project add<br/>KH name, shortcut, platform, type, managers;<br/>Finalize"]
+    P2["Correct fields and verify the related teams<br/>(Start now for those waiting);<br/>for a new project add KH name, shortcut,<br/>platform, type, managers; Finalize"]
     P3["Return with reason"]
     P4{"Version set?"}
     P5["Set version"]
@@ -52,13 +52,27 @@ flowchart TD
 
 | Step | Evidence | Status |
 |---|---|---|
-| Draft (several projects per ticket) | `draftDialog`, `confirmDraft`, `initFields` [tickets.js:493-564](../../../js/tickets.js#L493-L564) | Implemented |
+| Draft (several projects per ticket) | `draftDialog`, `confirmDraft`, `initFields` [tickets.js:609](../../../js/tickets.js#L609), [tickets.js:671](../../../js/tickets.js#L671) | Implemented |
 | Development blocked until finalized | `initReady`, `nextStep` [tickets.js:433](../../../js/tickets.js#L433), [tickets.js:610-612](../../../js/tickets.js#L610-L612) | Implemented |
-| A new project needs KH name, a 2–12 character shortcut (unique project code), platform, type and at least one manager | `initProblem` [tickets.js:529-544](../../../js/tickets.js#L529-L544) | Implemented |
-| Finalize (with edits) | `finalizeDialog`, `confirmFinalize`, `approveInit`, `ensureProject` [tickets.js:881-932](../../../js/tickets.js#L881-L932) | Implemented |
+| A new project needs KH name, a 2–12 character shortcut (unique project code), platform, type and at least one manager | `initProblem` [tickets.js:651](../../../js/tickets.js#L651) | Implemented |
+| Finalize (with edits) | `finalizeDialog`, `confirmFinalize`, `approveInit`, `ensureProject` [tickets.js:1024](../../../js/tickets.js#L1024) | Implemented |
 | Return with reason | `returnDialog`, `confirmReturn` [tickets.js:933-946](../../../js/tickets.js#L933-L946) | Implemented |
-| Set the version later; it moves the tasks to the version | `versionDialog`, `confirmVersion` [tickets.js:948-968](../../../js/tickets.js#L948-L968) | Implemented |
+| Set the version later; it moves the tasks to the version | `versionDialog`, `confirmVersion` [tickets.js:1085](../../../js/tickets.js#L1085) | Implemented |
 | List by step: Waiting for draft, Waiting for PM, Returned, Finalized, All; each role opens on its own step | `initPage` [tickets.js:995-1026](../../../js/tickets.js#L995-L1026) | Implemented |
+
+**What the draft does**
+
+| Part | Rule | Evidence |
+|---|---|---|
+| Starts from | One block per project in Development's pick-up, the ticket's BA codes and the projects the PM already put on the ticket. A ticket with none opens with one empty block. | `draftStartProjects` [tickets.js:670](../../../js/tickets.js#L670) |
+| Project | A type-to-search box; *New project…* is in the list. A name that is not in the list is refused. | `initFields`, `initProjectChanged` |
+| Version | Optional, typed, never chosen from a list. The box suggests the versions that could come next (for v1.3.4: v1.3.5, v1.4.0, v2.0.0; for v1.0: v1.1, v2.0) and shows the project's latest. An initialization always starts a new version, so a version the project already has is refused; so is it in *Set version*. Changing the project clears the box. | `nextVersions`, `existingVersion` [tickets.js:543](../../../js/tickets.js#L543), [tickets.js:606](../../../js/tickets.js#L606) |
+| Related projects | Optional. Each ticked project can name an existing version (*Any version* by default). The project being initialized is not offered. They show as "Project v1.0" on the sheet and the ticket. | `relatedText` [tickets.js:599](../../../js/tickets.js#L599) |
+| Related teams | Every team shows whether it is already on the ticket. A team already on the ticket starts ticked, since it is involved. | `involveRows` [tickets.js:586](../../../js/tickets.js#L586) |
+| Task owners | Under a project, its own crew is listed first as *On this project*. Directors are not listed. | `memberOptions` [tickets.js:513](../../../js/tickets.js#L513) |
+| Submit | If the draft leaves out a project the teams recorded, or adds one they did not, the leader is asked to confirm. Removing a block that has text in it also asks. | `confirmDraft`, `removeInitBlock` [tickets.js:681](../../../js/tickets.js#L681), [tickets.js:628](../../../js/tickets.js#L628) |
+
+**What the PM does when finalizing.** The PM verifies the related teams, then finalizes. A team not yet on the ticket joins as *Waiting*, or as *Open* (waiting for its chief) when *Start now* is ticked. A team that is already *Waiting* can be started the same way. A team already on the ticket keeps its status; the project initialization is recorded on its assignment (`forInits`) and the history says "also involved in …". If the ticket was only Approved and a team now starts, it becomes In Progress.
 
 The charter defaults to *Required* for Action Plan tickets and *Not required* for Unplanned Requests; the leader or PM can change it ([tickets.js:494](../../../js/tickets.js#L494)).
 
@@ -123,8 +137,17 @@ Charter statuses: `Draft`, `Waiting for Deputy Director`, `Waiting for Director`
 | Lifecycle | System | Worked out from the versions: In Progress if any version is, else Planning, else On Hold, else Closed. Only a pause is set by hand (`projectLifecycle`, [pages.js:1013-1017](../../../js/pages.js#L1013-L1017)). | Implemented |
 | Health | PM | On Track, At Risk, Critical, Not Assessed, with a reason. A *check* mark appears when the data shows warning signs the PM's health does not reflect: a version past its target, overdue tasks, open High risks (`healthSigns`, `healthCell`, [pages.js:1031-1045](../../../js/pages.js#L1031-L1045)) | Implemented |
 | Pause | PM | *On Hold* with a reason and expected resume date, or *Suspended* by management with who decided, the decision date and a DT / MoM reference. Restarting a suspended project records who decided and when (`pauseBanner`, [pages.js:1020-1021](../../../js/pages.js#L1020-L1021)). | Implemented |
-| Project Detail | All (edit: PM, Coordinator) | Code, owner, lifecycle, health; who runs the project; versions with progress and builds; tickets; risks; documents (`workspacePage`, [pages.js:1078-1090](../../../js/pages.js#L1078-L1090)) | Implemented |
+| Project Detail | All (edit: PM, Coordinator) | Code, owner, lifecycle, health; who runs the project; the teams on the project; versions with progress and builds; tickets; risks; documents (`workspacePage`, [pages.js:1078-1090](../../../js/pages.js#L1078-L1090)) | Implemented |
 | Projects list | All | One row per project, its versions as chips with progress and the latest build (`projectsPage`, [pages.js:1075](../../../js/pages.js#L1075)) | Implemented |
+
+### Teams on a project
+
+Project Detail has a *Teams on this project* panel with one row per team (`teamPanel`, [roster.js:47](../../../js/roster.js#L47)). The chief of each team's bureau chooses, once per project, the **project lead**, an optional **co-lead** and the **members** (`rosterDialog`, [roster.js:59](../../../js/roster.js#L59)). Other roles see *Waiting for the {bureau} chief* on a row not yet set.
+
+- **Business Analyst is set per BA code.** The panel has one BA row for each BA code of the project and an *Add BA code* row. A code that belongs to another project is refused.
+- **It feeds pick-up.** A saved team fills the crew when a chief picks up a ticket for that project; the chief can still change it for that ticket ([backlog-action-plan.md](backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)).
+- **Clear team** removes a saved team. Saved teams are kept in the browser with the rest of the sample data (`rosters`).
+- **No sample teams are loaded.** A project has a saved team only after a chief sets it.
 
 ### Documents and risks
 
@@ -144,4 +167,5 @@ Charter statuses: `Draft`, `Waiting for Deputy Director`, `Waiting for Director`
 
 1. Upload documents and signed copies, or link to them on the share drive with a check that the path exists.
 2. Decide whether changes to an approved plan need new signatures (Q2).
-3. Show a project's source tickets with their BA codes on the Projects list as well as on Project Detail.
+3. Link the two places that hold a project's leader. The *Project leads* field on the project form is read at pick-up as a fallback, but it is not kept in step with the saved teams on Project Detail.
+4. Show a project's source tickets with their BA codes on the Projects list as well as on Project Detail.

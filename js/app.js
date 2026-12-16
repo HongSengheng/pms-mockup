@@ -18,7 +18,7 @@ let currentPage = "dashboard";
 
 /* ---------- Saved data ---------- */
 const STORE_KEY = "dict-pms-mockup-v3";
-const state = { db, workflows, builds, officers, bureaus, BUREAUS, adminLog };
+const state = { db, workflows, builds, officers, bureaus, BUREAUS, adminLog, rosters };
 function save() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -73,8 +73,13 @@ document.querySelector("#view").addEventListener("change", save);
 
 // Style: Workspace (Jira / OpenProject layout) or the original Registry look; kept per browser.
 const themeSelect = $("#theme");
-themeSelect.value = document.documentElement.dataset.theme;
-themeSelect.addEventListener("change", () => { document.documentElement.dataset.theme = themeSelect.value; localStorage.setItem("dict-pms-theme", themeSelect.value); });
+// "Route line" is the Workspace layout with its own skin (html[data-skin=line]).
+themeSelect.value = localStorage.getItem("dict-pms-theme") || "work";
+themeSelect.addEventListener("change", () => {
+  const v = themeSelect.value, d = document.documentElement.dataset;
+  d.theme = v === "line" ? "work" : v; d.skin = v === "line" ? "line" : "";
+  localStorage.setItem("dict-pms-theme", v);
+});
 
 // Menu: an icon per item, the group number kept apart (the Workspace style hides it), and a collapsed icon rail.
 const NAV_ICONS = {
@@ -146,6 +151,7 @@ roleSelect.addEventListener("change", () => {
 });
 
 load();
+normalizeCrews();
 // Data saved by an older version kept reference documents as text (file names or paths, one per line or comma-separated).
 for (const r of [...db.actions, ...db.unplanned]) {
   if (r.refDocs && !Array.isArray(r.refDocs)) r.refDocs = String(r.refDocs).split(/\n|, (?=[A-Za-z]:\\)|, (?!.*\\)/).map((x) => x.trim()).filter(Boolean).map((path) => ({ type: "", title: path.split("\\").pop(), path }));

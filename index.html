@@ -4,9 +4,9 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DICT IT-PMS – Menu-by-Menu Mockup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Serif+Khmer:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Schibsted+Grotesk:wght@600;700&family=Noto+Serif+Khmer:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
-<script>document.documentElement.dataset.theme = localStorage.getItem("dict-pms-theme") || "work";</script>
+<script>(function(){var t=localStorage.getItem("dict-pms-theme")||"work",d=document.documentElement.dataset;d.theme=t==="line"?"work":t;d.skin=t==="line"?"line":"";})();</script>
 </head>
 <body>
 <div class="app">
@@ -60,7 +60,7 @@
 <button data-page="systemsettings" class="child"><span class="txt">System Settings</span></button>
 </div>
 </nav><div class="sidefoot"><span class="footnote">DICT · IT Department<br>UI concept · Sample data only</span></div></aside>
-<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><select id="theme" class="themepick" aria-label="Style"><option value="work">Style: Workspace</option><option value="registry">Style: Registry</option></select><span class="avatar">PA</span><select id="role" aria-label="View as role"></select><select id="actas" class="actas" aria-label="Acting as officer" hidden></select></div></header><div class="content" id="view"></div></main>
+<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><select id="theme" class="themepick" aria-label="Style"><option value="work">Style: Workspace</option><option value="registry">Style: Registry</option><option value="line">Style: Route line</option></select><span class="avatar">PA</span><select id="role" aria-label="View as role"></select><select id="actas" class="actas" aria-label="Acting as officer" hidden></select></div></header><div class="content" id="view"></div></main>
 </div>
 <dialog id="dialog"></dialog>
 <script src="js/components.js"></script>
@@ -74,6 +74,7 @@
 <script src="js/signoff.js"></script>
 <script src="js/myturn.js"></script>
 <script src="js/meetings.js"></script>
+<script src="js/roster.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

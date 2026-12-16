@@ -49,6 +49,19 @@ The PMS Administrator passes every check (`allowed`, [js/pages.js:457](../../js/
 
 R&DB and ITIB have two teams each, so their officers carry a *Team* field on the Officer List (`teamsOfBureau`, `officerTeam`, [js/admin.js:44-46](../../js/admin.js#L44-L46)).
 
+### Project lead and Team Leader
+
+The two names look alike but mean different things.
+
+| | **Team Leader** | **Project lead** |
+|---|---|---|
+| What it is | An account role, with a PMS role per team (`devlead`, `qalead`, …) | The person who leads a team's work on one project or ticket |
+| Set by | The administrator, on the Officer List | The chief of the team's bureau, at pick-up or in *Teams on this project* |
+| Lasts | While the account has the role | For that project or ticket |
+| Decides | What the person may do: move any task of the team, complete reviews, draft project initialization | Only who is named as the lead. It gives no permissions. |
+
+A project lead can be any active officer of the team's bureau, not only the account Team Leader. Each team may also name one **co-lead** per project, who covers for the project lead; the project lead stays accountable and a co-lead has no extra rights. Moving a task depends on the account role or owning the task, never on being project lead (`canMoveTask`, [js/tickets.js:182](../../js/tickets.js#L182)).
+
 ```mermaid
 flowchart LR
   subgraph Accounts["Account role on the Officer List"]
@@ -88,13 +101,15 @@ From `PERMISSIONS` ([js/pages.js:433-454](../../js/pages.js#L433-L454)). ✅ mea
 | Permission | Director, Deputy | PM | Coordinator | Chiefs | Leaders | Members |
 |---|---|---|---|---|---|---|
 | Create, edit and assign tickets | — | ✅ | ✅ | — | — | — |
-| Pick up tickets and choose the crew | — | — | — | ✅ own bureau | — | — |
+| Pick up tickets and choose the crew for each project | — | — | — | ✅ own bureau | — | — |
+| Set a project's team (lead, co-lead, members) | — | — | — | ✅ own bureau | — | — |
 | Move cards, add tasks and remarks | — | — | — | ✅ own bureau | ✅ own team | ✅ own team |
 | Complete a team review | — | — | — | ✅ own bureau | ✅ own team | — |
 | Manage projects, versions, charters, risks, sign-offs | — | ✅ | ✅ | — | — | — |
 | Record documents | — | ✅ | ✅ | — | — | — |
 | Raise DBR001, FQA03, FQA04 | — | — | — | — | Dev Leader only | — |
 | Draft project initialization | — | — | — | — | Dev Leader only | — |
+| Verify related teams and start them (Finalize) | — | ✅ | — | — | — | — |
 | Finalize project initialization | — | ✅ | — | — | — | — |
 | Plan a version's SDLC | — | ✅ | ✅ | — | — | — |
 | Update SDLC activity status | — | ✅ | ✅ | ✅ | ✅ | — |

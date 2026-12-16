@@ -8,21 +8,22 @@
 
 The Business Analyst team works tickets like every other team, with three differences ([tickets.js:8](../../../js/tickets.js#L8)):
 
-1. **Pick-up is per BA code.** Each BA code belongs to one project, and each code has its own crew.
+1. **Pick-up is per BA code.** Each BA code belongs to one project, and each code has its own crew: a project lead, an optional co-lead and members.
 2. **Work is split into Flow and UI/UX cards.** The business flow is drawn first, then the UI/UX design.
 3. **The last step is a user demo.** *In Review* means users are reviewing a demo and BA revises from their feedback. *Done* means the document has been **printed**.
 
 ### Pick up a BA ticket
 
-The R&D Chief picks up the Business Analyst team on a ticket (`pickDialog`, `confirmPick`, [tickets.js:269-399](../../../js/tickets.js#L269-L399)):
+The R&D Chief picks up the Business Analyst team on a ticket (`pickDialog`, `confirmPick`, [tickets.js:330](../../../js/tickets.js#L330), [tickets.js:414](../../../js/tickets.js#L414)):
 
 | Field | Rule |
 |---|---|
 | BA code, e.g. BA-2026-055 | At least one. A code belongs to one project: the same code cannot point at another project on any ticket. A code cannot be entered twice. |
-| Project | Required per code |
+| Project | Required per code. A type-to-search box over every project. The first code starts on the ticket's project when it has exactly one. |
 | Stage | Flow, UI/UX or both, per code |
 | Weight % | Only when there are two or more codes. Split evenly by default; changing one shares the rest. Each at least 1 %; together 100 %. |
-| Crew per code | One Leader required; members; one member can be **P** (main focus) |
+| Crew per code | One **Project lead** required; an optional **Co-lead**; members; one member can be **P** (main focus). The crew list searches, as at every pick-up ([backlog-action-plan.md](backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)). |
+| Where a code's crew starts from | In order: the code's own saved team (Project Detail → *Teams on this project*, one row per BA code), else the latest ticket that used the code, else the project's latest BA code, else the leader set for Business Analyst on the project form. Typing a BA code already in use also sets its project. The chief revises any of it; a crew the chief edited is left alone when the code or project changes (`prefillByCode`, `prefillCode`, [roster.js:144-156](../../../js/roster.js#L144-L156)). |
 | One Flow for all codes | Optional. One shared Flow card covers several codes and needs its own new BA code. |
 | Flow BA code | When a code has both stages, its Flow needs its own BA code, different from every code in use. |
 

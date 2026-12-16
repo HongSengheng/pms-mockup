@@ -81,15 +81,15 @@ const db = {
         { at: "6 Nov 2026, 09:30", by: "Bureau Chief", event: "Business Analyst: picked up", detail: "BA-2026-041 (Tax on Income - ToI e-Filing): Lead Officer B · BA-2026-042 (Tax on Income - ToI e-Filing (Admin)): Lead Officer D" },
         { at: "25 Nov 2026, 16:20", by: "Team Member", event: "Business Analyst: completed", detail: "" },
         { at: "26 Nov 2026, 10:05", by: "Project Manager", event: "Development started", detail: "Waiting for chief pick-up" },
-        { at: "26 Nov 2026, 13:40", by: "Bureau Chief", event: "Development: picked up", detail: "Leader: Officer A · Members: Officer D (P)" },
+        { at: "26 Nov 2026, 13:40", by: "Bureau Chief", event: "Development: picked up", detail: "Project lead: Officer A · Members: Officer D (P)" },
         { at: "27 Nov 2026, 10:00", by: "Developer Leader", event: "Development: project initialization drafted", detail: "1 project sent to the PM to finalize" },
         { at: "28 Nov 2026, 11:00", by: "Project Manager", event: "PM finalized project initialization", detail: "Tax on Income - ToI e-Filing v1.3.3" },
         { at: "30 Nov 2026, 09:00", by: "Developer Leader", event: "Development: work started", detail: "" },
         { at: "30 Nov 2026, 09:30", by: "Project Manager", event: "Assigned to Database Management", detail: "Starts now — waiting for chief pick-up" },
-        { at: "30 Nov 2026, 14:00", by: "Bureau Chief", event: "Database Management: picked up", detail: "Leader: Officer C · Members: Officer I (P)" },
+        { at: "30 Nov 2026, 14:00", by: "Bureau Chief", event: "Database Management: picked up", detail: "Project lead: Officer C · Members: Officer I (P)" },
         { at: "12 Dec 2026, 16:40", by: "Team Member", event: "Database Management: sent for leader review", detail: "" },
         { at: "12 Dec 2026, 10:00", by: "Project Manager", event: "Assigned to Quality Assurance", detail: "Starts now — waiting for chief pick-up" },
-        { at: "12 Dec 2026, 15:00", by: "QA Chief", event: "Quality Assurance: picked up", detail: "Leader: QA Chief A · Members: QA Tester A" },
+        { at: "12 Dec 2026, 15:00", by: "QA Chief", event: "Quality Assurance: picked up", detail: "Project lead: QA Chief A · Members: QA Tester A" },
         { at: "13 Dec 2026, 09:00", by: "Project Manager", event: "Assigned to Instruction and Media", detail: "Instruction picked up by Officer E; Media waiting for pick-up" }
       ] },
     { id: "AP-027", title: "ពិនិត្យលំហូរការងារសេវាពន្ធ", titleEn: "Review tax service workflow", priority: "Normal", start: "2026-12-03", target: "2027-02-05", status: "In Progress", outcome: "Agreed HomeTax workflow", remark: "Waiting for HomeTax team to confirm meeting date",
@@ -120,7 +120,7 @@ const db = {
         { at: "4 Dec 2026, 15:00", by: "Team Leader", event: "Business Analyst BA-2026-055: broke down into 3 tasks", detail: "Business Requirement, Draw Flow, Draw UI/UX" },
         { at: "8 Dec 2026, 08:30", by: "Team Member", event: "Business Analyst BA-2026-055: work started", detail: "First task started: Business Requirement" },
         { at: "10 Dec 2026, 09:00", by: "Project Manager", event: "Development started", detail: "Waiting for chief pick-up" },
-        { at: "10 Dec 2026, 14:00", by: "Bureau Chief", event: "Development: picked up", detail: "Leader: Officer A · Members: Officer D" },
+        { at: "10 Dec 2026, 14:00", by: "Bureau Chief", event: "Development: picked up", detail: "Project lead: Officer A · Members: Officer D" },
         { at: "12 Dec 2026, 16:30", by: "Developer Leader", event: "Development: project initialization drafted", detail: "2 projects sent to the PM to finalize" },
         { at: "12 Dec 2026, 09:00", by: "Project Manager", event: "Assigned to Database Management, Security Assurance, Instruction and Training", detail: "Starts now — waiting for chief pick-up" },
         { at: "12 Dec 2026, 09:00", by: "Project Manager", event: "Assigned to Media and Deployment", detail: "Waits until the PM starts it" }
@@ -130,7 +130,7 @@ const db = {
         streams: [{ key: "Flow:BA-2026-048", part: "Flow", codes: ["BA-2026-048"], own: "BA-2026-049", status: "Done", doneOn: "2026-11-28" }, { key: "UI/UX:BA-2026-048", part: "UI/UX", codes: ["BA-2026-048"], status: "In Review" }] }, { team: "Development", status: "Assigned", leader: "Officer A", members: ["Officer D"], main: "" }, { team: "Database Management", status: "In Progress", leader: "Officer C", members: ["Officer I"], main: "" }, { team: "Quality Assurance", status: "Waiting" }, { team: "Instruction", status: "Waiting" }, { team: "Training", status: "Waiting" }],
       history: [
         { at: "11 Dec 2026, 09:00", by: "Project Manager", event: "Development started", detail: "Waiting for chief pick-up" },
-        { at: "11 Dec 2026, 15:10", by: "Bureau Chief", event: "Development: picked up", detail: "Leader: Officer A · Members: Officer D" },
+        { at: "11 Dec 2026, 15:10", by: "Bureau Chief", event: "Development: picked up", detail: "Project lead: Officer A · Members: Officer D" },
         { at: "16 Nov 2026, 09:00", by: "Project Manager", event: "Registered", detail: "" },
         { at: "16 Nov 2026, 09:30", by: "Project Manager", event: "Status changed", detail: "Draft → Approved" },
         { at: "16 Nov 2026, 09:35", by: "Project Manager", event: "Assigned to Business Analyst", detail: "Starts now — waiting for chief pick-up" },
@@ -141,7 +141,7 @@ const db = {
         { at: "5 Dec 2026, 16:00", by: "Team Leader", event: "Business Analyst BA-2026-048 UI/UX: sent for user review", detail: "Showing the work to users and revising it from their feedback", remark: "Demo to Finance on 5 Dec. Users asked for a clearer reason when a claim is rejected." },
         { at: "8 Dec 2026, 15:30", by: "Team Leader", event: "Business Analyst: tasks updated", detail: "Added TSK-013 Revise approval screens after demo" },
         { at: "8 Dec 2026, 09:00", by: "Project Manager", event: "Assigned to Database Management", detail: "Starts now — waiting for chief pick-up" },
-        { at: "8 Dec 2026, 13:30", by: "Bureau Chief", event: "Database Management: picked up", detail: "Leader: Officer C · Members: Officer I" },
+        { at: "8 Dec 2026, 13:30", by: "Bureau Chief", event: "Database Management: picked up", detail: "Project lead: Officer C · Members: Officer I" },
         { at: "9 Dec 2026, 08:30", by: "Officer C", event: "Database Management: work started", detail: "" }
       ] },
     { id: "AP-031", title: "ដាក់ឱ្យប្រើប្រាស់ប្រព័ន្ធគ្រប់គ្រងធនធានមនុស្ស v1.0.0", titleEn: "Roll out the Human Resource System v1.0.0", priority: "High", start: "2026-10-01", target: "2026-12-30", actualStart: "2026-10-02", status: "In Progress", outcome: "HR staff manage staff records and leave in the new system", decisionOn: "2026-09-25", decidedBy: "IT Director", decisionRef: "MoM 25 Sep 2026", projects: ["Human Resource System v1.0.0"],
@@ -158,12 +158,27 @@ const db = {
         { at: "27 Nov 2026, 17:00", by: "Developer Leader", event: "Development: leader review completed", detail: "" },
         { at: "28 Nov 2026, 09:00", by: "Project Manager", event: "Assigned to Security Assurance, Instruction and Media", detail: "Starts now — waiting for chief pick-up" },
         { at: "4 Dec 2026, 15:00", by: "Bureau Chief", event: "Security Assurance: completed", detail: "No high findings" },
-        { at: "7 Dec 2026, 09:00", by: "QA Chief", event: "Quality Assurance: picked up", detail: "Leader: QA Chief A · Members: QA Tester A (P), QA Tester B" },
+        { at: "7 Dec 2026, 09:00", by: "QA Chief", event: "Quality Assurance: picked up", detail: "Project lead: QA Chief A · Members: QA Tester A (P), QA Tester B" },
         { at: "12 Dec 2026, 16:00", by: "Officer E", event: "Instruction: sent for leader review", detail: "User guide and quick reference ready" },
         { at: "14 Dec 2026, 08:30", by: "Project Manager", event: "Assigned to Training and Deployment", detail: "Training picked up by Officer G; Deployment waiting for pick-up" },
       ] },
     { id: "AP-030", title: "រៀបចំប្រព័ន្ធគ្រប់គ្រងសវនកម្មសហគ្រាស", titleEn: "Build the Enterprise Audit System", priority: "Normal", start: "2027-02-01", target: "2027-07-30", status: "Draft", outcome: "Audit cases tracked in one system instead of spreadsheets", assign: [],
       history: [{ at: "10 Dec 2026, 10:00", by: "Project Manager", event: "Registered", detail: "Proposed for the 2027 Action Plan, waiting for management's approval" }] },
+    // Sample for Development across projects: AP-032 waits for the R&D Chief and has no project yet (Development defines them), AP-033 was picked up with a crew per project.
+    { id: "AP-032", title: "បន្ថែមត្រាឌីជីថលលើវិញ្ញាបនបត្រពន្ធដារ", titleEn: "Add a digital stamp to tax certificates", priority: "High", start: "2026-12-15", target: "2027-02-26", status: "In Progress", outcome: "Certificates carry a verifiable digital stamp in the officer and taxpayer systems", decisionOn: "2026-12-11", decidedBy: "IT Director", decisionRef: "MoM 11 Dec 2026", projects: [],
+      assign: [{ team: "Development", status: "Open", leader: "", members: [] }],
+      history: [
+        { at: "11 Dec 2026, 15:00", by: "Project Manager", event: "Recorded management decision", detail: "Approved by IT Director on 11 Dec 2026 (MoM 11 Dec 2026)" },
+        { at: "15 Dec 2026, 09:20", by: "Project Manager", event: "Assigned to Development", detail: "Starts now, waiting for chief pick-up" },
+      ] },
+    { id: "AP-033", title: "បង្កើតការចូលប្រើរួមសម្រាប់ HomeTax និង ToI Admin", titleEn: "Share one sign-in between HomeTax and ToI Admin", priority: "Normal", start: "2026-12-01", target: "2027-01-29", actualStart: "2026-12-03", status: "In Progress", outcome: "Officers sign in once for both systems", decisionOn: "2026-11-27", decidedBy: "IT Director", decisionRef: "MoM 27 Nov 2026", projects: [],
+      assign: [{ team: "Development", status: "Assigned", leader: "Officer A, Officer N", colead: "Officer D", members: [], main: "",
+        crews: [{ project: "GDT HomeTax / Cambodia Tax Administration System (Web)", leader: "Officer A", colead: "Officer D", members: [], main: "" }, { project: "Tax on Income - ToI e-Filing (Admin)", leader: "Officer N", colead: "", members: [], main: "" }] }],
+      history: [
+        { at: "27 Nov 2026, 14:00", by: "Project Manager", event: "Recorded management decision", detail: "Approved by IT Director on 27 Nov 2026 (MoM 27 Nov 2026)" },
+        { at: "2 Dec 2026, 09:00", by: "Project Manager", event: "Assigned to Development", detail: "Starts now, waiting for chief pick-up" },
+        { at: "3 Dec 2026, 10:30", by: "Bureau Chief", event: "Development: picked up", detail: "GDT HomeTax / Cambodia Tax Administration System (Web): Project lead Officer A · Co-lead Officer D; Tax on Income - ToI e-Filing (Admin): Project lead Officer N" },
+      ] },
   ],
   unplanned: [
     { id: "UP-011", title: "បំណះសុវត្ថិភាពបន្ទាន់", titleEn: "Urgent security patch", requester: "ITIB", requestedOn: "2026-12-08", refDocs: [{ type: "DT", title: "DT letter from ITIB", path: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\ITIB security notice.pdf" }, { type: "MoM", title: "MoM security review 8 Dec", path: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\MoM 2026-12-08.docx" }], bureau: "ITIB", dd: "", reason: "Security issue", priority: "Critical", start: "2026-12-11", target: "2026-12-15", decision: "Pending Director", status: "Not started", impact: "Reported security exposure", history: [
@@ -176,7 +191,7 @@ const db = {
         { at: "6 Dec 2026, 08:20", by: "Project Manager", event: "Registered", detail: "Request from R&DB" },
         { at: "6 Dec 2026, 09:05", by: "IT Director", event: "Decision changed", detail: "Pending Director → Approved" },
         { at: "6 Dec 2026, 09:30", by: "Project Manager", event: "Assigned to Development", detail: "Starts now — waiting for chief pick-up" },
-        { at: "6 Dec 2026, 10:00", by: "Bureau Chief", event: "Development: picked up", detail: "Leader: Officer A · Members: Officer D (P)" },
+        { at: "6 Dec 2026, 10:00", by: "Bureau Chief", event: "Development: picked up", detail: "Project lead: Officer A · Members: Officer D (P)" },
         { at: "6 Dec 2026, 10:10", by: "Developer Leader", event: "Development: project initialization drafted", detail: "1 project sent to the PM to finalize" },
         { at: "6 Dec 2026, 10:20", by: "Project Manager", event: "PM finalized project initialization", detail: "Tax on Income - ToI e-Filing v1.3.4" },
         { at: "6 Dec 2026, 10:30", by: "Developer Leader", event: "Development: work started", detail: "" },
@@ -193,8 +208,8 @@ const db = {
         { at: "9 Dec 2026, 10:00", by: "Project Manager", event: "Registered", detail: "Request from ITIB" },
         { at: "9 Dec 2026, 16:30", by: "Project Manager", event: "Management decision recorded", detail: "Pending Director → Approved · Deputy Director, 9 Dec · DT 2026/1262" },
         { at: "10 Dec 2026, 08:30", by: "Project Manager", event: "Assigned to Security Assurance and Deployment", detail: "Starts now — waiting for chief pick-up" },
-        { at: "10 Dec 2026, 10:00", by: "Bureau Chief", event: "Security Assurance: picked up", detail: "Leader: Officer H · Members: Officer M" },
-        { at: "11 Dec 2026, 09:00", by: "Bureau Chief", event: "Deployment: picked up", detail: "Leader: Deploy Officer A · Members: Officer M" },
+        { at: "10 Dec 2026, 10:00", by: "Bureau Chief", event: "Security Assurance: picked up", detail: "Project lead: Officer H · Members: Officer M" },
+        { at: "11 Dec 2026, 09:00", by: "Bureau Chief", event: "Deployment: picked up", detail: "Project lead: Deploy Officer A · Members: Officer M" },
       ] },
   ],
   charters: [
@@ -413,7 +428,7 @@ const REG = {
     ["shortcut", "Shortcut", "text", false, { hint: "TOI — letters and digits, becomes part of the project code" }], ["platform", "Platform", ["", ...Object.keys(PLATFORMS)]], ["type", "Type", ["", "Internal", "External"]],
     ["owner", "Project owner", { pick: () => REQUEST_UNITS(), other: "Type another department" }], ["targetUsers", "Target users", { pick: () => ({ "": TARGET_USERS }), other: "Type another user group" }],
     ["managers", "Project managers", { owners: () => namesWithAccess("Project Manager") }], ["coordinators", "Project coordinators", { owners: () => namesWithAccess("Project Coordinator") }, true],
-    ["leaders", "Leaders (one per team)", { leaders: true }, true],
+    ["leaders", "Project leads (one per team)", { leaders: true }, true],
     ["health", "Health", HEALTH], ["healthReason", "Why this health", "textarea", true, { needed: true }],
     ["pause", "Paused", ["", "On Hold", "Suspended"], true], ["pauseReason", "Reason for the pause", "textarea", true, { needed: true }],
     ["resumeOn", "Expected resume date", "date", true], ["pauseBy", "Suspended by", ["", ...MANAGEMENT], true, { needed: true }], ["pauseDecidedOn", "Date of the decision", "date", true, { needed: true }], ["pauseRef", "Decision reference (DT / MoM)", "text", true, { hint: "DT 2026/1187 · MoM 19 Nov 2026" }], ["restartBy", "Restart decided by", ["", ...MANAGEMENT], true, { needed: true }], ["restartOn", "Date of the restart decision", "date", true, { needed: true }], ["restartRef", "Restart reference (DT / MoM)", "text", true, { hint: "DT 2027/0042 · MoM 8 Jan 2027" }]], onchange: "projectFields" },
@@ -1001,10 +1016,13 @@ const vName = (v) => `${v.project} ${v.version}`;
 const versionsOf = (p) => db.versions.filter((v) => v.project === p.name).sort((a, b) => (a.start || "").localeCompare(b.start || "")); // oldest first
 const projectOfVersion = (name) => db.versions.find((v) => vName(v) === name)?.project;
 // Every project and version a ticket touches: the versions it names, its initialization lines, its BA codes and its tasks.
+// A ticket's projects are never typed in: they come from what the teams recorded. `projects` holds the project versions the PM finalized;
+// the rest comes from project initializations, BA codes, a team's project crews, and tasks.
 const ticketLinks = (t) => [
   ...(t.projects || []).map((x) => ({ project: projectOfVersion(x) || x, version: projectOfVersion(x) ? x : "" })),
   ...(t.inits || []).map((i) => ({ project: i.project, version: i.version ? `${i.project} ${i.version}` : "" })),
   ...(t.assign || []).flatMap((a) => a.codes || []).map((c) => ({ project: c.project, version: "" })),
+  ...(t.assign || []).flatMap((a) => a.crews || []).filter((c) => c.project).map((c) => ({ project: c.project, version: c.version ? `${c.project} ${c.version}` : "" })),
   ...db.tasks.filter((k) => k.ticket === t.id).map((k) => ({ project: k.project || projectOfVersion(k.version) || "", version: k.version || "" })),
 ];
 const ticketsFor = (project, version) => [...db.actions, ...db.unplanned].filter((t) => ticketLinks(t).some((l) => (version ? l.version === version : l.project === project)));
@@ -1078,7 +1096,7 @@ const peopleText = (s) => (s ? esc(String(s).split(",").map((x) => x.trim()).joi
 // Project Detail: who runs the project.
 function projectTeam(p) {
   const leads = Object.keys(TEAMS).filter((t) => (p.leaders || {})[t]).map((t) => `<span class="leadchip"><b>${TEAMS[t].label}</b> ${esc(p.leaders[t])}</span>`).join("");
-  return panel("Project team", `<dl class="pteam"><dt>Project managers</dt><dd>${peopleText(p.managers)}</dd><dt>Project coordinators</dt><dd>${peopleText(p.coordinators)}</dd><dt>Leaders</dt><dd>${leads || '<span class="muted">No leaders set yet.</span>'}</dd></dl>`);
+  return panel("Project team", `<dl class="pteam"><dt>Project managers</dt><dd>${peopleText(p.managers)}</dd><dt>Project coordinators</dt><dd>${peopleText(p.coordinators)}</dd><dt>Project leads</dt><dd>${leads || '<span class="muted">No project leads set yet.</span>'}</dd></dl>`);
 }
 const projectsPage = () => head("Projects &amp; Versions", "Each project and its versions. Open a project to add a version.") +
   register("projects", { merge: [...PROJECT_MERGE, { label: "Health", keys: ["health"], cell: healthCell }], extra: projectLink, ref: ["Project code", (p) => `<span class="pcode">${esc(p.code || p.id)}</span>${p.type ? `<small class="en">${esc(p.type)}</small>` : ""}`], hide: ["platform", "type", "shortcut", "targetUsers", "coordinators", "leaders", "pause", "resumeOn", "pauseRef", "pauseBy", "pauseDecidedOn", "restartBy", "restartOn", "restartRef"], derived: [["Lifecycle", (p) => `<span title="${lifecycleNote(p)}">${show("lifecycle", projectLifecycle(p))}</span>`], ["Open tickets", (p) => ticketsFor(p.name).filter(isOpenTicket).length || '<span class="muted">—</span>']] });
@@ -1093,6 +1111,7 @@ function workspacePage() {
     `<div class="filters"><select aria-label="Project" onchange="openProject(this.value)">${db.projects.map((x) => `<option value="${x.id}" ${x === p ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>${allowed("projects") ? button("Edit project", `openForm('projects','${p.id}')`) : ""}</div>` +
     pauseBanner(p) + `<div class="cards">${metric("Project code", `<span class="pcode big">${esc(p.code || p.id)}</span>`, [p.platform, p.type].filter(Boolean).map(esc).join(" · "))}${metric("Project owner", peopleText(p.owner), "For " + peopleText(p.targetUsers))}${metric("Lifecycle", show("lifecycle", projectLifecycle(p)), `${lifecycleNote(p)} · ${plural(names.length, "version")}`)}${metric("Health", healthCell(p), healthJudged(p) && p.healthOn ? `Assessed ${shortDate(p.healthOn)}` : plural(tickets.filter(isOpenTicket).length, "open ticket"))}</div>` + healthBox(p) + projectTeam(p) +
     register("versions", { title: "Versions", filter: (v) => v.project === p.name, preset: { project: p.name }, extra: versionLink, hide: ["project", "progressOverride", "progressReason"], derived: [["Progress", (v) => show("progress", versionProgress(v).pct) + `<small class="en">${esc(versionProgress(v).how)}</small>`], ["Builds (Beta 1, Beta 2 … then the final release)", (v) => buildChips(vName(v))]], empty: "No version yet. Add the first version of this project." }) +
+    teamPanel(p) +
     ticketPanel(tickets, p.name) +
     register("risks", { filter: ofProject }) + register("documents", { title: "Documents", filter: docOfProject, merge: DOC_MERGE, hide: ["unit"] });
 }

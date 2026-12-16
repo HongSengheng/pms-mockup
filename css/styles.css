@@ -991,3 +991,101 @@ html[data-theme=work].navmin .navcollapse svg{transform:rotate(180deg)}
 .meeting dl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:6px 0}
 .meeting dt{color:var(--muted);font-size:12px}
 
+
+/* =====================================================================
+   "Route line" skin (html[data-skin=line], on top of the Workspace layout).
+   The lifecycle is a sequence, so the menu is drawn as one: each phase is a coloured line,
+   each screen a station on it, and the current screen is the filled station.
+   Boldness is spent on the menu; the pages stay quiet.
+   ===================================================================== */
+html[data-theme=work][data-skin=line]{
+  --paper:#eceff0; --ink:#16212b; --ink2:#3f4d5a; --muted:#5d6b78; --line:#d3d9dd; --line2:#e6eaec; --field:#b9c2c8;
+  --cloth:#f6f8f8; --cloth2:#e9eded;
+  --brand:#1f5fc9; --brand2:#174ba1; --sel:#e4ecfa;
+  --ph-queue:#2f6fdb; --ph-plan:#087a70; --ph-exec:#6a4fc9; --ph-release:#c23d7c; --ph-control:#5b6670;
+  --head:"Schibsted Grotesk","Kantumruy Pro",system-ui,sans-serif;
+}
+html[data-skin=line] body{background:var(--paper)}
+html[data-skin=line] .top,html[data-skin=line] .sidebar{background:#fff}
+html[data-skin=line] .sidebar{background:var(--cloth)}
+
+/* Brand */
+html[data-skin=line] .brand::before{border-radius:50%;background:var(--ink);font:700 12px/1 var(--head)}
+html[data-skin=line] .brand b{font:700 15px/1.2 var(--head);letter-spacing:-.01em}
+
+/* Phase colours on each group header and the line under it */
+html[data-skin=line] .nav [data-target=nav2],html[data-skin=line] #nav2{--ph:var(--ph-queue)}
+html[data-skin=line] .nav [data-target=nav3],html[data-skin=line] #nav3{--ph:var(--ph-plan)}
+html[data-skin=line] .nav [data-target=nav4],html[data-skin=line] #nav4{--ph:var(--ph-exec)}
+html[data-skin=line] .nav [data-target=nav5],html[data-skin=line] #nav5{--ph:var(--ph-release)}
+html[data-skin=line] .nav [data-target=nav6],html[data-skin=line] #nav6,
+html[data-skin=line] .nav [data-target=nav7],html[data-skin=line] #nav7,
+html[data-skin=line] .nav [data-target=nav8],html[data-skin=line] #nav8{--ph:var(--ph-control)}
+
+html[data-skin=line] .nav button.menu-toggle{color:var(--ink);font-size:12.5px;font-weight:700;margin-top:12px;padding:4px 10px 4px 8px}
+html[data-skin=line] .nav button.menu-toggle .txt::before{display:none}
+html[data-skin=line] .nav button.menu-toggle .chevron{color:var(--muted)}
+
+/* The line itself, with a station dot beside every screen */
+html[data-skin=line] .nav .submenu{overflow:visible;position:relative;margin:1px 0 4px 13px}
+html[data-skin=line] .nav .submenu::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--ph);transform-origin:top;animation:draw-line .7s cubic-bezier(.3,.7,.2,1) both}
+html[data-skin=line] .nav .submenu .ico{display:none}
+html[data-skin=line] .nav button.child{position:relative;padding:6px 10px 6px 24px;min-height:32px;font-size:13.5px}
+html[data-skin=line] .nav button.child::before{content:"";position:absolute;left:-4px;top:50%;bottom:auto;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:#fff;border:2.5px solid var(--ph);box-sizing:border-box;transition:background .12s,box-shadow .12s}
+html[data-skin=line] .nav button.child:hover{background:#fff}
+html[data-skin=line] .nav button.child:hover::before{background:var(--ph)}
+html[data-skin=line] .nav button.child.active{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+html[data-skin=line] .nav button.child.active::before{left:-4px;top:50%;bottom:auto;width:11px;height:11px;border-radius:50%;background:var(--ph);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ph)}
+html[data-skin=line] .nav>button[data-page].active{background:#fff;box-shadow:0 0 0 1px var(--line);color:var(--ink)}
+html[data-skin=line] .nav>button[data-page].active::before{background:var(--ink)}
+html[data-skin=line] .nav>button[data-page].active .ico{color:var(--ink)}
+@keyframes draw-line{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+/* Collapsed rail: no stations, back to icons */
+html[data-skin=line].navmin .nav .submenu{margin-left:0}
+html[data-skin=line].navmin .nav .submenu::before,html[data-skin=line].navmin .nav button.child::before{display:none}
+html[data-skin=line].navmin .nav .submenu .ico{display:inline-grid}
+html[data-skin=line].navmin .nav button.menu-toggle{background:var(--ph)}
+
+/* Page head: the phase is a capsule in its line's colour */
+html[data-skin=line] .head h1{font:700 28px/1.2 var(--head);letter-spacing:-.02em}
+html[data-skin=line] .filetab{display:inline-flex;align-items:center;background:var(--ph,var(--ph-control));color:#fff;border-radius:99px;padding:2px 11px;font-size:12px;font-weight:600;margin-bottom:8px}
+html[data-skin=line] .filetab::before{display:none}
+html[data-skin=line] .metric strong{font:700 28px/1.2 var(--head);letter-spacing:-.02em}
+html[data-skin=line] .panel h3,html[data-skin=line] .recform h3{font-family:var(--head);font-weight:700;letter-spacing:-.01em}
+
+/* Actions: plain ink, so the phase colours keep their meaning */
+html[data-skin=line] .btn.primary{background:var(--ink)}
+html[data-skin=line] .btn.primary:hover{background:#2c3b49}
+html[data-skin=line] .avatar{background:var(--ink)}
+html[data-skin=line] .toast{border-left-color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){html[data-skin=line] .nav .submenu::before{animation:none}}
+
+/* Crew list: other teams' officers stay out of sight until asked for, unless already chosen. */
+.crewmore{display:inline-block;margin-top:8px;border:0;background:none;padding:0;cursor:pointer}
+.crewrow:has(input[value="colead"]:checked){background:var(--manila2)}
+.projblock{border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:2px;background:var(--sheet);padding:10px}
+.projblock .crew{margin-top:8px}
+.projs{display:flex;flex-direction:column;gap:12px}
+html[data-theme=work] .projblock{border-left-color:var(--brand);border-radius:4px}
+.projblock .verlabel{flex:0 0 auto;font-size:12.5px;color:var(--muted);padding:0 4px;white-space:nowrap}
+.projblock .reqnote{margin:6px 0 0}
+/* Searchable project boxes and crew lists */
+.pickmain .coderow input[name=baproject],.pickmain .coderow input[name=pproject]{flex:1;min-width:0}
+.crewbar{padding:8px 12px;border-bottom:1px solid var(--line2)}
+.crewbar input{width:100%}
+.crew .crewrow.nomatch,.crew[data-others=hide]:not([data-searching]) .crewrow.other:not(:has(.roleseg input:not([value=""]):checked)){display:none}
+.crew[data-others=hide][data-searching] .crewrow.other:not(.nomatch){display:grid}
+.crewrow .who small.leadtag{color:var(--ok);font-weight:600}
+/* Related projects: a version box beside each ticked project */
+.relrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.relrow[hidden]{display:none}
+.relrow select[name=rversion]{flex:0 0 130px;padding:2px 6px;font-size:12.5px}
+.relrow select[name=rversion][hidden]{display:none}
+/* Finalize: the PM verifies each related team and can start it */
+.involve{display:flex;flex-direction:column;gap:6px}
+.involverow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.involverow small{flex:1;min-width:160px}
+.startnow{font-size:12.5px;display:inline-flex;align-items:center;gap:4px}
+.startnow[hidden]{display:none}

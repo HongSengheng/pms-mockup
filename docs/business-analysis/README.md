@@ -2,7 +2,7 @@
 
 This folder describes what the DICT IT-PMS frontend does today: its business processes, who does what, and where the implementation stops short of the intended project lifecycle. Every statement points to the source file that shows it.
 
-The analysis covers the working tree of this repository as of **15 Dec 2026**. It replaces the 10 Dec 2026 edition. [What changed since 10 Dec](#what-changed-since-10-dec-2026) lists the main differences.
+The analysis covers the working tree of this repository as of **16 Dec 2026**. It replaces the 10 Dec 2026 edition. [What changed since 15 Dec](#what-changed-since-15-dec-2026) and [What changed since 10 Dec](#what-changed-since-10-dec-2026) list the main differences.
 
 ## What the frontend is
 
@@ -12,7 +12,7 @@ The IT-PMS frontend is a clickable mockup:
 - **No URL routes.** Screens are keys passed to `go(key)` ([js/app.js:48-62](../../js/app.js#L48-L62)). The traceability matrix uses those keys as routes.
 - **No sign-in.** A "View as role" dropdown in the top bar switches the active role, grouped by bureau ([js/app.js:124-134](../../js/app.js#L124-L134)). The Officer List maps each account to a PMS role, and permissions are configurable in System Settings, but nothing enforces them on a server.
 - **Management does not log in.** The Director and Deputy Director decide on paper or in meetings. The PM records their decisions and signatures with the date they were made. The Director and Deputy Director roles exist so their screens can be shown, and they may record their own signatures if they choose to.
-- **Two visual styles.** A *Style* picker in the top bar switches between *Workspace* (the default, laid out like Jira and OpenProject) and *Registry* (the original look). The style changes only the appearance.
+- **Three visual styles.** A *Style* picker in the top bar switches between *Workspace* (the default, laid out like Jira and OpenProject), *Registry* (the original look) and *Route line* (the Workspace layout with the menu drawn as one coloured line per lifecycle phase). The style changes only the appearance.
 
 Because of this, the documents describe **frontend behaviour only**. Backend business rules are not inferred.
 
@@ -50,7 +50,7 @@ Business process flows use Mermaid, and use case diagrams use PlantUML. Each pro
 
 ## Headline findings
 
-1. **The ticket path runs end to end for every SDLC team.** The PM registers work and records management's decision. The PM assigns any of the nine SDLC teams. Each bureau chief picks up their own team's work and chooses a crew. Leaders and chiefs break the work into tasks and choose the owners; each member moves their own tasks, and the team moves cards on a board. Meetings with the requester are recorded on the ticket. The ticket can be completed only when every team is Done.
+1. **The ticket path runs end to end for every SDLC team.** The PM registers work and records management's decision. The PM assigns any of the nine SDLC teams. Each bureau chief picks up their own team's work and chooses a crew for each project. Leaders and chiefs break the work into tasks and choose the owners; each member moves their own tasks, and the team moves cards on a board. Meetings with the requester are recorded on the ticket. The ticket can be completed only when every team is Done.
 2. **Roles follow the organisation.** There are 30 roles: the PMS Administrator, four management roles, a chief per bureau, and a leader and a member for each of the nine teams. Officer accounts map to these roles, and the administrator can change permissions and menus per role.
 3. **Management decisions are recorded, not clicked by management.** Action approval, unplanned-request decisions, production approval and project suspension are recorded by the PM with who decided, the decision date and a DT or MoM reference. Charters and sign-offs need three signatures in order: PM, then Deputy Director, then Director.
 4. **QA requests now work for any version.** The Development leader raises FQA03 (release or numbered beta) and FQA04 (small update) requests from the ticket's tasks, and DBR001 requests to the DB team. QA produces the RQA05 result report, and the deployment team releases to production.
@@ -58,6 +58,18 @@ Business process flows use Mermaid, and use case diagrams use PlantUML. Each pro
 6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are tracked as share-drive paths, not uploaded. Officers and bureaus cannot be edited or deleted. Three business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
 
 See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-comparison) for the full comparison.
+
+## What changed since 15 Dec 2026
+
+| Area | Change |
+|---|---|
+| Style | A third *Route line* style: the menu is one coloured line per lifecycle phase, with a station for each screen ([styles.css](../../css/styles.css), `html[data-skin=line]`) |
+| Project lead | Each team has a **Project lead** per project, with an optional **Co-lead**. This is a label for that project; it is not the *Team Leader* account role and gives no extra permissions ([actors-and-roles.md](actors-and-roles.md#project-lead-and-team-leader)) |
+| Project teams | Project Detail has *Teams on this project*: each chief saves the lead, co-lead and members of their team for the project. Business Analyst is saved per BA code ([project-management.md](business-processes/project-management.md#teams-on-a-project)) |
+| Pick-up | One block per project, each with its own crew. The project box searches; the crew list searches; blocks start from what earlier teams recorded; a version shows only when a team recorded it ([backlog-action-plan.md](business-processes/backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)) |
+| Business Analyst | A BA code in use brings back its project and latest crew; a new code starts from the project's latest BA code or the project's leader ([business-analysis.md](business-processes/business-analysis.md)) |
+| Project initialization | The draft starts from the projects already recorded. The version is typed, optional, and always new (next versions are suggested; one the project already has is refused). Related projects can name a version. Related teams show who is already on the ticket; the PM verifies them and can start the waiting ones ([project-management.md](business-processes/project-management.md#project-initialization)) |
+| Data | A ticket's projects are derived from what teams recorded (BA codes, project crews, initializations) and are no longer typed into the ticket. Teams that picked up before this get one crew per project when the app loads (`normalizeCrews`) |
 
 ## What changed since 10 Dec 2026
 

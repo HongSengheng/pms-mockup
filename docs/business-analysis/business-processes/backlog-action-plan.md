@@ -99,17 +99,60 @@ Rules from `confirmAssign` ([tickets.js:198-223](../../../js/tickets.js#L198-L22
 
 - A team that is Assigned, In Progress or In Review cannot be removed.
 - A Done team can be reopened; it goes back to Open.
-- Teams added later by project initialization join as Waiting, so the PM still decides when they start ([tickets.js:900-906](../../../js/tickets.js#L900-L906)).
+- Teams added later by project initialization join as Waiting, or as Open when the PM ticks *Start now* while finalizing. A team already on the ticket keeps its status; the project is recorded on it and in the history (`approveInit`, [tickets.js:1024](../../../js/tickets.js#L1024); see [project-management.md](project-management.md#project-initialization)).
 
 **Status: Implemented.**
 
-### 4. Chief picks up the team and chooses the crew
+### 4. Chief picks up the team and chooses the crew per project
+
+The chief of the team's bureau opens *Pick up* (`pickDialog`, [tickets.js:330](../../../js/tickets.js#L330)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
+
+```mermaid
+flowchart TD
+  S(["Team is Open on a ticket"]) --> B1
+  subgraph CH["Bureau chief"]
+    B1["Open Pick up"]
+    B2["Check the project blocks<br/>(search to change or add a project)"]
+    B3["Revise each crew:<br/>Project lead, Co-lead, Members, P"]
+    B4["Pick up"]
+  end
+  subgraph SYS["System"]
+    S1["Start each block from what earlier teams recorded"]
+    S2["Fill each crew: the project's saved team,<br/>else the project's leader"]
+    S3["Validate: a project lead per block,<br/>no project and version twice"]
+    S4["Save one crew per project;<br/>team → Assigned; history"]
+  end
+  B1 --> S1 --> S2 --> B2 --> B3 --> B4 --> S3 --> S4
+```
+
+**Where the blocks start from** (`definedProjects`, [tickets.js:285](../../../js/tickets.js#L285)). A pick-up starts from what the teams before it recorded:
+
+| Team | Projects chosen at the start |
+|---|---|
+| Development | The projects of the ticket's BA codes. Development has no version here: the version is set in its project initialization. Empty if BA has not recorded a project. |
+| Quality Assurance, Database Management | Development's project initialization, the finalized project versions, Development's own pick-up, the BA codes, and the requests Development raised (FQA03 / FQA04 for QA, DBR001 for Database). |
+| Security, Training, Media, Instruction, Deployment | The same, without requests. |
+| Business Analyst | One block per BA code; see [business-analysis.md](business-analysis.md). |
+
+**Rules in a block**
+
+| Rule | Detail | Evidence |
+|---|---|---|
+| Project | A type-to-search box over every project. A name that is not in the list is refused. | `projBlock`, `validProject` [tickets.js:274](../../../js/tickets.js#L274), [roster.js:108](../../../js/roster.js#L108) |
+| Version | Teams after Development see a read-only version, shown only when a team recorded it (initialization, finalized project, request). Otherwise *Version not known yet*; nothing is guessed. | `autoVersion` [tickets.js:282](../../../js/tickets.js#L282) |
+| Roles | Each officer is *Not on it*, *Member*, *Co-lead* or *Project lead*. One project lead is required, there is at most one co-lead, and one member can be marked **P** (main focus). A new lead moves the old lead to Co-lead when that place is free, else to Member. A new co-lead moves the old one to Member. | `crewList`, `crewRole` [tickets.js:245](../../../js/tickets.js#L245), [tickets.js:354](../../../js/tickets.js#L354) |
+| Who is listed | The team's own leader and members first. The bureau's other officers are one click away (*Show n other officers*) and are searched too. Directors and the PM staff are not listed. A search box appears when there are more than four officers; anyone already given a role stays visible. | `crewMore`, `crewFilter` [tickets.js:258](../../../js/tickets.js#L258), [roster.js:182](../../../js/roster.js#L182) |
+| Fill order | The project's saved team (Project Detail → *Teams on this project*), else the leader set for that team on the project form, else empty. A note says where it came from. A crew the chief has edited is never overwritten when the project changes. | `prefillProject`, `markProjectLead` [roster.js:125](../../../js/roster.js#L125), [roster.js:188](../../../js/roster.js#L188) |
+| Save | One crew per project and version (`crews`). The ticket-level leader, co-lead and members are kept as a summary. The same project and version twice is refused. With several blocks every block needs a project. A single block with no project saves one crew for the whole ticket, for a ticket whose project is not known yet. | `confirmPick` [tickets.js:414](../../../js/tickets.js#L414) |
+| Project lead is not Team Leader | *Project lead* is a label for one project. It does not change what the person may do; permissions follow the account role. | [actors-and-roles.md](../actors-and-roles.md#project-lead-and-team-leader) |
 
 | Step | Actor | Detail | Evidence |
 |---|---|---|---|
-| Pick up | The chief of the team's bureau | The dialog shows the ticket summary on the left and the crew on the right. Every active officer of the team's bureau is listed, this team's leader first. Each officer is set to *Not on it*, *Member* or *Leader*; one member can be marked **P** (main focus). A leader is required. | `pickDialog`, `crewList`, `confirmPick` [tickets.js:226-399](../../../js/tickets.js#L226-L399) |
-| BA pick-up | R&D Chief | One block per BA code instead of one crew; see [business-analysis.md](business-analysis.md). | [tickets.js:349-391](../../../js/tickets.js#L349-L391) |
+| Pick up | The chief of the team's bureau | Blocks and crews as above | `pickDialog`, `confirmPick` |
+| BA pick-up | R&D Chief | One block per BA code instead of one per project | [business-analysis.md](business-analysis.md) |
 | Remark | Chief | An optional remark is kept in the ticket history. | `stepRemark` [pages.js:740](../../../js/pages.js#L740) |
+
+A ticket's projects are never typed in. They come from what the teams recorded: the finalized project versions, project initializations, BA codes, project crews and tasks (`ticketLinks`, [pages.js:1021](../../../js/pages.js#L1021)). Teams that picked up before project crews existed get one crew per project when the app loads (`normalizeCrews`, [roster.js:169](../../../js/roster.js#L169)). Development and Business Analyst are left as they were.
 
 ### 5. The team works the ticket on its board
 
