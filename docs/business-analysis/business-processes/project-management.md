@@ -84,23 +84,30 @@ flowchart TD
     S2["Waiting for Director"]
     S3["Approved by Management<br/>Plan frozen as baseline<br/>Plan unlocked; changes shown against it"]
     S4["Returned for Revision<br/>Plan unlocked"]
+    S5["Changed · sign again<br/>(plan dates, activities or scope<br/>differ from the baseline)"]
+    S6["Revision n: Draft<br/>last approval kept; baseline kept<br/>until the Director signs"]
   end
+  P8["Sign the changes as PM"]
   P1 --> P2 --> P3 --> G
   G -->|"Yes"| P2
   G -->|"No"| S1 --> P4 --> P5 --> S2 --> P6 --> S3
   S1 -->|"Deputy returns (reason)"| S4
   S2 -->|"Director returns (reason)"| S4
   S4 --> P7 --> G
+  S3 -->|"PM changes plan or scope"| S5 --> P8 --> S6 --> G
 ```
+
+A change to an approved charter must be signed again (decided 16 Dec 2026). The system compares the plan and the objective with the approved baseline. When they differ, the charter shows *Changed · sign again* with the list of changes, and the PM gets the step in Work Package. *Sign the changes as PM* keeps the earlier approval in the charter's revisions and starts the three signatures again. The old baseline stays until the Director signs, and that signature makes the new plan the baseline ([sdlc.js:110-135](../../../js/sdlc.js#L110-L135)).
 
 | Step | Evidence | Status |
 |---|---|---|
 | Create from initialization (objective built from scope, size and deliverable) | `createCharter` [tickets.js:969-978](../../../js/tickets.js#L969-L978) | Implemented |
-| Charter Detail: approval status, signatures, objective and scope, delivery plan | `pages.charterdetail` [sdlc.js:233-249](../../../js/sdlc.js#L233-L249) | Implemented |
+| Charter Detail: approval status, signatures, objective and scope, delivery plan | `pages.charterdetail` [sdlc.js:265-283](../../../js/sdlc.js#L265-L283) | Implemented |
 | PM's signature only when the plan has no gaps | `SIGN_KINDS.charters.gate`, `planGaps` [signoff.js:21-29](../../../js/signoff.js#L21-L29), [sdlc.js:93-99](../../../js/sdlc.js#L93-L99) | Implemented |
 | Signatures in order; a date cannot be before the previous signer's; return needs a reason | `signDialog`, `saveSign` [signoff.js:72-111](../../../js/signoff.js#L72-L111) | Implemented |
-| Plan locked while waiting for signatures (the administrator can override, logged) | `planEditor` [sdlc.js:143-150](../../../js/sdlc.js#L143-L150) | Implemented |
-| Director's signature captures the baseline: each activity's due date and the target | `captureBaseline` [sdlc.js:100-105](../../../js/sdlc.js#L100-L105) | Implemented |
+| Plan locked while waiting for signatures (the administrator can override, logged) | `planEditor` [sdlc.js:173-182](../../../js/sdlc.js#L173-L182) | Implemented |
+| Director's signature captures the baseline: each activity's due date and the target | `captureBaseline` [sdlc.js:101-107](../../../js/sdlc.js#L101-L107) | Implemented |
+| A change to the plan or scope after approval must be signed again (PM → Deputy Director → Director); the earlier approval is kept as a revision | `charterChanges`, `needsResign`, `startResign` [sdlc.js:110-135](../../../js/sdlc.js#L110-L135) | Implemented |
 | Print for signature: the form with three signature boxes | `printCharter` [signoff.js:215-223](../../../js/signoff.js#L215-L223) | Implemented |
 | Signed copy | A share-drive path or file name; no upload | UI Only |
 
@@ -130,7 +137,7 @@ Charter statuses: `Draft`, `Waiting for Deputy Director`, `Waiting for Director`
 
 - **Documents are not uploaded.** The PM records where each file is on the share drive.
 - **The signed copy of a charter is a typed path.**
-- **A change to an approved charter is shown against the baseline but is not signed again** (Q2 in [overall-business-lifecycle.md](../overall-business-lifecycle.md#open-questions)).
+- **A changed charter keeps working on the old baseline until the Director signs again.** Teams can follow the new dates in the meantime; nothing blocks them.
 - **Project Control → Project Management is not this module** (N1).
 
 ## Proposed improvements

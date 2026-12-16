@@ -24,14 +24,14 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 | Chief | Pick up their bureau's tickets and choose the crew, complete reviews, update and staff SDLC activities, review timesheets; QA Chief verifies results; DB Chief assigns DB requests | Implemented |
 | Deputy Chief | Same as the Chief of their bureau | Implemented |
 | Team Leader | Work and review their team's tickets; Dev Leader drafts initialization, raises DBR001 / FQA03 / FQA04, retests, runs Jenkins; QA Leader assigns testers and verifies | Implemented |
-| Team Member | Work their team's tasks and record %; QA testers record Pass/Fail; Deployment members release to production; fill in timesheets | Implemented |
+| Team Member | Work the tasks they own and record %; record meetings on their team's tickets; QA testers record Pass/Fail; Deployment members release to production; fill in timesheets | Implemented |
 | PMS Administrator | Officers, bureaus, permissions, menus, settings, audit, plus everything above | Implemented |
 
 ## Module diagrams
 
 | Diagram | Covers | Use cases |
 |---|---|---|
-| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, boards, tasks, Work Package, Trace | UC-01 to UC-13 |
+| [work-queue.puml](use-cases/module-use-cases/work-queue.puml) | Action Plan, Unplanned Requests, decisions, team assignment, boards, tasks, Work Package, Trace, meetings | UC-01 to UC-13, UC-66 |
 | [business-analysis.puml](use-cases/module-use-cases/business-analysis.puml) | BA codes, Flow and UI/UX cards, user demo | UC-14 to UC-15 |
 | [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization, charter, signatures | UC-16 to UC-24 |
 | [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, pause, versions, documents, risks | UC-25 to UC-31 |

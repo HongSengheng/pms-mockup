@@ -15,7 +15,7 @@ const lastEventOf = (t, team) => isoOf([...(t.history || [])].reverse().find((h)
 const registeredOn = (t) => isoOf((t.history || []).find((h) => h.event === "Registered")?.at) || t.requestedOn || "";
 const ticketPage = (t) => (t.id.startsWith("AP") ? "action" : "unplanned");
 
-const TURN_GROUPS = ["Decisions", "Tickets & teams", "Initialization & charters", "Requests", "Timesheets", "Follow-up"];
+const TURN_GROUPS = ["Decisions", "Tickets & teams", "Initialization & charters", "Requests", "Meetings", "Timesheets", "Follow-up"];
 
 // Each turn: { group, roles, ref, what, state, since, prio, label, open }. Only the turns of the current role are kept.
 function myTurnItems() {
@@ -77,18 +77,31 @@ function myTurnItems() {
       else if (ini.charter === "Required" && !ini.charterId) add("Initialization & charters", ["pm"], t.id, `Create the charter for ${what}`, status("Finalized"), ini.finalizedOn, "Create charter", `createCharter('${t.id}','${ini.id}')`);
     }
   }
+  db.charters.filter(needsResign).forEach((c) => add("Initialization & charters", ["pm"], c.id, `Sign the changes to the approved charter for ${esc(c.version)} again: ${esc(charterChanges(c).join("; "))}`, pill("Changed · sign again", "amber"), c.decisionOn, "Open", `openCharter('${c.id}')`));
   if (allowed("projects")) db.charters.filter((c) => /Draft|Returned/.test(c.status)).forEach((c) => add("Initialization & charters", PM_ROLES, c.id, c.status === "Draft" ? `Finish the charter and delivery plan for ${esc(c.version)}, then sign it as PM` : `Revise the charter for ${esc(c.version)} and sign again: returned by the ${esc(c.returned?.by || "management")} (${esc(c.returned?.reason || c.decisionNote || "")})`, show("status", c.status), /Returned/.test(c.status) ? c.returned?.on || c.decisionOn : c.createdOn, "Open", `openCharter('${c.id}')`));
 
   /* Requests: FQA03 / FQA04 and DBR001 */
   for (const r of db.qaRequests) {
     const turn = QA_TURN[r.step];
-    if (turn && r.step !== "closed") add("Requests", [turn[0], ...({ qalead: ["qachief"], deploy: ["deplead"] }[turn[0]] || [])], r.id, `${turn[1]} for ${esc(r.version)}${isBeta(r) ? " (beta)" : ""}`, status(QA_STAGE[r.step]), isoOf(r.log[0]?.[0]), "Open", `openQaRequest('${r.id}')`);
+    if (turn && r.step !== "closed") add("Requests", [turn[0], ...({ qalead: ["qachief"], deploy: ["deplead"], devlead: ["draft", "returned"].includes(r.step) ? ["devmember"] : [] }[turn[0]] || [])], r.id, `${turn[1]} for ${esc(r.version)}${isBeta(r) ? " (beta)" : ""}`, status(QA_STAGE[r.step]), isoOf(r.log[0]?.[0]), "Open", `openQaRequest('${r.id}')`);
     if (["approved", "deploying", "released"].includes(r.step) && !r.approvalDoc && allowed("decide")) add("Requests", ["pm"], r.id, `Attach the official approval document for ${esc(r.version)}`, status(QA_STAGE[r.step]), r.decision?.on, "Open", `openQaRequest('${r.id}')`);
   }
   for (const r of db.dbRequests) {
-    if (r.status === "Submitted" && canDbChief()) add("Requests", ["dbchief"], r.id, `Assign DB request: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`, `Needed ${shortDate(r.neededBy)}`, r.requestedOn, "Assign", `dbAssignDialog('${r.id}')`);
+    const c = dbConfirmer(r);
+    if (c && canConfirm(c)) add("Requests", c.roles, r.id, `Confirm DB request as ${c.label}: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`, pill(r.status, "amber"), r.confirms?.chief?.on || r.confirms?.leader?.on || r.requestedOn, "Confirm", `dbConfirm('${r.id}')`);
+    if (r.status === DB_WITH_CHIEF && canDbChief()) add("Requests", ["dbchief"], r.id, `Assign DB request: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`, `Needed ${shortDate(r.neededBy)}`, r.requestedOn, "Assign", `dbAssignDialog('${r.id}')`);
     if (r.status === "Assigned" && canDbWork()) add("Requests", ["dbmember", "dblead", "dbchief"], r.id, `${esc(r.details)} (${esc(r.officer)})`, `Due ${shortDate(r.due)}`, r.assignedOn, "Record result", `dbDoneDialog('${r.id}')`);
-    if (r.status === "Returned" && canRequest()) add("Requests", ["devlead"], r.id, `Revise returned DB request: ${esc(r.reason)}`, pill("Returned", "amber"), r.returnedOn, "Revise", `requestDialog('DBR001','${r.id}')`);
+    if (r.status === "Returned" && canRequest() && isRequester()) add("Requests", ["devlead", "devmember"], r.id, `Revise returned DB request: ${esc(r.reason)}`, pill("Returned", "amber"), r.returnedOn, "Revise", `requestDialog('DBR001','${r.id}')`);
+  }
+
+  /* Meetings: the next meeting with the requester, and a reminder to record it */
+  for (const t of [...db.actions, ...db.unplanned]) {
+    const last = lastMeeting(t);
+    // The day before and on the day; once the date has passed with no newer meeting, ask for its record.
+    if (last?.next && last.next >= today() && Date.parse(last.next) - Date.parse(today()) <= 864e5)
+      add("Meetings", PM_ROLES, t.id, `Meeting with the requester ${last.next === today() ? "today" : "tomorrow"}: ${esc(t.titleEn || t.title)}`, pill(last.next === today() ? "Today" : "Tomorrow", "amber"), last.on, "Open", `traceReference('${t.id}')`);
+    if (last?.next && last.next < today() && t.status !== "Completed")
+      add("Meetings", PM_ROLES, t.id, `Record the meeting of ${shortDate(last.next)} with the requester, or set a new date: ${esc(t.titleEn || t.title)}`, pill("Not recorded", "amber"), last.next, "Record", `meetingDialog('${t.id}')`);
   }
 
   /* Timesheets: the chief reviews, the PM approves, the officer fixes a returned one */

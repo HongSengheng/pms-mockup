@@ -13,7 +13,8 @@ skinparam usecase {
   FontColor<<not implemented>> #777777
 }
 
-actor "Dev Leader" as TL
+actor "Dev Leader /\nDev Member" as TL
+actor "Dev Leader /\nR&D Chief" as CF
 actor "Project Manager" as PM
 actor "QA Leader /\nQA Chief" as QAC
 actor "QA Member\n(tester)" as TS
@@ -23,7 +24,7 @@ actor "Management" as MG
 rectangle "QA Requests & UAT" {
   usecase "UC-43 Raise QA request\n(FQA03 Beta n / Release, FQA04;\nscope from tasks)" as UC43
   usecase "Resubmit returned request" as RESUB
-  usecase "UC-44 Review QA request\n(forward or return)" as UC44
+  usecase "UC-44 Confirm QA request:\nDev Leader → R&D Chief → PM\n(PM forwards to QA; any can return)" as UC44
   usecase "UC-45 Assign testers" as UC45
   usecase "UC-46 Record Pass / Fail" as UC46
   usecase "UC-47 Verify results, issue RQA05" as UC47
@@ -36,6 +37,7 @@ rectangle "QA Requests & UAT" {
 
 TL --> UC43
 TL --> UC48
+CF --> UC44
 PM --> UC44
 PM --> UC49
 PM --> UC50

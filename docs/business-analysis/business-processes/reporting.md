@@ -30,6 +30,7 @@ Every step where it is the selected role's turn to act (`myTurnItems`, [myturn.j
 | Tickets & teams | Decide when to start waiting teams; pick up and choose the crew; start the work; complete the review; overdue tasks | PM, chiefs, leaders, members |
 | Initialization & charters | Draft, finalize or revise project initialization; set the version; create the charter; finish and sign the charter as PM | Dev Leader, PM |
 | Requests | Review a QA request; assign testers; test; verify; fix and retest; record production approval; attach the approval document; deploy; assign or do a DB request; revise a returned DB request | PM, QA, Dev Leader, Deployment, DB |
+| Meetings | Meeting with the requester today or tomorrow; record a meeting whose planned date has passed, or set a new date | PM, Coordinator |
 | Timesheets | Review (chief), approve (PM), fix a returned sheet (its officer) | Chiefs, PM, the sheet's officer |
 | Follow-up | Prepare the sign-off; resolve an open High risk; overdue tasks | PM, task owners |
 
@@ -55,7 +56,7 @@ The page has a live summary and eight report tabs, each with *Export CSV* ([page
 
 | Part | Data | Status |
 |---|---|---|
-| *Management summary*: tasks, completed, overdue, completion %, grouped by bureau, work unit, project / version or officer | Live from tasks | Implemented |
+| *Management summary*: tasks, done, overdue, completion %, grouped by bureau, work unit, project / version or officer | Live from tasks | Implemented |
 | *Portfolio & Delivery*: every version with its PM, status, health, target against the approved baseline, progress and where it is | Live | Implemented |
 | *Backlog & Action Plan*: every ticket, most urgent first, with decision, teams and status | Live | Implemented |
 | *SDLC Bottlenecks*: activities blocked, delayed or past due in running versions | Live | Implemented |

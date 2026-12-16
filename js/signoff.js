@@ -48,7 +48,7 @@ function signoffCheck(s) {
   const notDone = tickets.filter((t) => t.status !== "Completed");
   const flow = v ? (workflows[v.id] || []).filter((a) => a.on) : [];
   const openActs = flow.filter((a) => statusOf(a, v) !== "Completed");
-  const openTasks = db.tasks.filter((k) => mine(k) && k.status !== "Completed");
+  const openTasks = db.tasks.filter((k) => mine(k) && k.status !== "Done");
   const openRisks = db.risks.filter((r) => r.version === name && r.status !== "Closed");
   const missingDocs = db.documents.filter((d) => mine(d) && d.status === "Missing");
   const qa = db.qaRequests.filter((r) => r.version === name);

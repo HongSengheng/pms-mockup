@@ -7,18 +7,19 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 | ID | Use case | Module | Actor | Route | Files | User actions | API | Status | Observations |
 |---|---|---|---|---|---|---|---|---|---|
 | UC-01 | Register Action Plan item | Backlog | PM, Coordinator | `action` | [pages.js:420](../../js/pages.js#L420), `register` [pages.js:587-608](../../js/pages.js#L587-L608) | ＋ Add Action, Save, Edit, Delete, Search, Export CSV | None | Implemented | AP-nnn never reused |
-| UC-02 | Record management approval of an action | Backlog | PM (Director, Deputy if used) | `action`, `myturn` | `decideDialog`, `saveDecision` [pages.js:474-500](../../js/pages.js#L474-L500) | Record decision: who, date, reference | None | Implemented | Single decision; Q1 open |
+| UC-02 | Record management approval of an action | Backlog | PM (Director, Deputy if used) | `action`, `myturn` | `decideDialog`, `saveDecision` [pages.js:474-500](../../js/pages.js#L474-L500) | Record decision: who, date, reference | None | Implemented | Single decision (Q1 decided: keep) |
 | UC-03 | Register Unplanned Request | Backlog | PM, Coordinator | `unplanned` | [pages.js:421](../../js/pages.js#L421) | ＋ Add Request, Save, Edit, Delete | None | Implemented | — |
-| UC-04 | Record management decision on a request | Backlog | PM (Director, Deputy if used) | `unplanned`, `myturn` | [pages.js:464-500](../../js/pages.js#L464-L500) | Approved / Rejected / Deferred, reason unless approved | None | Implemented | Q1 open |
+| UC-04 | Record management decision on a request | Backlog | PM (Director, Deputy if used) | `unplanned`, `myturn` | [pages.js:464-500](../../js/pages.js#L464-L500) | Approved / Rejected / Deferred, reason unless approved | None | Implemented | Q1 decided: keep |
 | UC-05 | Assign SDLC teams | Backlog | PM, Coordinator | `action`, `unplanned` | `assignDialog`, `confirmAssign` [tickets.js:177-223](../../js/tickets.js#L177-L223) | Tick teams, Start now, Reopen | None | Implemented | 9 teams |
 | UC-06 | Pick up a ticket and choose the crew | Backlog | Chief (own bureau) | team page tab: Board | `pickDialog`, `confirmPick` [tickets.js:269-399](../../js/tickets.js#L269-L399) | Leader, members, P | None | Implemented | Leader required |
-| UC-07 | Break a ticket down into tasks | Backlog | Team | team page tab: Board | `breakdownDialog`, `confirmBreakdown` [tickets.js:683-743](../../js/tickets.js#L683-L743) | Task lines, labels, owners, dates | None | Implemented | Late due dates flagged |
+| UC-07 | Break a ticket down into tasks | Backlog | Team Leader, Chief (own team); PM, Coordinator | team page tab: Board | `breakdownDialog`, `confirmBreakdown`, `canAssignTasks` [tickets.js:184](../../js/tickets.js#L184), [tickets.js:700-762](../../js/tickets.js#L700-L762) | Task lines, labels, owners, dates | None | Implemented | Late due dates flagged; permission `taskAssign` |
 | UC-08 | Work a ticket on the board | Backlog | Team | team page tab: Board | `nextStep`, `advance`, `dropCard` [tickets.js:407-430](../../js/tickets.js#L407-L430), [tickets.js:607-621](../../js/tickets.js#L607-L621) | Start work, Send for review, drag, remark | None | Implemented | Dev gated by initialization |
-| UC-09 | Update task status and progress % | Backlog | Team | team page tab: Board (Tasks), Task List | `setTaskPct`, `taskStatusChanged`, `dropTask` [tickets.js:64-71](../../js/tickets.js#L64-L71), [tickets.js:826-866](../../js/tickets.js#L826-L866) | Move task, % box | None | Implemented | Rolls up to the version |
+| UC-09 | Update task status and progress % | Backlog | Task owner, Team Leader, Chief | team page tab: Board (Tasks), Task List | `canMoveTask`, `setTaskPct`, `taskStatusChanged`, `dropTask` [tickets.js:65-71](../../js/tickets.js#L65-L71), [tickets.js:181](../../js/tickets.js#L181), [tickets.js:854-886](../../js/tickets.js#L854-L886) | Move task (Not started / In progress / Blocked / In review / Done), % box | None | Implemented | Members change only their own tasks; permission `taskAny` for the rest; rolls up to the version |
 | UC-10 | Complete a team review | Backlog | Team Leader, Chief | team page tab: Board | `completeReview` [tickets.js:565-571](../../js/tickets.js#L565-L571) | Complete review | None | Implemented | — |
 | UC-11 | Complete a ticket | Backlog | PM, Coordinator | `action`, `unplanned` | `notReadyToComplete`, `quickSet` [pages.js:617-636](../../js/pages.js#L617-L636) | Status → Completed | None | Implemented | Refused while a team is not Done |
 | UC-12 | Trace a ticket | Backlog | Any officer | registers, boards, `projectinit` | `journey`, `traceReference` [tickets.js:1030-1120](../../js/tickets.js#L1030-L1120) | Trace | None | Implemented | — |
 | UC-13 | Act on Work Package | Backlog | Any officer | `myturn`, `dashboard` | `myTurnItems` [myturn.js:21-113](../../js/myturn.js#L21-L113) | Tabs, action buttons | None | Implemented | Urgent first, then newest |
+| UC-66 | Record a meeting with the requester | Backlog | PM, Coordinator, the ticket's SDLC teams | Trace (any register or board), `myturn` | `meetingDialog`, `saveMeeting`, `meetingsPanel` [meetings.js:18-60](../../js/meetings.js#L18-L60) | ＋ Record meeting, Edit | None | Implemented | Date, type, both sides, summary, result & to-do, next meeting, remark; next date reminds the PM |
 
 ## Business analysis
 
@@ -36,9 +37,9 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 | UC-18 | Return project initialization | Project Mgmt | PM | `projectinit` | `returnDialog`, `confirmReturn` [tickets.js:933-946](../../js/tickets.js#L933-L946) | Return with reason | None | Implemented | — |
 | UC-19 | Set version | Project Mgmt | PM | `projectinit` | `versionDialog`, `confirmVersion` [tickets.js:948-968](../../js/tickets.js#L948-L968) | Set version | None | Implemented | Moves tasks to the version |
 | UC-20 | Create project charter | Project Mgmt | PM | `projectinit` | `createCharter` [tickets.js:969-978](../../js/tickets.js#L969-L978) | Create charter | None | Implemented | When charter is Required |
-| UC-21 | Plan the SDLC in the charter | Project Mgmt | PM, Coordinator | `charterdetail` | `planEditor` [sdlc.js:143-174](../../js/sdlc.js#L143-L174) | Template, required, due, starts after | None | Implemented | Locked while signing |
+| UC-21 | Plan the SDLC in the charter | Project Mgmt | PM, Coordinator | `charterdetail` | `planEditor` [sdlc.js:173-204](../../js/sdlc.js#L173-L204) | Template, required, due, starts after | None | Implemented | Locked while signing |
 | UC-22 | Sign the charter as PM | Project Mgmt | PM | `charterdetail`, `myturn` | `signDialog`, `saveSign` [signoff.js:72-111](../../js/signoff.js#L72-L111) | Sign | None | Implemented | Needs a plan without gaps |
-| UC-23 | Record the Deputy Director's and Director's charter signatures, or a return | Project Mgmt | PM (Director, Deputy if used) | `charterdetail`, `myturn` | same; `captureBaseline` [sdlc.js:100-105](../../js/sdlc.js#L100-L105) | Record signature, Return with reason | None | Implemented | Director's signature = baseline; Q2 open |
+| UC-23 | Record the Deputy Director's and Director's charter signatures, or a return; sign the changes to an approved charter again | Project Mgmt | PM (Director, Deputy if used) | `charterdetail`, `myturn` | same; `captureBaseline`, `charterChanges`, `startResign` [sdlc.js:101-135](../../js/sdlc.js#L101-L135) | Record signature, Return with reason, Sign the changes as PM | None | Implemented | Director's signature = baseline; a changed charter is signed again (Q2) |
 | UC-24 | Print a charter or sign-off for signature | Project Mgmt | PM | `charterdetail`, `signoffdetail` | `printSheet`, `printCharter`, `printSignoff` [signoff.js:200-234](../../js/signoff.js#L200-L234) | Print for signature | None | Implemented | Three signature boxes |
 
 ## Projects & Versions
@@ -46,7 +47,7 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 | ID | Use case | Module | Actor | Route | Files | User actions | API | Status | Observations |
 |---|---|---|---|---|---|---|---|---|---|
 | UC-25 | Manage projects | Project Mgmt | PM, Coordinator | `projectversion`, `workspace` | [pages.js:411-418](../../js/pages.js#L411-L418), `problem` [pages.js:719-738](../../js/pages.js#L719-L738) | Add, Edit, Delete, Open | None | Implemented | Code DICT-platform-shortcut |
-| UC-26 | Pause, suspend or restart a project | Project Mgmt | PM | `workspace` | `projectFields`, `pauseBanner` [pages.js:1020-1029](../../js/pages.js#L1020-L1029) | On Hold with reason, Suspended with decision, restart | None | Implemented | Single decision; Q1 open |
+| UC-26 | Pause, suspend or restart a project | Project Mgmt | PM | `workspace` | `projectFields`, `pauseBanner` [pages.js:1020-1029](../../js/pages.js#L1020-L1029) | On Hold with reason, Suspended with decision, restart | None | Implemented | Single decision (Q1 decided: keep) |
 | UC-27 | View project detail | Project Mgmt | Any officer | `workspace` | `workspacePage` [pages.js:1078-1090](../../js/pages.js#L1078-L1090) | Switch project, Edit | None | Implemented | Health with warning signs |
 | UC-28 | Manage versions | Version Mgmt | PM, Coordinator | `workspace`, `versiondetail` | [pages.js:419](../../js/pages.js#L419), `versionProgress` [pages.js:1005-1011](../../js/pages.js#L1005-L1011) | Add, Edit, Delete, override progress | None | Implemented | Closed only by sign-off |
 | UC-29 | View version detail | Version Mgmt | Any officer | `versiondetail` | `versionPage` [pages.js:1092-1133](../../js/pages.js#L1092-L1133) | Six tabs | None | Implemented | Audit filtered to the version |
@@ -69,23 +70,23 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 
 | ID | Use case | Module | Actor | Route | Files | User actions | API | Status | Observations |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-39 | Raise a DB request (DBR001) | Dev & Integration | Dev Leader | `dev` tab: Requests | `requestDialog`, `saveRequest` [requests.js:39-91](../../js/requests.js#L39-L91) | New DBR001, resubmit, cancel | None | Implemented | Straight to the DB Chief |
-| UC-40 | Assign or return a DB request | Dev & Integration | DB Chief | `db` tab: DB Requests | `dbAssign`, `dbReturn` [requests.js:124-149](../../js/requests.js#L124-L149) | Assign officer and due, Return with reason | None | Implemented | — |
-| UC-41 | Record a DB request's result | Dev & Integration | DB Chief, Leader, Member | `db` tab: DB Requests | `dbDone` [requests.js:150-165](../../js/requests.js#L150-L165) | Mark done with result and date | None | Implemented | — |
-| UC-42 | Build and deploy to DEV | Dev & Integration | Dev Leader | `dev` tab: Build & Deploy (`jenkins`) | `runBuild`, `jenkinsPage` [workflows.js:230-241](../../js/workflows.js#L230-L241) | Version, branch, simulated result, Build & Deploy | None (Jenkins not called) | Partial | One project; fixed lists |
+| UC-39 | Raise a DB request (DBR001) | Dev & Integration | Dev Leader, Dev Member | `dev` tab: Requests | `requestDialog`, `saveRequest` [requests.js:61-118](../../js/requests.js#L61-L118) | New DBR001, resubmit, cancel | None | Implemented | Confirmed by Dev Leader → R&D Chief → PM before the DB Chief |
+| UC-40 | Confirm, assign or return a DB request | Dev & Integration | Dev Leader → R&D Chief → PM (confirm); DB Chief (assign) | `dev` / `db` tabs, `myturn` | `dbConfirm`, `dbAssign`, `dbReturn` [requests.js:154-190](../../js/requests.js#L154-L190) | Confirm, Assign officer and due, Return with reason | None | Implemented | Each confirmation stamped with who and when |
+| UC-41 | Record a DB request's result | Dev & Integration | DB Chief, Leader, Member | `db` tab: DB Requests | `dbDone` [requests.js:191-205](../../js/requests.js#L191-L205) | Mark done with result and date | None | Implemented | — |
+| UC-42 | Build and deploy to DEV | Dev & Integration | Dev Leader | `dev` tab: Build & Deploy (`jenkins`) | `runBuild`, `jenkinsPage` [workflows.js:246-256](../../js/workflows.js#L246-L256) | Version, branch, simulated result, Build & Deploy | None (Jenkins not called) | Partial | One project; fixed lists |
 | — | Link a repository and branches; GitLab activity | Dev & Integration | — | `managementreport` | [workflows.js:280-281](../../js/workflows.js#L280-L281) | — | None | UI Only / Missing | Sample report |
 
 ## QA / UAT
 
 | ID | Use case | Module | Actor | Route | Files | User actions | API | Status | Observations |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-43 | Raise a QA request (FQA03 Release / Beta n, FQA04) | QA/UAT | Dev Leader | `dev` tab: Requests | `requestDialog`, `saveRequest`, `addScopeRow` [requests.js:39-121](../../js/requests.js#L39-L121) | Build, scope from tasks with what to check, UAT ref | None | Implemented | Beta rules enforced |
-| UC-44 | Review a QA request | QA/UAT | PM | `qarequest` | `qaActions` [workflows.js:163-164](../../js/workflows.js#L163-L164) | Forward to QA, Return (comment) | None | Implemented | — |
-| UC-45 | Assign testers | QA/UAT | QA Leader, QA Chief | `qarequest` | [workflows.js:165-168](../../js/workflows.js#L165-L168) | Tester per item, start UAT | None | Implemented | QA team officers |
-| UC-46 | Record Pass / Fail | QA/UAT | QA Member, QA Leader | `qarequest` | `qaResult`, `qaSendForVerification` [workflows.js:91-102](../../js/workflows.js#L91-L102) | Remark, Pass, Fail, Send for verification | None | Implemented | No defect register |
-| UC-47 | Verify results and issue RQA05 | QA/UAT | QA Leader, QA Chief | `qarequest` | `qaVerify`, `makeRqa05` [workflows.js:103-113](../../js/workflows.js#L103-L113), [requests.js:267-273](../../js/requests.js#L267-L273) | Verify results | None | Implemented | Attempts per item |
-| UC-48 | Record a fix and request a retest | QA/UAT | Dev Leader | `qarequest` | `qaRetest` [workflows.js:114-120](../../js/workflows.js#L114-L120) | New UAT reference, request retest | None | Implemented | — |
-| UC-49 | Record the production decision, or keep a beta as a test build | QA/UAT | PM | `qarequest`, `myturn` | `qaDecide`, `qaKeepBeta` [workflows.js:122-138](../../js/workflows.js#L122-L138) | Approved / Not approved, who, date, reference | None | Implemented | Q1, Q3 open |
+| UC-43 | Raise a QA request (FQA03 Release / Beta n, FQA04) | QA/UAT | Dev Leader, Dev Member | `dev` tab: Requests | `requestDialog`, `saveRequest`, `addScopeRow` [requests.js:61-151](../../js/requests.js#L61-L151) | Build, scope from tasks with what to check, UAT ref | None | Implemented | Beta rules enforced |
+| UC-44 | Confirm a QA request | QA/UAT | Dev Leader → R&D Chief → PM | `qarequest`, `myturn` | `qaConfirm`, `qaReturn` [workflows.js:88-101](../../js/workflows.js#L88-L101), `qaActions` [workflows.js:174-180](../../js/workflows.js#L174-L180) | Confirm, Confirm and forward to QA (PM), Return (comment) | None | Implemented | Leader's own request starts at the R&D Chief |
+| UC-45 | Assign testers | QA/UAT | QA Leader, QA Chief | `qarequest` | [workflows.js:181-184](../../js/workflows.js#L181-L184) | Tester per item, start UAT | None | Implemented | QA team officers |
+| UC-46 | Record Pass / Fail | QA/UAT | QA Member, QA Leader | `qarequest` | `qaResult`, `qaSendForVerification` [workflows.js:102-113](../../js/workflows.js#L102-L113) | Remark, Pass, Fail, Send for verification | None | Implemented | No defect register |
+| UC-47 | Verify results and issue RQA05 | QA/UAT | QA Leader, QA Chief | `qarequest` | `qaVerify`, `makeRqa05` [workflows.js:114-124](../../js/workflows.js#L114-L124), [requests.js:308-314](../../js/requests.js#L308-L314) | Verify results | None | Implemented | Attempts per item |
+| UC-48 | Record a fix and request a retest | QA/UAT | Dev Leader | `qarequest` | `qaRetest` [workflows.js:125-131](../../js/workflows.js#L125-L131) | New UAT reference, request retest | None | Implemented | — |
+| UC-49 | Record the production decision, or keep a beta as a test build | QA/UAT | PM | `qarequest`, `myturn` | `qaDecide`, `qaKeepBeta` [workflows.js:133-149](../../js/workflows.js#L133-L149) | Approved / Not approved, who, date, reference | None | Implemented | Single decision (Q1 decided: keep); FQA04 too |
 | UC-50 | Attach the official approval document | QA/UAT | PM | `qarequest` | `qaUpload` [workflows.js:140-145](../../js/workflows.js#L140-L145) | Upload document | None | Partial | File name only; optional |
 | UC-51 | Deploy to production | QA/UAT | Deployment Member, Deployment Leader | `qarequest` | [workflows.js:187-194](../../js/workflows.js#L187-L194), `qaDeployFail` [workflows.js:146-151](../../js/workflows.js#L146-L151) | Start, Mark Released, Mark Failed (reason), Retry | None | Implemented | Drives the Production activity |
 
@@ -116,9 +117,9 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 
 ## Status totals
 
-| Status | Count of numbered use cases (UC-01 to UC-65) |
+| Status | Count of numbered use cases (UC-01 to UC-66) |
 |---|---|
-| Implemented | 60 |
+| Implemented | 61 |
 | Partial | 4 |
 | UI Only | 1 |
 | Unclear | 0 |

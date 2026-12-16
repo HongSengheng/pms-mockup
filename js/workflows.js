@@ -33,7 +33,7 @@ const only = (allowed, html) =>
     ? html
     : `<span class="muted">Waiting for ${[].concat(allowed).map((r) => ROLES[r]).join(" or ")} (switch role at the top right).</span>`;
 const tone = (s) =>
-  /Pass|Success|Released|Closed|Approved|Completed|Verified|Forwarded/.test(s) ? "green"
+  /Pass|Success|Released|Closed|Approved|Completed|Verified|Forwarded|^Done$/.test(s) ? "green"
   : /Fail|Blocked|Rejected/.test(s) ? "red"
   : /Pending|Returned|Retest|Delayed|Awaiting|Unstable/.test(s) ? "amber"
   : /Not |Draft/.test(s) ? "gray"
@@ -41,8 +41,9 @@ const tone = (s) =>
 const status = (s) => pill(s, tone(s));
 
 /* ---------- QA requests (FQA03 / FQA04), UAT and production release (section 9) ---------- */
-// One record per request, raised by the Development Leader (see requests.js). `qa` is the request open on screen.
-// step: review, returned, forwarded, testing, verify, fix, closed, approved, deploying, released, failed
+// One record per request, raised by Development and confirmed by the Dev Leader, R&D Chief and PM (see requests.js).
+// `qa` is the request open on screen.
+// step: leader, chief, review (the PM), returned, forwarded, testing, verify, fix, closed, approved, deploying, released, failed
 const qaItem = (id, name, tester, result, attempts = [], verified = false, remark = "") => ({ id, name, inScope: true, tester, result, remark, attempts, verified });
 db.qaRequests ||= [
   { id: "FQA03-2026-027", form: "FQA03", build: "Release", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedBy: "Officer A", requestedOn: "2026-12-08", neededBy: "2026-12-09", note: "Hotfix: please test today", step: "released", ref: "IDS-UAT-0415",
@@ -61,9 +62,9 @@ db.qaRequests ||= [
   { id: "FQA03-2026-030", form: "FQA03", build: "Beta", betaNo: 2, missing: "Admin report screens", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedBy: "Officer A", requestedOn: "2026-12-10", neededBy: "2026-12-16", note: "Adds Export to Excel since Beta 1", step: "testing", ref: "IDS-UAT-0415", decision: null, approvalDoc: "", failReason: "",
     items: [qaItem("I-01", "Export to Excel", "QA Tester A", "Pass", ["#1 Pass"]), qaItem("I-02", "Monthly report totals (regression)", "QA Tester B", "Not Tested")],
     log: [["11 Dec 2026, 09:30", "QA Leader", "Testers assigned; UAT testing started"], ["10 Dec 2026, 16:00", "Project Manager", "Forwarded to QA"], ["10 Dec 2026, 11:00", "Dev Leader", "Submitted FQA03 (Beta 2) to the PM Team. UAT reference: IDS-UAT-0415"]] },
-  { id: "FQA04-2026-033", form: "FQA04", build: "Release", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedBy: "Officer A", requestedOn: "2026-12-13", neededBy: "2026-12-17", note: "Label changes only, no logic", step: "review", ref: "IDS-UAT-0420", decision: null, approvalDoc: "", failReason: "",
+  { id: "FQA04-2026-033", form: "FQA04", build: "Release", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedBy: "Officer A", requestedOn: "2026-12-13", neededBy: "2026-12-17", note: "Label changes only, no logic", step: "chief", confirms: { leader: { by: "Officer A", on: "2026-12-13" } }, ref: "IDS-UAT-0420", decision: null, approvalDoc: "", failReason: "",
     items: [qaItem("I-01", "Spelling of the report filter labels (KH)", "", "Not Tested"), qaItem("I-02", "Export button caption", "", "Not Tested")],
-    log: [["13 Dec 2026, 10:15", "Developer Leader", "Submitted FQA04 to the PM Team. UAT reference: IDS-UAT-0420"]] },
+    log: [["13 Dec 2026, 10:15", "Developer Leader", "Submitted FQA04 for confirmation (next: R&D Chief). UAT reference: IDS-UAT-0420"]] },
 ];
 let qa = db.qaRequests[0];
 const scope = () => qa.items.filter((i) => i.inScope);
@@ -80,13 +81,23 @@ function qaSubmit() {
   if (!ref || !picked.length) return alert("Select at least one item and enter the UAT deployment reference.");
   qa.items.forEach((i) => (i.inScope = picked.includes(i)));
   qa.ref = ref;
-  qaMove("review", (qa.step === "returned" ? "Resubmitted" : "Submitted") + " QA Request to PM Team");
+  const first = startConfirms(qa, ROLES[role]);
+  qaMove(first.qa, `${qa.step === "returned" ? "Resubmitted" : "Submitted"} QA Request for confirmation (next: ${first.label})`);
+}
+// The Dev Leader, then the R&D Chief, then the PM confirm the request; the PM's confirmation forwards it to QA.
+function qaConfirm() {
+  const i = QA_CONFIRM_STEPS.indexOf(qa.step), c = CONFIRMERS[i], next = CONFIRMERS[i + 1];
+  if (!canConfirm(c)) return;
+  stampConfirm(qa, c);
+  logAdmin(`Confirmed ${qa.id} as ${c.label}`, currentPage);
+  qaMove(next ? next.qa : "forwarded", next ? `Confirmed by the ${c.label}; sent to the ${next.label}` : "Confirmed by the PM and forwarded to QA");
 }
 function qaReturn() {
-  const note = val("qaNote");
-  if (!note) return alert("Enter a comment for the Developer Leader.");
+  const note = val("qaNote"), c = CONFIRMERS[QA_CONFIRM_STEPS.indexOf(qa.step)];
+  if (!note) return alert("Enter a comment for Development.");
   qa.note = note;
-  qaMove("returned", "Returned to Developer Leader: " + note);
+  qa.returnedBy = c?.label || "";
+  qaMove("returned", `Returned to Development by the ${c?.label || "reviewer"}: ${note}`);
 }
 function qaResult(index, result) {
   const item = qa.items[index];
@@ -155,13 +166,17 @@ function qaActions() {
   switch (qa.step) {
     case "draft":
     case "returned":
-      return only("devlead",
-        (qa.step === "returned" ? `<div class="notice">PM Team comment: ${esc(qa.note)}</div>` : "") +
+      return only(["devlead", "devmember"],
+        (qa.step === "returned" ? `<div class="notice">${qa.returnedBy ? `${esc(qa.returnedBy)}'s` : "Returned with this"} comment: ${esc(qa.note)}</div>` : "") +
         `<div class="checklist">${qa.items.map((i) => `<label class="check"><input type="checkbox" id="pick-${i.id}" ${i.inScope ? "checked" : ""}> ${i.id} ${i.name}${i.desc ? `<small class="en">${esc(i.desc)}</small>` : ""}</label>`).join("")}</div><br>` +
         refField("UAT deployment reference (Infrastructure Deployment System)") +
-        button(qa.step === "returned" ? "Resubmit for PM Review" : "Submit to PM Team", "qaSubmit()", true));
-    case "review":
-      return only("pm", `<div class="field"><label>Comment (required to return)</label><textarea id="qaNote" rows="2"></textarea></div>${button("Forward to QA", "qaMove('forwarded','Forwarded to QA')", true)} ${button("Return to Developer Leader", "qaReturn()")}`);
+        button(qa.step === "returned" ? "Resubmit for confirmation" : "Submit for confirmation", "qaSubmit()", true));
+    case "leader":
+    case "chief":
+    case "review": {
+      const c = CONFIRMERS[QA_CONFIRM_STEPS.indexOf(qa.step)];
+      return `<p>${confirmChain(qa)}</p>` + only(c.roles, `<div class="field"><label>Comment (required to return)</label><textarea id="qaNote" rows="2"></textarea></div>${button(c.key === "pm" ? "Confirm and forward to QA" : `Confirm as ${c.label}`, "qaConfirm()", true)} ${button("Return to Development", "qaReturn()")}`);
+    }
     case "forwarded":
       return only(["qalead", "qachief"],
         scope().map((i) => `<div class="field"><label>Tester for ${i.id} ${i.name}</label><select onchange="qa.items[${qa.items.indexOf(i)}].tester=this.value">${options(officers.filter((o) => o.active && officerTeam(o) === "Quality Assurance" && ["Team Leader", "Team Member"].includes(o.access)).map((o) => o.name), i.tester)}</select></div>`).join("") +
@@ -198,10 +213,10 @@ function qaActions() {
 function qaPage() {
   if (!ui.qaOpen || !db.qaRequests.some((r) => r.id === ui.qaOpen)) return qaRequestsList();
   qa = db.qaRequests.find((r) => r.id === ui.qaOpen);
-  const stages = [qa.form, "PM Review", "UAT Testing", "QA Verification", "UAT Closed · RQA05", ...(qa.keptAsTest ? [] : ["Mgmt Approval", "Production"])];
-  const at = { draft: 0, returned: 0, review: 1, forwarded: 2, testing: 2, fix: 2, verify: 3, closed: 5, approved: 6, deploying: 6, failed: 6, released: 7 }[qa.step];
-  const requestStatus = { draft: "Draft", review: "Under PM Review", returned: "Returned to Developer Leader" }[qa.step] || "Forwarded to QA";
-  const uat = { forwarded: "Awaiting QA", testing: "Testing In Progress", fix: "Retest Required", verify: "Awaiting QA Leader Verification" }[qa.step] || (at >= 5 ? "UAT Closed" : "Not Started");
+  const stages = [qa.form, "Dev Leader", "R&D Chief", "PM", "UAT Testing", "QA Verification", "UAT Closed · RQA05", ...(qa.keptAsTest ? [] : ["Mgmt Approval", "Production"])];
+  const at = { draft: 0, returned: 0, leader: 1, chief: 2, review: 3, forwarded: 4, testing: 4, fix: 4, verify: 5, closed: 7, approved: 8, deploying: 8, failed: 8, released: 9 }[qa.step];
+  const requestStatus = { draft: "Draft", leader: "Waiting for Dev Leader", chief: "Waiting for R&D Chief", review: "Waiting for PM", returned: "Returned to Development" }[qa.step] || "Forwarded to QA";
+  const uat = { forwarded: "Awaiting QA", testing: "Testing In Progress", fix: "Retest Required", verify: "Awaiting QA Leader Verification" }[qa.step] || (at >= 7 ? "UAT Closed" : "Not Started");
   const prod = qa.keptAsTest ? "Not deployed (test build)" : { closed: qa.decision?.outcome === "Not approved" ? "Not approved" : "Pending Approval from Management", approved: "Approved", deploying: "Deploying", released: "Released", failed: "Failed" }[qa.step] || "Not Started";
   // Unverified results are visible to QA only.
   const qaSide = ["admin", "tester", "qalead", "qachief"].includes(role);

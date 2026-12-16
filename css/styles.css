@@ -979,3 +979,15 @@ html[data-theme=work].navmin .navcollapse svg{transform:rotate(180deg)}
   html[data-theme=work].navmin .sidebar{width:100%}
   html[data-theme=work].navmin .nav button .txt{display:inline}
 }
+/* A member's view of a teammate's task: shown, but it cannot be dragged or changed. */
+.tcard.locked{cursor:default;background:var(--cloth)}
+.tcard.locked .bctop::after{content:"Owner only";margin-left:auto;font-size:10.5px;color:var(--muted)}
+.actas{max-width:150px}
+/* Meetings on a ticket (Trace) */
+.meetline{font-size:12.5px;color:var(--ink2);margin:6px 0}
+.meeting{border:1px solid var(--line);border-left:3px solid var(--brand,var(--go));border-radius:4px;padding:10px 12px;margin:8px 0;background:var(--sheet)}
+.meeting .mhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.meeting .mhead .link{margin-left:auto}
+.meeting dl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:6px 0}
+.meeting dt{color:var(--muted);font-size:12px}
+

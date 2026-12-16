@@ -120,7 +120,7 @@ One row per running version: its charter and status, stage, SDLC progress with o
 
 ### Team pages
 
-Business Analyst, Database, Development, Quality Assurance, Security Assurance, Instruction, Media, Training and Deployment use the same team page (`workPage`, [pages.js:965-990](../../../js/pages.js#L965-L990)):
+Business Analyst, Development, Database, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment use the same team page (`workPage`, [pages.js:965-990](../../../js/pages.js#L965-L990)):
 
 - **Board** (Tickets and Tasks views), **Task List**, **Documents**, **Project List**, **Label List**, **Timesheet**.
 - **Extra tabs:** Development has *Requests* and *Build & Deploy*; Database has *DB Requests*; Quality Assurance has *QA Requests & UAT*.

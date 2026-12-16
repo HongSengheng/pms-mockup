@@ -34,7 +34,7 @@ flowchart TD
   EXEC --> DBR["Dev Leader → DB team: DBR001"]
   EXEC --> JEN["Dev Leader: Jenkins build to DEV<br/>(simulated)"]
   EXEC --> QAR["Dev Leader → QA: FQA03 Beta n / Release,<br/>FQA04 small update"]
-  QAR --> UAT["PM review → QA tests → verify → RQA05"]
+  QAR --> UAT["Dev Leader → R&D Chief → PM confirm<br/>→ QA tests → verify → RQA05"]
   UAT -.->|"management approves"| MGMT["PM records production approval"]
   UAT -->|"Beta not deployed"| KEEP(["Kept as test build"])
   MGMT --> PROD["Deployment team releases<br/>to production"]
@@ -76,7 +76,7 @@ The intended lifecycle is:
 | Assign any of the nine SDLC teams; start now or later; reopen a finished team | `assignDialog`, `confirmAssign` [tickets.js:177-223](../../js/tickets.js#L177-L223) |
 | Chief picks up their own bureau's team and chooses a crew (leader, members, P for main focus) | `pickDialog`, `confirmPick` [tickets.js:269-399](../../js/tickets.js#L269-L399) |
 | Team boards: Tickets and Tasks views, drag or click to move, remarks on every step, review step | `teamBoard`, `taskBoard`, `nextStep` [tickets.js:607-866](../../js/tickets.js#L607-L866) |
-| Break a ticket into tasks; task progress % rolls up to the card and the version | `breakdownDialog`, `taskPct`, `versionProgress` [tickets.js:61-72](../../js/tickets.js#L61-L72), [pages.js:1005-1011](../../js/pages.js#L1005-L1011) |
+| Break a ticket into tasks (leader, chief or PM chooses the owners); tasks move Not started → In progress → In review → Done or Blocked; members change only their own tasks; task progress % rolls up to the card and the version | `breakdownDialog`, `taskPct`, `versionProgress` [tickets.js:61-72](../../js/tickets.js#L61-L72), [pages.js:1005-1011](../../js/pages.js#L1005-L1011) |
 | A ticket can be Completed only when every team is Done | `notReadyToComplete` [pages.js:617-623](../../js/pages.js#L617-L623) |
 | BA codes per project, Flow and UI/UX cards, user demo, printed as Done | [tickets.js:80-158](../../js/tickets.js#L80-L158), `nextStep` [tickets.js:607-621](../../js/tickets.js#L607-L621) |
 | Dev Leader drafts project initialization; PM finalizes (creates project, version, tasks) or returns | [tickets.js:431-564](../../js/tickets.js#L431-L564), [tickets.js:881-968](../../js/tickets.js#L881-L968) |
@@ -85,6 +85,7 @@ The intended lifecycle is:
 | Production approval recorded by the PM; deployment team releases, fails, retries | `qaDecide` [workflows.js:130-138](../../js/workflows.js#L130-L138) |
 | Sign-off review of everything about the version; three signatures; closes the version | `pages.signoffdetail` [signoff.js:157-197](../../js/signoff.js#L157-L197) |
 | Print a charter or sign-off form with three signature boxes | `printCharter`, `printSignoff` [signoff.js:200-234](../../js/signoff.js#L200-L234) |
+| Meetings with the requester recorded on the ticket by the PM or its SDLC teams; the next-meeting date reminds the PM | `meetingDialog`, `meetingsPanel` [meetings.js:18-60](../../js/meetings.js#L18-L60) |
 | Work Package: every step waiting for the selected role | `myTurnItems` [myturn.js:21-113](../../js/myturn.js#L21-L113) |
 | Weekly timesheets filled from tasks; chief reviews, PM approves | [timesheet.js](../../js/timesheet.js) |
 | Live management reports (7 of 8) | `REPORTS` [workflows.js:247-282](../../js/workflows.js#L247-L282) |
@@ -128,15 +129,20 @@ The intended lifecycle is:
 | W2 | The admin report counts "versions without a charter" even when the ticket said no charter is required. | `adminReport` [pages.js:1210-1216](../../js/pages.js#L1210-L1216) |
 | W3 | The integration settings are stored but nothing reads them. | `settingsForm` [pages.js:1218-1222](../../js/pages.js#L1218-L1222) |
 
+### Decided on 16 Dec 2026
+
+| # | Question | Decision | Now in the mockup |
+|---|---|---|---|
+| Q1 | Do production approval, Unplanned Request decisions, Action Plan approval and project suspension also need the three signatures? | Keep the current behaviour. | One decision recorded by the PM: outcome, who decided, date, reference. |
+| Q2 | Should a change to an approved charter go through the three signatures again? | Yes. | The charter shows *Changed · sign again*; the PM, the Deputy Director and the Director sign the revision ([project-management.md](business-processes/project-management.md#project-charter)). |
+| Q3 | How are FQA03, FQA04 and DBR001 approved before the other team gets them? | Dev Leader, then R&D Chief, then PM confirm. | All three forms pass the three confirmations ([qa-uat.md](business-processes/qa-uat.md), [development-integration.md](business-processes/development-integration.md#db-requests-dbr001)). FQA04 still follows FQA03 after QA, including the recorded production approval. |
+
 ### Open questions
 
 These business rules are waiting for the department's answer. The current behaviour is noted.
 
 | # | Question | Current behaviour |
 |---|---|---|
-| Q1 | Do production approval, Unplanned Request decisions, Action Plan approval and project suspension also need the three signatures (PM → Deputy Director → Director)? | One decision recorded by the PM: outcome, who decided, date, reference. |
-| Q2 | Should a change to an approved charter go through the three signatures again? | Changes after approval are allowed and shown against the baseline; no new signatures. |
-| Q3 | Does an FQA04 small update need management's production approval? | Yes: FQA04 follows the same flow as FQA03, including the recorded approval. |
 | Q4 | Can the Security Review run in parallel with QA? | The default plan lets Security start after Development; production waits for both QA and Security ([sdlc.js:14-18](../../js/sdlc.js#L14-L18)). |
 | Q5 | Should a Deputy Bureau Chief have fewer rights than the Bureau Chief? | Both map to the same chief role. |
 
@@ -150,4 +156,4 @@ These are not implemented. They follow from the gaps above.
 4. **Sign in with GitLab** and take the role from the officer account, so logs name the officer.
 5. **Make the SDLC templates and activities editable** in Administration.
 6. **Rename or repurpose Project Control → Project Management.**
-7. **Settle the open questions** Q1–Q5 and adjust the flows.
+7. **Settle the open questions** Q4 and Q5 and adjust the flows.

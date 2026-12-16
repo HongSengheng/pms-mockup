@@ -125,8 +125,22 @@ const roleSelect = $("#role");
 // Grouped like the organization: management, then each bureau with its chief, team leaders and members.
 const roleGroups = [["Management", ["admin", ...MANAGEMENT_ROLES]], ...CHIEF_ROLES.map((c) => [`${CHIEF_BUREAU[c]} · ${bureaus.find((b) => b[0] === CHIEF_BUREAU[c])?.[1] || ""}`, Object.keys(ROLES).filter((r) => r === c || TEAM_ROLE_KEYS[teamOfRole(r)]?.[3] === CHIEF_BUREAU[c])])];
 roleSelect.innerHTML = roleGroups.map(([label, list]) => `<optgroup label="${esc(label)}">${list.map((k) => `<option value="${k}">${esc(ROLES[k])}</option>`).join("")}</optgroup>`).join("");
+// A member role acts as one of its team's members, so the board knows which tasks are "own".
+const actSelect = $("#actas");
+function syncActAs() {
+  const names = isMemberRole() ? memberNames() : [];
+  actSelect.hidden = !names.length;
+  actSelect.innerHTML = names.map((n) => `<option ${n === actingAs() ? "selected" : ""}>${esc(n)}</option>`).join("");
+}
+actSelect.addEventListener("change", () => {
+  const saved = JSON.parse(localStorage.getItem("dict-pms-actas") || "{}");
+  saved[role] = actSelect.value;
+  localStorage.setItem("dict-pms-actas", JSON.stringify(saved));
+  go(currentPage);
+});
 roleSelect.addEventListener("change", () => {
   role = roleSelect.value;
+  syncActAs();
   $(".avatar").textContent = ROLES[role].split(" ").map((w) => w[0]).join("").slice(0, 2);
   go(canSeeMenu(MENU_PARENT[currentPage] || currentPage) ? currentPage : "dashboard"); // a menu this role does not have: back to the Dashboard
 });
@@ -146,6 +160,8 @@ for (const d of db.documents) if (!DOC_TYPES.includes(d.type)) d.type = OLD_DOC_
 for (const d of db.documents) if (!DOC_STATUS.includes(d.status)) { const done = ["Signed Off", "Reviewed"].includes(d.status); d.status = done ? "Collected" : "Missing"; d.collectedOn ||= done ? d.signedOn || "" : ""; delete d.signedOn; }
 // Management does not use the system: the PM records its decisions, so the PM gets those permissions.
 for (const k of ["decide", "charterApprove", "signoff"]) if (db.permissions?.[k] && !db.permissions[k].includes("pm")) db.permissions[k].push("pm");
+// Development members raise requests too now; the Dev Leader confirms them.
+if (db.permissions?.requests && !db.permissions.requests.includes("devmember")) db.permissions.requests.push("devmember");
 // Roles became management, a chief per bureau, and a leader and member per SDLC team.
 // Saved accounts move to the new account roles; permissions, menus and the role mapping go back to their defaults.
 if (db.roleModel !== 2) {
@@ -199,5 +215,13 @@ for (const so of db.signoffs) {
 }
 // Betas are numbered per version (Beta 1, Beta 2 …) in the order they were requested.
 for (const r of [...db.qaRequests].filter((x) => x.build === "Beta" && !x.betaNo).sort((a, b) => (a.requestedOn || "").localeCompare(b.requestedOn || ""))) r.betaNo = nextBetaNo(r.version);
+// Tasks: Completed is now Done, and Delayed is not a status any more (a late task shows a Late tag).
+for (const k of db.tasks) k.status = { Completed: "Done", Delayed: "In Progress" }[k.status] || k.status;
+// DB requests now pass the Dev Leader, R&D Chief and PM first: a saved "Submitted" one was already with the DB chief.
+for (const r of db.dbRequests) if (r.status === "Submitted") r.status = DB_WITH_CHIEF;
 qa = db.qaRequests[0]; // the saved requests replace the samples
+seedMeetings();
+// Each ticket lists its teams in the SDLC team order.
+for (const t of [...db.actions, ...db.unplanned]) (t.assign || []).sort((a, b) => Object.keys(TEAMS).indexOf(a.team) - Object.keys(TEAMS).indexOf(b.team));
+syncActAs();
 go("dashboard");

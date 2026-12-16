@@ -27,16 +27,16 @@
 </div>
 <button class="menu-toggle" data-target="nav4" aria-expanded="true"><span class="txt">5. Execution</span><span class="chevron">▾</span></button>
 <div id="nav4" class="submenu">
-<button data-page="db" class="child"><span class="txt">Database</span></button>
 <button data-page="dev" class="child"><span class="txt">Development</span></button>
+<button data-page="db" class="child"><span class="txt">Database</span></button>
 <button data-page="qa" class="child"><span class="txt">Quality Assurance</span></button>
 <button data-page="security" class="child"><span class="txt">Security Assurance</span></button>
 </div>
 <button class="menu-toggle" data-target="nav5" aria-expanded="true"><span class="txt">6. Release &amp; Handover</span><span class="chevron">▾</span></button>
 <div id="nav5" class="submenu">
-<button data-page="instruction" class="child"><span class="txt">Instruction</span></button>
-<button data-page="media" class="child"><span class="txt">Media</span></button>
 <button data-page="training" class="child"><span class="txt">Training</span></button>
+<button data-page="media" class="child"><span class="txt">Media</span></button>
+<button data-page="instruction" class="child"><span class="txt">Instruction</span></button>
 <button data-page="deployment" class="child"><span class="txt">Deployment</span></button>
 <button data-page="signoff" class="child"><span class="txt">Project Sign-off</span></button>
 </div>
@@ -60,7 +60,7 @@
 <button data-page="systemsettings" class="child"><span class="txt">System Settings</span></button>
 </div>
 </nav><div class="sidefoot"><span class="footnote">DICT · IT Department<br>UI concept · Sample data only</span></div></aside>
-<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><select id="theme" class="themepick" aria-label="Style"><option value="work">Style: Workspace</option><option value="registry">Style: Registry</option></select><span class="avatar">PA</span><select id="role" aria-label="View as role"></select></div></header><div class="content" id="view"></div></main>
+<main><header class="top"><div class="crumb">DICT / IT-PMS / <b id="crumb">Dashboard</b></div><div class="user"><span class="muted">December 2026</span><select id="theme" class="themepick" aria-label="Style"><option value="work">Style: Workspace</option><option value="registry">Style: Registry</option></select><span class="avatar">PA</span><select id="role" aria-label="View as role"></select><select id="actas" class="actas" aria-label="Acting as officer" hidden></select></div></header><div class="content" id="view"></div></main>
 </div>
 <dialog id="dialog"></dialog>
 <script src="js/components.js"></script>
@@ -73,6 +73,7 @@
 <script src="js/requests.js"></script>
 <script src="js/signoff.js"></script>
 <script src="js/myturn.js"></script>
+<script src="js/meetings.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

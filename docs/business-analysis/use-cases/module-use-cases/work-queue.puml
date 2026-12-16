@@ -31,11 +31,12 @@ rectangle "Work Queue and team boards" {
   usecase "UC-06 Pick up and choose crew\n(leader, members, P)" as UC06
   usecase "UC-07 Break down into tasks" as UC07
   usecase "UC-08 Work the ticket on the board\n(start, send for review, remark)" as UC08
-  usecase "UC-09 Update task status and %" as UC09
+  usecase "UC-09 Update task status and %\n(members: own tasks only)" as UC09
   usecase "UC-10 Complete team review" as UC10
   usecase "UC-11 Complete the ticket" as UC11
   usecase "UC-12 Trace a ticket" as UC12
   usecase "UC-13 Act on Work Package" as UC13
+  usecase "UC-66 Record a meeting\nwith the requester" as UC66
 }
 
 PM --> UC01
@@ -44,6 +45,7 @@ PM --> UC03
 PM --> UC04
 PM --> UC05
 PM --> UC11
+PM --> UC66
 PC --> UC01
 PC --> UC03
 PC --> UC05
@@ -52,14 +54,17 @@ MG ..> UC02 : decides;\nrecorded by PM
 MG ..> UC04 : decides;\nrecorded by PM
 CH --> UC06
 CH --> UC08
+CH --> UC07
+CH --> UC09
 CH --> UC10
 TL --> UC07
 TL --> UC08
 TL --> UC09
 TL --> UC10
-TM --> UC07
 TM --> UC08
 TM --> UC09
+TL --> UC66
+TM --> UC66
 ANY --> UC12
 ANY --> UC13
 

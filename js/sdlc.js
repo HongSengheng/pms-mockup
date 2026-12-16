@@ -55,9 +55,9 @@ const canAssign = (bureau) => canSetup() || CHIEF_BUREAU[role] === bureau;
 function fromQaRequest(a, v = sdlcVersion()) {
   // A beta build is tested early: it shows QA at work but never completes QA or leads to production.
   const mine = db.qaRequests.filter((x) => x.version === vName(v)), r = mine.filter((x) => !isBeta(x)).at(-1);
-  const betaTested = mine.some((x) => isBeta(x) && !["review", "returned"].includes(x.step));
+  const betaTested = mine.some((x) => isBeta(x) && !["leader", "chief", "review", "returned"].includes(x.step));
   if (!r) return a.key === "qa" && betaTested ? "In Progress" : null;
-  if (a.key === "qa") return ["testing", "verify", "fix"].includes(r.step) || betaTested && ["review", "returned", "forwarded"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
+  if (a.key === "qa") return ["testing", "verify", "fix"].includes(r.step) || betaTested && ["leader", "chief", "review", "returned", "forwarded"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
   if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[r.step] || "Not Started";
   return null;
 }
@@ -87,7 +87,8 @@ const versionOfCharter = (c) => db.versions.find((v) => vName(v) === c.version);
 const planTarget = (v) => (workflows[v.id] || []).filter((a) => a.on && a.due).map((a) => a.due).sort().pop() || "";
 const charterTarget = (c) => { const v = versionOfCharter(c); return (v && planTarget(v)) || c.target || ""; };
 const awaitingApproval = (c) => !!c && /Waiting for|Pending|Submitted/.test(c.status); // signed by the PM, not yet by the Director
-const baselineOf = (c) => (c?.status === "Approved by Management" && c.baseline) || null;
+// The last approved plan. It stays while a changed charter is being signed again, so the changes still show.
+const baselineOf = (c) => c?.baseline || null;
 const dayDiff = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 // What stops the plan from going to management: nothing chosen, or a required activity without a due date.
 function planGaps(v) {
@@ -102,6 +103,35 @@ function captureBaseline(c) {
   if (!v) return;
   c.baseline = Object.fromEntries((workflows[v.id] || []).filter((a) => a.on).map((a) => [a.key, a.due]));
   c.baselineTarget = c.target = planTarget(v);
+  c.baselineScope = c.objective || "";
+  delete c.changes;
+}
+// What changed in the plan or the scope since management approved the charter.
+function charterChanges(c) {
+  const v = c && versionOfCharter(c), base = c?.baseline;
+  if (!v || !base) return [];
+  const out = (workflows[v.id] || []).flatMap((a) => {
+    const name = info(a.key)[1], was = base[a.key];
+    if (a.on && was === undefined) return [`${name} added`];
+    if (!a.on && was !== undefined) return [`${name} dropped`];
+    if (a.on && (a.due || "") !== (was || "")) return [`${name}: due ${was ? shortDate(was) : "not set"} → ${a.due ? shortDate(a.due) : "not set"}`];
+    return [];
+  });
+  if (c.baselineScope !== undefined && (c.objective || "") !== c.baselineScope) out.push("Objective and scope changed");
+  return out;
+}
+// An approved charter whose plan or scope has changed since: the changes must be signed again (PM, Deputy Director, Director).
+const needsResign = (c) => c?.status === "Approved by Management" && charterChanges(c).length > 0;
+const charterState = (c) => `${show("status", c.status)}${needsResign(c) ? " " + pill("Changed · sign again", "amber") : c.rev && c.status !== "Approved by Management" ? " " + pill("Revision " + c.rev, "amber") : ""}`;
+// Start signing the changes: the approval is kept in the charter's revisions, the signatures start again from the PM.
+function startResign(id) {
+  const c = db.charters.find((x) => x.id === id), changes = charterChanges(c);
+  if (!needsResign(c)) return;
+  if (!confirm(`Sign the changes to charter ${c.id} again?\n\n${changes.join("\n")}\n\nThe PM signs, then the Deputy Director, then the Director. Until the Director signs, the last approved plan stays the baseline.`)) return;
+  (c.revisions ||= []).push({ rev: c.rev || 0, signs: c.signs, decisionOn: c.decisionOn, baseline: c.baseline, baselineTarget: c.baselineTarget });
+  Object.assign(c, { rev: (c.rev || 0) + 1, status: "Draft", signs: {}, changes });
+  logAdmin(`Charter ${c.id} of ${c.version}: revision ${c.rev} started to sign the changes (${changes.join("; ")})`, currentPage);
+  signDialog(c.id, "charters");
 }
 function openCharter(id) {
   ui.charter = id;
@@ -146,7 +176,9 @@ function planEditor(v) {
   const c = charterFor(v), locked = awaitingApproval(c), base = baselineOf(c), can = canSetup() && (!locked || role === "admin"), edit = can ? "" : "disabled";
   const templates = can && !base ? `<div class="filters"><span class="muted">Start from template:</span>${Object.keys(TEMPLATES).map((n) => button(n, `applyTemplate('${n}')`)).join("")}</div>` : "";
   const note = locked ? `<div class="notice">Charter ${c.id} is waiting for signatures, so the plan is locked. It unlocks when the Director signs (the plan becomes the baseline) or when it is returned.${role === "admin" ? " As administrator you can still change it; every change is logged." : ""}</div>`
-    : base ? `<p class="muted">Approved${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}${c.decidedBy ? " by " + esc(c.decidedBy) : ""}. Changes are compared with the approved baseline.</p>`
+    : needsResign(c) ? `<div class="notice">The plan or scope has changed since the Director approved charter ${c.id}${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}. The changes must be signed again: open the <a class="link" onclick="openCharter('${c.id}')">charter</a>.</div>`
+    : base && c.status !== "Approved by Management" ? `<p class="muted">Revision ${c.rev || 1} of charter ${c.id}: changes are compared with the last approved plan until the Director signs.</p>`
+    : base ? `<p class="muted">Approved${c.decisionOn ? " on " + shortDate(c.decisionOn) : ""}${c.decidedBy ? " by " + esc(c.decidedBy) : ""}. Any change to the plan or scope must be signed again.</p>`
     : !canSetup() ? `<p class="muted">Read only. The Project Manager plans the SDLC.</p>` : "";
   if (!workflows[v.id]) return panel("Delivery plan (SDLC)", note + (can ? `<p class="muted">No plan yet. Start from a template, then set the due dates.</p>` + templates : `<div class="empty">No plan yet.</div>`));
   const was = (a) => {
@@ -241,9 +273,11 @@ pages.charterdetail = () => {
   ].filter(Boolean).join(" ");
   const base = baselineOf(c);
   return head(`Charter ${esc(c.id)} · ${esc(c.version)}`, v ? `Plans <a class="link" onclick="openVersion('${v.id}')">${esc(c.version)}</a>. Draft the scope and the SDLC plan together; then the PM signs, then the Deputy Director, then the Director.` : "") +
-    `<div class="cards">${metric("Approval status", show("status", c.status), `${SIGNERS.filter((x) => signsOf(c)[x.key]).length} of 3 signatures`)}${metric("Target", charterTarget(c) ? shortDate(charterTarget(c)) : "Not set", base && c.baselineTarget ? "Approved " + shortDate(c.baselineTarget) : "From the delivery plan")}${metric("SDLC activities", req.length, v && workflows[v.id] ? `${workflows[v.id].length - req.length} not required` : "No plan yet")}${metric("Project Manager", esc(c.pm || "—"), "")}</div>` +
+    `<div class="cards">${metric("Approval status", charterState(c), `${SIGNERS.filter((x) => signsOf(c)[x.key]).length} of 3 signatures`)}${metric("Target", charterTarget(c) ? shortDate(charterTarget(c)) : "Not set", base && c.baselineTarget ? "Approved " + shortDate(c.baselineTarget) : "From the delivery plan")}${metric("SDLC activities", req.length, v && workflows[v.id] ? `${workflows[v.id].length - req.length} not required` : "No plan yet")}${metric("Project Manager", esc(c.pm || "—"), "")}</div>` +
     (actions ? `<div class="filters">${actions}</div>` : "") +
     (edit && drafting && gaps ? `<div class="notice">Before the PM signs: ${gaps}</div>` : "") +
+    (needsResign(c) ? `<div class="notice"><b>Changed since the approval${c.decisionOn ? " of " + shortDate(c.decisionOn) : ""}. The changes must be signed again.</b><ul>${charterChanges(c).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${["admin", "pm"].includes(role) ? button("Sign the changes as PM", `startResign('${c.id}')`, true) : '<span class="muted">Waiting for the PM to sign the changes.</span>'}</div>`
+      : c.rev && c.status !== "Approved by Management" && c.changes?.length ? `<div class="notice">Revision ${c.rev}: signing these changes again.<ul>${c.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "") +
     panel("Signatures", `<p class="muted">The PM signs first, then the Deputy Director, then the Director. The Director's signature approves the charter and freezes its plan as the baseline.</p>${signBoxes(c, "charters")}`) +
     panel("Objective and scope", `<p class="prewrap">${esc(c.objective || "")}</p>${c.file ? `<p class="muted">Signed copy: ${esc(c.file)}</p>` : ""}`) +
     (v ? planEditor(v) : "");

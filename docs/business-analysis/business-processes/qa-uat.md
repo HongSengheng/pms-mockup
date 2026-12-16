@@ -6,22 +6,26 @@
 
 ## Current implementation
 
-QA requests follow DICT's paper forms, which the system replaces ([requests.js:1-9](../../../js/requests.js#L1-L9)):
+QA requests follow DICT's paper forms, which the system replaces ([requests.js:1-12](../../../js/requests.js#L1-L12)):
 
 | Form | What it is |
 |---|---|
-| **FQA03** | QA request: the Dev Leader asks QA to test a release or a beta build |
+| **FQA03** | QA request: Development asks QA to test a release or a beta build |
 | **FQA04** | QA request for a small update (spelling, labels); same flow as FQA03 |
 | **RQA05** | QA result report, produced when QA closes the testing |
 
-Each request belongs to a ticket and a version. The list under *QA Requests & UAT* shows every request with its build, stage and result report (`qaRequestsList`, [requests.js:259-265](../../../js/requests.js#L259-L265)).
+Each request belongs to a ticket and a version. The list under *QA Requests & UAT* shows every request with its build, stage and result report (`qaRequestsList`, [requests.js:300-305](../../../js/requests.js#L300-L305)).
+
+Before QA sees a request, it is confirmed by the **Dev Leader**, then the **R&D Chief**, then the **PM** (decided 16 Dec 2026). A request the Dev Leader raises counts as confirmed by the leader and starts at the R&D Chief. Any of the three can return it with a comment; the resubmitted request starts the confirmations again (`CONFIRMERS`, `startConfirms` [requests.js:19-33](../../../js/requests.js#L19-L33), `qaConfirm`, `qaReturn` [workflows.js:88-101](../../../js/workflows.js#L88-L101)).
 
 ### Actors
 
 | Step | Business actor | PMS role |
 |---|---|---|
-| Raise, resubmit; record a fix and request a retest | Team Leader (Development) | `devlead` |
-| Review the request (forward or return); record management's production decision; attach the approval document; keep a beta as a test build | Project Manager | `pm` (decision: permission `decide`) |
+| Raise, resubmit | Team Leader or Team Member (Development) | `devlead`, `devmember` |
+| Record a fix and request a retest | Team Leader (Development) | `devlead` |
+| Confirm the request, or return it with a comment | Dev Leader, then R&D Chief | `devlead`, then `rdchief` |
+| Confirm the request and forward it to QA, or return it; record management's production decision; attach the approval document; keep a beta as a test build | Project Manager | `pm` (decision: permission `decide`) |
 | Assign testers; verify results | QA Leader, QA Chief | `qalead`, `qachief` |
 | Record Pass / Fail; send for verification | QA Member (tester), QA Leader | `tester`, `qalead` |
 | Approve the production release | Director / Deputy Director / management meeting | outside the system (announced on Telegram); the PM records it |
@@ -29,14 +33,14 @@ Each request belongs to a ticket and a version. The list under *QA Requests & UA
 
 ### Raise a QA request
 
-The Dev Leader opens *New FQA03* or *New FQA04* from Development → Requests (`requestDialog`, `saveRequest`, [requests.js:39-113](../../../js/requests.js#L39-L113)):
+The Dev Leader or a Dev Member opens *QA request (FQA03)* or *Small update (FQA04)* from Development → Requests (`requestDialog`, `saveRequest`, [requests.js:61-143](../../../js/requests.js#L61-L143)):
 
 | Field | Rule |
 |---|---|
 | Ticket | One where Development is In Progress, In Review or Done |
 | Project / Version | From the ticket's projects |
 | Build | *Release* (the version's whole scope) or *Beta* (part of the scope, tested early). The dialog says which beta number it will be. |
-| Scope to test | The ticket's Development tasks, each with a tick and "What QA should check". Completed tasks are ticked; typing a description ticks the task. *＋ Add another item* adds a line that is not a task. At least one item. |
+| Scope to test | The ticket's Development tasks, each with a tick and "What QA should check". Done tasks are ticked; typing a description ticks the task. *＋ Add another item* adds a line that is not a task. At least one item. |
 | Not in this build yet | For a beta: what is still missing |
 | UAT deployment reference | Required, e.g. IDS-UAT-0412 (Infrastructure Deployment System) |
 | Needed by, note | Optional; needed-by not in the past |
@@ -45,26 +49,29 @@ The Dev Leader opens *New FQA03* or *New FQA04* from Development → Requests (`
 
 | Rule | Evidence |
 |---|---|
-| Betas are numbered per version in the order they are requested: Beta 1, Beta 2 … | `nextBetaNo` [requests.js:212](../../../js/requests.js#L212) |
-| A beta cannot be raised once the version's final release request has been sent | `saveRequest` [requests.js:100](../../../js/requests.js#L100) |
-| A version has one final FQA03 release request | [requests.js:101](../../../js/requests.js#L101) |
-| A release request is refused while Development still has open tasks on the ticket; the leader can send it as a beta instead | [requests.js:102](../../../js/requests.js#L102) |
-| Build chips show every build of a version (Projects list, Project Detail, Version Detail) | `buildChips` [requests.js:220](../../../js/requests.js#L220) |
+| Betas are numbered per version in the order they are requested: Beta 1, Beta 2 … | `nextBetaNo` [requests.js:253](../../../js/requests.js#L253) |
+| A beta cannot be raised once the version's final release request has been sent | `saveRequest` [requests.js:126](../../../js/requests.js#L126) |
+| A version has one final FQA03 release request | [requests.js:127](../../../js/requests.js#L127) |
+| A release request is refused while Development still has open tasks on the ticket; the leader can send it as a beta instead | [requests.js:128](../../../js/requests.js#L128) |
+| Build chips show every build of a version (Projects list, Project Detail, Version Detail) | `buildChips` [requests.js:261](../../../js/requests.js#L261) |
 | A tested beta shows the QA / UAT activity *In Progress* but never completes it or leads to production | `fromQaRequest` [sdlc.js:55-63](../../../js/sdlc.js#L55-L63) |
-| After a beta's RQA05 the PM either records management's approval (deployed through the normal flow) or keeps it as a test build (no deployment) | `qaKeepBeta` [workflows.js:122-128](../../../js/workflows.js#L122-L128) |
+| After a beta's RQA05 the PM either records management's approval (deployed through the normal flow) or keeps it as a test build (no deployment) | `qaKeepBeta` [workflows.js:133-139](../../../js/workflows.js#L133-L139) |
 
 ### End-to-end flow
 
 ```mermaid
 flowchart TD
   S(["Build deployed to UAT"]) --> L1
-  subgraph TL["Dev Leader"]
+  subgraph TL["Development (Dev Leader or Member)"]
     L1["Raise FQA03 (Release / Beta n)<br/>or FQA04: scope from tasks,<br/>UAT deployment reference"]
     L3["Revise and resubmit"]
     L4["Fix defects, enter new<br/>UAT rollout reference,<br/>request retest"]
   end
+  subgraph CF["Dev Leader, then R&D Chief"]
+    C1{"Confirm request"}
+  end
   subgraph PM["Project Manager"]
-    P1{"Review request"}
+    P1{"Confirm request"}
     P2["Return with comment<br/>(required)"]
     P3["Record decision: Approved / Not approved,<br/>by whom, date, reference"]
     P4["Attach official approval document"]
@@ -90,9 +97,11 @@ flowchart TD
     D3["Mark Failed with reason"]
     D4["Retry deployment"]
   end
-  L1 --> P1
-  P1 -->|"Forward to QA"| Q1
-  P1 -->|"Return"| P2 --> L3 --> P1
+  L1 --> C1
+  C1 -->|"Confirm"| P1
+  C1 -->|"Return"| P2
+  P1 -->|"Confirm and forward to QA"| Q1
+  P1 -->|"Return"| P2 --> L3 --> C1
   Q1 --> T1 --> T2 --> Q2
   Q2 -->|"Any Fail"| L4 --> T1
   Q2 -->|"All Pass"| R5
@@ -109,14 +118,20 @@ flowchart TD
 
 ### Request states
 
-`step` values ([workflows.js:45](../../../js/workflows.js#L45)), with the transitions in `qaActions` ([workflows.js:153-197](../../../js/workflows.js#L153-L197)):
+`step` values ([workflows.js:46](../../../js/workflows.js#L46)), with the transitions in `qaActions` ([workflows.js:164-211](../../../js/workflows.js#L164-L211)):
 
 ```mermaid
 stateDiagram-v2
-  [*] --> review: Dev Leader raises FQA03 / FQA04
+  [*] --> leader: Dev Member raises FQA03 / FQA04
+  [*] --> chief: Dev Leader raises it
+  leader --> chief: Dev Leader confirms
+  chief --> review: R&D Chief confirms
+  leader --> returned: returned (comment)
+  chief --> returned: returned (comment)
   review --> returned: PM returns (comment)
-  returned --> review: Dev Leader resubmits
-  review --> forwarded: PM forwards to QA
+  returned --> leader: Dev Member resubmits
+  returned --> chief: Dev Leader resubmits
+  review --> forwarded: PM confirms and forwards to QA
   forwarded --> testing: QA Leader assigns testers
   testing --> verify: Tester sends results
   verify --> fix: QA Leader verifies, some Fail
@@ -131,26 +146,27 @@ stateDiagram-v2
   released --> [*]
 ```
 
-The stage bar groups these states as: FQA03 / FQA04, PM Review, UAT Testing, QA Verification, UAT Closed · RQA05, Mgmt Approval, Production. A beta kept as a test build stops at UAT Closed ([workflows.js:201-202](../../../js/workflows.js#L201-L202)).
+The stage bar groups these states as: FQA03 / FQA04, Dev Leader, R&D Chief, PM, UAT Testing, QA Verification, UAT Closed · RQA05, Mgmt Approval, Production. A beta kept as a test build stops at UAT Closed ([workflows.js:216-217](../../../js/workflows.js#L216-L217)).
 
 ### Business rules shown in the code
 
 | Rule | Evidence | Status |
 |---|---|---|
-| A request needs at least one item and a UAT deployment reference | `saveRequest` [requests.js:96-97](../../../js/requests.js#L96-L97), `qaSubmit` [workflows.js:77-84](../../../js/workflows.js#L77-L84) | Implemented |
-| Returning a request needs a comment | `qaReturn` [workflows.js:85-90](../../../js/workflows.js#L85-L90) | Implemented |
-| Testers come from the QA team's active leaders and members | [workflows.js:166-168](../../../js/workflows.js#L166-L168) | Implemented |
-| A failed item needs a remark or defect reference | `qaResult` [workflows.js:91-98](../../../js/workflows.js#L91-L98) | Implemented |
-| Results go for verification only when every item has Pass or Fail | `qaSendForVerification` [workflows.js:99-102](../../../js/workflows.js#L99-L102) | Implemented |
-| Verified Pass items are not retested; each verification adds an attempt (#1 Fail, #2 Pass …) | `qaVerify` [workflows.js:103-113](../../../js/workflows.js#L103-L113) | Implemented |
-| All Pass issues the RQA05 result report with each item's tester, attempts and result | `makeRqa05`, `rqa05Panel` [requests.js:267-281](../../../js/requests.js#L267-L281) | Implemented |
-| A retest needs a new UAT rollout reference; failed items become *Retest Required* | `qaRetest` [workflows.js:114-120](../../../js/workflows.js#L114-L120) | Implemented |
-| Unverified results are visible only to QA roles; others see *Pending Verification* | `qaPage` [workflows.js:207](../../../js/workflows.js#L207) | Implemented |
-| Management's production decision is recorded by the PM: outcome, who decided, date (not in the future), reference; a reason when not approved | `qaDecide` [workflows.js:130-138](../../../js/workflows.js#L130-L138) | Implemented |
-| A failed deployment needs a reason | `qaDeployFail` [workflows.js:146-151](../../../js/workflows.js#L146-L151) | Implemented |
-| Every step goes to the request's log and the ticket's history | `qaMove` [workflows.js:71-76](../../../js/workflows.js#L71-L76) | Implemented |
+| A request needs at least one item and a UAT deployment reference | `saveRequest` [requests.js:122-123](../../../js/requests.js#L122-L123), `qaSubmit` [workflows.js:78-86](../../../js/workflows.js#L78-L86) | Implemented |
+| Dev Leader → R&D Chief → PM confirm the request before QA gets it; the leader's own request skips the leader step; each confirmation is stamped with who and when | `startConfirms`, `stampConfirm` [requests.js:29-33](../../../js/requests.js#L29-L33), `qaConfirm` [workflows.js:88-94](../../../js/workflows.js#L88-L94) | Implemented |
+| Returning a request needs a comment; the return says who returned it | `qaReturn` [workflows.js:95-101](../../../js/workflows.js#L95-L101) | Implemented |
+| Testers come from the QA team's active leaders and members | [workflows.js:182](../../../js/workflows.js#L182) | Implemented |
+| A failed item needs a remark or defect reference | `qaResult` [workflows.js:102-109](../../../js/workflows.js#L102-L109) | Implemented |
+| Results go for verification only when every item has Pass or Fail | `qaSendForVerification` [workflows.js:110-113](../../../js/workflows.js#L110-L113) | Implemented |
+| Verified Pass items are not retested; each verification adds an attempt (#1 Fail, #2 Pass …) | `qaVerify` [workflows.js:114-124](../../../js/workflows.js#L114-L124) | Implemented |
+| All Pass issues the RQA05 result report with each item's tester, attempts and result | `makeRqa05`, `rqa05Panel` [requests.js:308-322](../../../js/requests.js#L308-L322) | Implemented |
+| A retest needs a new UAT rollout reference; failed items become *Retest Required* | `qaRetest` [workflows.js:125-131](../../../js/workflows.js#L125-L131) | Implemented |
+| Unverified results are visible only to QA roles; others see *Pending Verification* | `qaPage` [workflows.js:222](../../../js/workflows.js#L222) | Implemented |
+| Management's production decision is recorded by the PM: outcome, who decided, date (not in the future), reference; a reason when not approved | `qaDecide` [workflows.js:141-149](../../../js/workflows.js#L141-L149) | Implemented |
+| A failed deployment needs a reason | `qaDeployFail` [workflows.js:157-162](../../../js/workflows.js#L157-L162) | Implemented |
+| Every step goes to the request's log and the ticket's history | `qaMove` [workflows.js:72-77](../../../js/workflows.js#L72-L77) | Implemented |
 | The request drives the version's QA / UAT and Production Deployment activities | `fromQaRequest` [sdlc.js:55-63](../../../js/sdlc.js#L55-L63) | Implemented |
-| The current step shows in the responsible role's Work Package | `QA_TURN` [pages.js:1167-1172](../../../js/pages.js#L1167-L1172), [myturn.js](../../../js/myturn.js) | Implemented |
+| The current step shows in the responsible role's Work Package | `QA_TURN` [pages.js:1167-1173](../../../js/pages.js#L1167-L1173), [myturn.js](../../../js/myturn.js) | Implemented |
 
 ### Defects
 

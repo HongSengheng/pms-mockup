@@ -1,8 +1,11 @@
 // Requests between teams, after DICT's forms. The system replaces the paper forms.
-// DBR001: the Development Leader asks the DB team for a change script, a script run or other DB work. It goes straight to
-//         the DB chief, who assigns an officer; the officer records the result.
-// FQA03:  the Development Leader asks QA to test a release. FQA04 is the same request for a small update (spelling, labels)
-//         and follows the same flow: PM review → QA chief assigns testers → test → verify → RQA05 → production approval.
+// Every request (DBR001, FQA03, FQA04) is raised by Development and confirmed by the Development Leader, then the
+// R&D Chief, then the PM, before the other team gets it. A request the leader raises starts at the R&D Chief.
+// Any of the three can return it to Development with a reason; the resubmitted request starts the confirmations again.
+// DBR001: Development asks the DB team for a change script, a script run or other DB work. After the confirmations
+//         the DB chief assigns an officer; the officer records the result.
+// FQA03:  Development asks QA to test a release. FQA04 is the same request for a small update (spelling, labels)
+//         and follows the same flow: confirmations → QA chief assigns testers → test → verify → RQA05 → production approval.
 //         A QA request is for a Release (the version's whole scope, which can go to production) or a Beta build
 //         (part of the scope, tested early while Development continues). After its RQA05 the PM decides case by case:
 //         record management's approval and deploy it as a beta (the normal flow), or keep it as a test build.
@@ -12,6 +15,24 @@ const FORMS = { DBR001: "DB request", FQA03: "QA request", FQA04: "QA request ·
 const DB_REQUEST_TYPES = ["Change script", "Run script", "Data fix", "Create database or user", "Other"];
 const ENVIRONMENTS = ["DEV", "UAT", "Production"];
 const DBR_DONE = ["Done", "Cancelled"];
+// Who confirms a request, in order, and the status it waits in for each.
+const CONFIRMERS = [
+  { key: "leader", label: "Dev Leader", roles: ["devlead"], wait: "Waiting for Dev Leader", qa: "leader" },
+  { key: "chief", label: "R&D Chief", roles: ["rdchief"], wait: "Waiting for R&D Chief", qa: "chief" },
+  { key: "pm", label: "PM", roles: ["pm"], wait: "Waiting for PM", qa: "review" },
+];
+const DB_WITH_CHIEF = "Waiting for DB chief";
+const CONFIRM_WAITS = CONFIRMERS.map((c) => c.wait);
+const QA_CONFIRM_STEPS = CONFIRMERS.map((c) => c.qa);
+const canConfirm = (c) => !!c && (role === "admin" || c.roles.includes(role));
+// A new or resubmitted request: the leader's own request counts as confirmed by the leader.
+function startConfirms(r, by) {
+  r.confirms = role === "devlead" ? { leader: { by, on: today() } } : {};
+  return CONFIRMERS[role === "devlead" ? 1 : 0];
+}
+function stampConfirm(r, c) { (r.confirms ||= {})[c.key] = { by: ROLES[role], on: today() }; }
+// "Dev Leader ✓ 12 Dec · R&D Chief … · PM …"
+const confirmChain = (r) => r.confirms ? `<small class="en">${CONFIRMERS.map((c) => r.confirms[c.key] ? `${c.label} ✓ ${shortDate(r.confirms[c.key].on)}` : `<span class="muted">${c.label} …</span>`).join(" · ")}</small>` : "";
 
 db.dbRequests ||= [
   { id: "DBR001-2026-010", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Other", env: "Production", details: "Give HR staff read access to the HRS tables in production", script: "", neededBy: "2026-12-12", requestedBy: "Officer A", requestedOn: "2026-12-08", status: "Returned", returnedOn: "2026-12-08", reason: "Production access is granted by ITIB, not the DB team. Ask ITIB." },
@@ -19,10 +40,11 @@ db.dbRequests ||= [
   { id: "DBR001-2026-012", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", type: "Run script", env: "Production", details: "Clear the stuck sessions that block officer sign-in", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-012 Fix login failure\\clear_sessions.sql", neededBy: "2026-12-07", requestedBy: "Officer A", requestedOn: "2026-12-06", status: "Done", officer: "Officer C", assignedOn: "2026-12-06", due: "2026-12-07", doneOn: "2026-12-07", result: "Ran at 18:30; 412 sessions cleared" },
   { id: "DBR001-2026-013", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", type: "Change script", env: "UAT", details: "Create the report summary views", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.3\\report_views.sql", neededBy: "2026-12-05", requestedBy: "Officer A", requestedOn: "2026-11-30", status: "Done", officer: "Officer I", assignedOn: "2026-11-30", due: "2026-12-05", doneOn: "2026-12-04", result: "Views created on UAT; script added to the DB repository" },
   { id: "DBR001-2026-014", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", type: "Change script", env: "UAT", details: "Add indexes on the report tables", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.3\\report_indexes.sql", neededBy: "2026-12-16", requestedBy: "Officer A", requestedOn: "2026-12-11", status: "Assigned", officer: "Officer C", assignedOn: "2026-12-11", due: "2026-12-16" },
-  { id: "DBR001-2026-015", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Run script", env: "UAT", details: "Load the payroll test data for UAT round 2", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\payroll_seed.sql", neededBy: "2026-12-16", requestedBy: "Officer A", requestedOn: "2026-12-14", status: "Submitted" },
+  { id: "DBR001-2026-015", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Run script", env: "UAT", details: "Load the payroll test data for UAT round 2", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\payroll_seed.sql", neededBy: "2026-12-16", requestedBy: "Officer D", requestedOn: "2026-12-14", status: "Waiting for PM", confirms: { leader: { by: "Officer A", on: "2026-12-14" }, chief: { by: "R&D Chief", on: "2026-12-15" } } },
 ];
 
 const canRequest = () => allowed("requests");
+const isRequester = () => ["admin", "devlead", "devmember"].includes(role);
 const canDbChief = () => canPick("Database Management");
 const canDbWork = () => canWork() && ["admin", "dbchief", "dblead", "dbmember"].includes(role);
 // Tickets Development is working on or has finished: the ones a request can be raised for.
@@ -62,7 +84,7 @@ function requestDialog(form, id = "", ticketId = "") {
       field("Needed by", `<input type="date" name="neededBy" required min="${today()}">`) +
       wide("Scope to test", `<p class="muted small">The ticket's Development tasks. Tick the ones in this build and say what QA should check for each. Add anything else below.</p>
         <table class="scopetable"><thead><tr><th></th><th>Task</th><th>What QA should check <em>optional</em></th></tr></thead><tbody>
-        ${tasks.length ? tasks.map((k) => `<tr><td><input type="checkbox" name="task" value="${k.id}" aria-label="Include ${esc(k.title)}" ${k.status === "Completed" ? "checked" : ""}></td>
+        ${tasks.length ? tasks.map((k) => `<tr><td><input type="checkbox" name="task" value="${k.id}" aria-label="Include ${esc(k.title)}" ${k.status === "Done" ? "checked" : ""}></td>
           <td><b>${esc(k.id)}</b> ${esc(k.title)}<small class="en">${esc(k.owner || "")}${k.owner ? " · " : ""}${esc(k.status)}</small></td>
           <td><textarea name="desc-${k.id}" rows="2" oninput="if(this.value.trim())this.closest('tr').querySelector('[name=task]').checked=true" placeholder="${form === "FQA04" ? "e.g. Check the KH spelling of the filter labels" : "e.g. Add, edit and search staff; check required fields"}"></textarea></td></tr>`).join("")
           : `<tr><td colspan="3" class="muted">No Development task on this ticket yet. Add the items to test below.</td></tr>`}
@@ -71,43 +93,50 @@ function requestDialog(form, id = "", ticketId = "") {
       wide("Not in this build yet", `<textarea name="missing" rows="2" placeholder="Export to Excel, payroll summary"></textarea>`, false).replace('class="field wide"', 'class="field wide missing" hidden') +
       wide("Note to QA", `<textarea name="note" rows="2"></textarea>`, false);
   }
-  const what = { DBR001: "The DB chief assigns an officer; you see the result here.", FQA03: "The PM reviews it, then QA assigns testers.", FQA04: "For a small update (spelling, labels). Same steps as FQA03: PM review, then QA." }[form];
+  const chain = "The Dev Leader, the R&D Chief and the PM confirm it in turn";
+  const what = { DBR001: `${chain}; then the DB chief assigns an officer and you see the result here.`, FQA03: `${chain}; then QA assigns testers.`, FQA04: `For a small update (spelling, labels). Same steps as FQA03: ${chain.charAt(0).toLowerCase() + chain.slice(1)}, then QA.` }[form];
   initDialog(`${id ? "Revise" : "New"} ${form} · ${FORMS[form]}`, what, `<div class="formgrid">${body}</div>`, `saveRequest(this,'${form}','${id}')`, id ? "Resubmit" : "Send");
   const f = document.querySelector("#dialog form");
   if (f.querySelector(".betahint")) { betaHint(f); f.version.addEventListener("change", () => betaHint(f)); }
 }
 function saveRequest(f, form, id) {
-  const t = findTicket(f.ticket.value), by = role === "devlead" ? (t.assign.find((a) => a.team === "Development")?.leader || ROLES[role]) : ROLES[role];
+  const dev = findTicket(f.ticket.value).assign.find((a) => a.team === "Development") || {};
+  const t = findTicket(f.ticket.value), by = role === "devlead" ? (dev.leader || ROLES[role]) : role === "devmember" ? (dev.main || dev.members?.[0] || ROLES[role]) : ROLES[role];
   if (!f.version.value.trim()) return alert("Choose the project and version.");
   if (f.neededBy.value && f.neededBy.value < today()) return alert("The needed-by date cannot be in the past.");
   if (form === "DBR001") {
     if (!f.details.value.trim()) return alert("Say what the DB team should do.");
     const values = { ticket: t.id, version: f.version.value.trim(), type: f.type.value, env: f.env.value, details: f.details.value.trim(), script: f.script.value.trim(), neededBy: f.neededBy.value };
     let r = id && db.dbRequests.find((x) => x.id === id);
-    if (r) Object.assign(r, values, { status: "Submitted", requestedOn: today(), reason: "", returnedOn: "" });
-    else db.dbRequests.push((r = { id: nextFormId("DBR001", db.dbRequests), ...values, requestedBy: by, requestedOn: today(), status: "Submitted" }));
-    addHistory(t.id, `${r.id} ${id ? "resubmitted" : "sent"} to Database Management`, `${r.type} on ${r.env}: ${r.details}`);
+    if (r) Object.assign(r, values, { requestedOn: today(), reason: "", returnedOn: "", returnedBy: "" });
+    else db.dbRequests.push((r = { id: nextFormId("DBR001", db.dbRequests), ...values, requestedBy: by, requestedOn: today() }));
+    const first = startConfirms(r, by);
+    r.status = first.wait;
+    addHistory(t.id, `${r.id} ${id ? "resubmitted" : "sent"} for confirmation`, `${r.type} on ${r.env}: ${r.details}. Next: ${first.label}`);
     document.getElementById("dialog").close();
-    toast(`${r.id} sent to the DB chief.`);
+    toast(`${r.id} sent to the ${first.label} to confirm.`);
     return logAdmin(`${id ? "Resubmitted" : "Raised"} ${r.id} for ${t.id}`, currentPage);
   }
   const picked = [...f.querySelectorAll("input[name=task]:checked")].map((x) => db.tasks.find((k) => k.id === x.value));
   const lines = [...f.querySelectorAll(".scopetable .extra tr")].map((tr) => ({ name: tr.querySelector("[name=xname]").value.trim(), desc: tr.querySelector("[name=xdesc]").value.trim() })).filter((x) => x.name);
   if (!f.ref.value.trim()) return alert("Enter the UAT deployment reference.");
   if (!picked.length && !lines.length) return alert("List at least one thing to test.");
-  const build = f.build.value, open = db.tasks.filter((k) => k.ticket === t.id && k.unit === "Development" && k.status !== "Completed");
+  const build = f.build.value, open = db.tasks.filter((k) => k.ticket === t.id && k.unit === "Development" && k.status !== "Done");
   const version = f.version.value.trim(), final = finalRequestOf(version);
   if (build === "Beta" && final) return alert(`The final release request ${final.id} is already sent for ${version}. A beta comes before the final request, not after.`);
   if (form === "FQA03" && build === "Release" && final) return alert(`${version} already has its final release request (${final.id}).`);
   if (form === "FQA03" && build === "Release" && open.length) return alert(`A release request covers the whole version, but Development still has ${open.length} open task${open.length > 1 ? "s" : ""} on ${t.id} (${open.map((k) => k.title).join(", ")}). Finish them, or send this as a Beta build.`);
   const items = [...picked.map((k) => ({ id: k.id, name: k.title, desc: f["desc-" + k.id].value.trim() })), ...lines.map((x, i) => ({ id: `I-${String(i + 1).padStart(2, "0")}`, ...x }))]
     .map((x) => ({ ...x, inScope: true, tester: "", result: "Not Tested", remark: "", attempts: [] }));
-  const r = { id: nextFormId(form, db.qaRequests), form, ticket: t.id, version: f.version.value.trim(), requestedBy: by, requestedOn: today(), neededBy: f.neededBy.value, note: f.note.value.trim(), step: "review", build, ...(build === "Beta" ? { betaNo: nextBetaNo(version) } : {}), missing: build === "Beta" ? f.missing.value.trim() : "", ref: f.ref.value.trim(), decision: null, approvalDoc: "", failReason: "", items, log: [[now(), ROLES[role], `Submitted ${form}${build === "Beta" ? ` (Beta ${nextBetaNo(version)})` : form === "FQA03" ? " (final release)" : ""} to the PM Team. UAT reference: ${esc(f.ref.value.trim())}`]] };
+  const r = { id: nextFormId(form, db.qaRequests), form, ticket: t.id, version: f.version.value.trim(), requestedBy: by, requestedOn: today(), neededBy: f.neededBy.value, note: f.note.value.trim(), step: "", build, ...(build === "Beta" ? { betaNo: nextBetaNo(version) } : {}), missing: build === "Beta" ? f.missing.value.trim() : "", ref: f.ref.value.trim(), decision: null, approvalDoc: "", failReason: "", items, log: [[now(), ROLES[role], `Submitted ${form}${build === "Beta" ? ` (Beta ${nextBetaNo(version)})` : form === "FQA03" ? " (final release)" : ""} to the PM Team. UAT reference: ${esc(f.ref.value.trim())}`]] };
   r.id = r.id.replace(/^FQA0[34]/, form);
+  const first = startConfirms(r, by);
+  r.step = first.qa;
+  r.log[0][2] = r.log[0][2].replace("to the PM Team", `for confirmation (next: ${first.label})`);
   db.qaRequests.push(r);
-  addHistory(t.id, `${r.id} sent to the PM Team`, `${build === "Beta" ? betaName(r) + " · " : ""}${items.length} item${items.length > 1 ? "s" : ""} to test · UAT ${r.ref}`);
+  addHistory(t.id, `${r.id} sent for confirmation`, `${build === "Beta" ? betaName(r) + " · " : ""}${items.length} item${items.length > 1 ? "s" : ""} to test · UAT ${r.ref} · next: ${first.label}`);
   document.getElementById("dialog").close();
-  toast(`${r.id} sent. The PM reviews it before QA.`);
+  toast(`${r.id} sent to the ${first.label} to confirm. QA gets it after the PM confirms.`);
   logAdmin(`Raised ${r.id} for ${t.id}`, currentPage);
 }
 
@@ -119,8 +148,18 @@ function addScopeRow(btn) {
   body.lastElementChild.querySelector("input").focus();
 }
 
-/* ---------- DB requests (DBR001): DB chief assigns, officer records the result ---------- */
+/* ---------- DB requests (DBR001): confirmations, then the DB chief assigns and the officer records the result ---------- */
 const dbReq = (id) => db.dbRequests.find((x) => x.id === id);
+const dbConfirmer = (r) => CONFIRMERS.find((c) => c.wait === r.status);
+function dbConfirm(id) {
+  const r = dbReq(id), c = dbConfirmer(r), next = CONFIRMERS[CONFIRMERS.indexOf(c) + 1];
+  if (!canConfirm(c)) return;
+  stampConfirm(r, c);
+  r.status = next ? next.wait : DB_WITH_CHIEF;
+  addHistory(r.ticket, `${r.id} confirmed by the ${c.label}`, next ? `Next: ${next.label}` : "Sent to the DB chief");
+  toast(`${r.id} confirmed. ${next ? `Next: the ${next.label}.` : "Sent to the DB chief."}`);
+  logAdmin(`Confirmed ${r.id} as ${c.label}`, currentPage);
+}
 function dbAssignDialog(id) {
   const r = dbReq(id), staff = staffOf("Database Management").map((o) => o.name);
   initDialog(`Assign ${r.id}`, `${esc(r.type)} on ${esc(r.env)} · ${esc(r.details)}`,
@@ -142,8 +181,9 @@ function dbReturnDialog(id) {
 function dbReturn(f, id) {
   const r = dbReq(id), reason = f.reason.value.trim();
   if (!reason) return alert("Say why it is returned.");
-  Object.assign(r, { status: "Returned", reason, returnedOn: today() });
-  addHistory(r.ticket, `${r.id} returned by the DB team`, reason);
+  const by = dbConfirmer(r)?.label || "DB team";
+  Object.assign(r, { status: "Returned", reason, returnedOn: today(), returnedBy: by });
+  addHistory(r.ticket, `${r.id} returned by the ${by}`, reason);
   document.getElementById("dialog").close();
   logAdmin(`Returned ${r.id}: ${reason}`, currentPage);
 }
@@ -170,14 +210,15 @@ function dbCancel(id) {
   addHistory(r.ticket, `${r.id} cancelled by Development`, "");
   logAdmin(`Cancelled ${r.id}`, currentPage);
 }
-const DBR_TONE = { Submitted: "blue", Assigned: "blue", Done: "green", Returned: "amber", Cancelled: "gray" };
+const DBR_TONE = { ...Object.fromEntries(CONFIRM_WAITS.map((w) => [w, "amber"])), [DB_WITH_CHIEF]: "blue", Assigned: "blue", Done: "green", Returned: "amber", Cancelled: "gray" };
 function dbRequestTable(list, empty) {
   const rows = [...list].sort((a, b) => DBR_DONE.includes(a.status) - DBR_DONE.includes(b.status) || (a.requestedOn < b.requestedOn ? 1 : -1)).map((r) => {
-    const late = ["Submitted", "Assigned"].includes(r.status) && (r.due || r.neededBy) && (r.due || r.neededBy) < today();
+    const late = [...CONFIRM_WAITS, DB_WITH_CHIEF, "Assigned"].includes(r.status) && (r.due || r.neededBy) && (r.due || r.neededBy) < today();
     const acts = [];
-    if (r.status === "Submitted" && canDbChief()) acts.push(`<a class="link" onclick="dbAssignDialog('${r.id}')">Assign</a>`, `<a class="link" onclick="dbReturnDialog('${r.id}')">Return</a>`);
+    if (dbConfirmer(r) && canConfirm(dbConfirmer(r))) acts.push(`<a class="link" onclick="dbConfirm('${r.id}')">Confirm</a>`, `<a class="link" onclick="dbReturnDialog('${r.id}')">Return</a>`);
+    if (r.status === DB_WITH_CHIEF && canDbChief()) acts.push(`<a class="link" onclick="dbAssignDialog('${r.id}')">Assign</a>`, `<a class="link" onclick="dbReturnDialog('${r.id}')">Return</a>`);
     if (r.status === "Assigned" && canDbWork()) acts.push(`<a class="link" onclick="dbDoneDialog('${r.id}')">Record result</a>`);
-    if (r.status === "Returned" && canRequest()) acts.push(`<a class="link" onclick="requestDialog('DBR001','${r.id}')">Revise</a>`, `<a class="link danger" onclick="dbCancel('${r.id}')">Cancel</a>`);
+    if (r.status === "Returned" && canRequest() && isRequester()) acts.push(`<a class="link" onclick="requestDialog('DBR001','${r.id}')">Revise</a>`, `<a class="link danger" onclick="dbCancel('${r.id}')">Cancel</a>`);
     return [
       `<span class="stack">${formTag("DBR001")}<small class="en">${r.id.replace("DBR001-", "")}</small></span>`,
       `<span class="stack">${ticketRef(r.ticket)}<small class="en">${esc(r.version)}</small></span>`,
@@ -185,7 +226,7 @@ function dbRequestTable(list, empty) {
       `<span class="stack">${esc(r.requestedBy)}<small class="en">${shortDate(r.requestedOn)}</small></span>`,
       `${r.due || r.neededBy ? shortDate(r.due || r.neededBy) : "—"}${late ? " " + pill("Late", "red") : ""}`,
       r.officer ? esc(r.officer) : '<span class="muted">—</span>',
-      `<span class="stack">${pill(r.status, DBR_TONE[r.status])}${r.status === "Done" ? `<small class="en iwrap">${shortDate(r.doneOn)} · ${esc(r.result)}</small>` : r.status === "Returned" ? `<small class="en iwrap">${esc(r.reason)}</small>` : ""}</span>`,
+      `<span class="stack">${pill(r.status, DBR_TONE[r.status])}${r.status === "Done" ? `<small class="en iwrap">${shortDate(r.doneOn)} · ${esc(r.result)}</small>` : r.status === "Returned" ? `<small class="en iwrap">${r.returnedBy ? `By the ${esc(r.returnedBy)}: ` : ""}${esc(r.reason)}</small>` : ""}${CONFIRM_WAITS.includes(r.status) ? confirmChain(r) : ""}</span>`,
       acts.join(" · "),
     ];
   });
@@ -195,12 +236,12 @@ function dbRequestTable(list, empty) {
 function dbRequestsTab() {
   const open = db.dbRequests.filter((r) => !DBR_DONE.includes(r.status));
   return head("DB Requests", "") + exportPanel("DB requests (DBR001)",
-    `<p class="muted">Sent by the Development Leader for a change script, a script run or other DB work. The DB chief assigns an officer; the officer records the result. ${open.length} open.</p>` + searchBox + dbRequestTable(db.dbRequests, "No DB requests yet."));
+    `<p class="muted">Sent by Development for a change script, a script run or other DB work. The Dev Leader, the R&D Chief and the PM confirm it; then the DB chief assigns an officer and the officer records the result. ${open.length} open.</p>` + searchBox + dbRequestTable(db.dbRequests, "No DB requests yet."));
 }
 
 /* ---------- Development → Requests tab: what Development has asked the DB team and QA for ---------- */
 const QA_STAGE = {
-  draft: "Draft", review: "Waiting for PM review", returned: "Returned to Development", forwarded: "Waiting for testers", testing: "Testing", fix: "Fix and retest",
+  draft: "Draft", leader: "Waiting for Dev Leader", chief: "Waiting for R&D Chief", review: "Waiting for PM", returned: "Returned to Development", forwarded: "Waiting for testers", testing: "Testing", fix: "Fix and retest",
   verify: "Waiting for QA verification", closed: "UAT closed · waiting for production approval", approved: "Approved for production", deploying: "Deploying", released: "Released", failed: "Deployment failed",
 };
 const isBeta = (r) => r.build === "Beta";
@@ -214,7 +255,7 @@ const nextBetaNo = (version) => Math.max(0, ...db.qaRequests.filter((r) => r.ver
 const finalRequestOf = (version) => db.qaRequests.find((r) => r.version === version && r.form === "FQA03" && !isBeta(r) && r.step !== "returned");
 // Every build of a version in order: betas first by number, then the final release and small updates by date.
 const buildsOf = (version) => db.qaRequests.filter((r) => r.version === version).sort((a, b) => (isBeta(b) - isBeta(a)) || (a.betaNo || 0) - (b.betaNo || 0) || (a.requestedOn || "").localeCompare(b.requestedOn || ""));
-const BUILD_STATE = { draft: "requested", returned: "returned", review: "PM review", forwarded: "in UAT", testing: "in UAT", fix: "fixing", verify: "in UAT", closed: "tested", approved: "deploying", deploying: "deploying", failed: "deploy failed", released: "deployed" };
+const BUILD_STATE = { draft: "requested", returned: "returned", leader: "confirming", chief: "confirming", review: "confirming", forwarded: "in UAT", testing: "in UAT", fix: "fixing", verify: "in UAT", closed: "tested", approved: "deploying", deploying: "deploying", failed: "deploy failed", released: "deployed" };
 const buildState = (r) => (r.keptAsTest ? "test build" : r.step === "closed" && r.decision?.outcome === "Not approved" ? "not approved" : BUILD_STATE[r.step] || r.step);
 const buildChip = (r) => `<a class="bchip ${isBeta(r) ? "beta" : "final"} ${r.step === "released" ? "done" : ""}" onclick="openQaRequest('${r.id}')" title="${esc(r.id)} · ${esc(qaStage(r))}">${buildName(r)}<small>${buildState(r)}</small></a>`;
 const buildChips = (version) => { const b = buildsOf(version); return b.length ? `<span class="bchips">${b.map(buildChip).join("")}</span>` : '<span class="muted">No QA request yet</span>'; };
@@ -225,20 +266,20 @@ function betaHint(f) {
 }
 const qaStage = (r) => (r.step === "closed" && r.keptAsTest ? "Beta tested · kept as test build" : r.step === "closed" && isBeta(r) && !r.decision ? "Beta tested · deploy or keep as test?" : r.step === "released" && isBeta(r) ? "Released (beta)" : r.step === "closed" && r.decision?.outcome === "Not approved" ? "UAT closed · production not approved" : QA_STAGE[r.step]);
 function qaRequestTable(list, empty) {
-  const order = ["returned", "review", "forwarded", "testing", "fix", "verify", "closed", "approved", "deploying", "failed", "released"];
+  const order = ["returned", "leader", "chief", "review", "forwarded", "testing", "fix", "verify", "closed", "approved", "deploying", "failed", "released"];
   const rows = [...list].sort((a, b) => order.indexOf(a.step) - order.indexOf(b.step)).map((r) => [
     `<span class="stack"><span>${formTag(r.form)}${betaTag(r)}</span><small class="en">${r.id.replace(/^FQA0\d-/, "")}</small></span>`,
     `<span class="stack">${ticketRef(r.ticket)}<small class="en">${esc(r.version)}</small></span>`,
     `<span class="stack">${r.items.filter((i) => i.inScope).length} item${r.items.filter((i) => i.inScope).length === 1 ? "" : "s"}<small class="en iwrap">${r.items.filter((i) => i.inScope).map((i) => esc(i.name)).slice(0, 3).join(" · ")}</small></span>`,
     `<span class="stack">${esc(r.requestedBy)}<small class="en">${shortDate(r.requestedOn)}</small></span>`,
     r.neededBy ? shortDate(r.neededBy) : "—",
-    `<span class="stack">${status(qaStage(r))}${r.report ? `<a class="link" onclick="openQaRequest('${r.id}')">${r.report.id}</a>` : ""}</span>`,
+    `<span class="stack">${status(qaStage(r))}${QA_CONFIRM_STEPS.includes(r.step) ? confirmChain(r) : ""}${r.report ? `<a class="link" onclick="openQaRequest('${r.id}')">${r.report.id}</a>` : ""}</span>`,
     `<a class="link" onclick="openQaRequest('${r.id}')">Open</a>`,
   ]);
   return `<div class="wrapcells">${sampleRows([["Form", "Ticket", "What to test", "Requested", "Needed by", "Stage", ""], ...rows], empty)}</div>`;
 }
 function devRequestsTab() {
-  const buttons = canRequest() ? `${button("＋ DB request (DBR001)", "requestDialog('DBR001')", true)} ${button("＋ QA request (FQA03)", "requestDialog('FQA03')")} ${button("＋ Small update (FQA04)", "requestDialog('FQA04')")}` : "";
+  const buttons = canRequest() && isRequester() ? `${button("＋ DB request (DBR001)", "requestDialog('DBR001')", true)} ${button("＋ QA request (FQA03)", "requestDialog('FQA03')")} ${button("＋ Small update (FQA04)", "requestDialog('FQA04')")}` : "";
   return head("Requests", "") +
     `<p class="muted">Ask the DB team for DB work (DBR001), or QA to test a release (FQA03) or a small update such as spelling and labels (FQA04). QA answers with its result report (RQA05).</p>` +
     (buttons ? `<div class="filters">${buttons}</div>` : "") +
@@ -259,7 +300,7 @@ function closeQaRequest() {
 function qaRequestsList() {
   const open = db.qaRequests.filter((r) => !["released"].includes(r.step)).length;
   return head("QA Requests", "") + exportPanel("QA requests (FQA03 · FQA04)",
-    `<p class="muted">Sent by the Development Leader. The PM reviews each one, then the QA chief assigns testers. Closing the testing produces the result report (RQA05). ${open} not released yet.</p>` +
+    `<p class="muted">Sent by Development and confirmed by the Dev Leader, the R&D Chief and the PM. Then the QA chief assigns testers. Closing the testing produces the result report (RQA05). ${open} not released yet.</p>` +
     searchBox + qaRequestTable(db.qaRequests, "No QA requests yet."));
 }
 

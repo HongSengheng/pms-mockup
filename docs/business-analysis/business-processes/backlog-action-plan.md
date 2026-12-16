@@ -68,7 +68,7 @@ Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. The sta
 
 ### 3. Assign SDLC teams to a ticket
 
-The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:177-193](../../../js/tickets.js#L177-L193)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Instruction, Media, Training and Deployment. An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
+The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:177-193](../../../js/tickets.js#L177-L193)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment (the same order everywhere: menu, role picker, Trace). An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
 
 ```mermaid
 flowchart TD
@@ -116,20 +116,34 @@ Rules from `confirmAssign` ([tickets.js:198-223](../../../js/tickets.js#L198-L22
 Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:626-667](../../../js/tickets.js#L626-L667)):
 
 - **Tickets**: one card per ticket (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
-- **Tasks**: one lane per ticket, its tasks in columns Not Started, In Progress, Completed, Delayed, Blocked (`taskBoard`, [tickets.js:795-825](../../../js/tickets.js#L795-L825)).
+- **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:812-844](../../../js/tickets.js#L812-L844)). A late task shows *late* on its due date.
 
 Filters: All, Waiting on me, Late, Critical & High. A card shows the priority, Khmer and English titles, due date, crew, tasks done with the average %, documents collected and the latest remark. Cards can be dragged or moved with their button. A drop runs the same rule as the button (`dropCard`, [tickets.js:868-878](../../../js/tickets.js#L868-L878)).
 
 | Step | Actor | Detail | Evidence |
 |---|---|---|---|
-| Break down | Team (own team) | Create the ticket's tasks for this team: title, label, owner(s), start and due dates. Due dates after the ticket's planned finish are flagged. | `breakdownDialog`, `confirmBreakdown` [tickets.js:683-743](../../../js/tickets.js#L683-L743) |
-| Edit tasks | Team (own team) | All of the ticket's tasks for the team in one window | `ticketTasksDialog` [tickets.js:745-791](../../../js/tickets.js#L745-L791) |
+| Break down | Team Leader, Chief (own team); PM, Coordinator | Create the ticket's tasks for this team: title, label, owner(s), start and due dates. Due dates after the ticket's planned finish are flagged. | `breakdownDialog`, `confirmBreakdown` [tickets.js:700-762](../../../js/tickets.js#L700-L762) |
+| Edit tasks | Team (own team) | All of the ticket's tasks for the team in one window. A member can change only the tasks they own; changing an owner needs the right to assign. | `ticketTasksDialog` [tickets.js:763-811](../../../js/tickets.js#L763-L811) |
 | Start work | Team (own team) | Assigned → In Progress. Starting the first task also starts the ticket. | `advance`, `startWork` [tickets.js:407-419](../../../js/tickets.js#L407-L419), [tickets.js:843-855](../../../js/tickets.js#L843-L855) |
-| Task progress | Team (own team) | A task in progress takes a % (0–100). Not Started counts 0, Completed 100. | `taskPct`, `setTaskPct` [tickets.js:61-71](../../../js/tickets.js#L61-L71) |
+| Move a task | Task owner, Team Leader, Chief | Drag the task or set its status: Not started → In progress → In review → Done, or Blocked at any point. The owner, the leader or the chief moves In review to Done. | `canMoveTask`, `dropTask`, `taskStatusChanged` [tickets.js:181](../../../js/tickets.js#L181), [tickets.js:854-886](../../../js/tickets.js#L854-L886) |
+| Task progress | Task owner, Team Leader, Chief | A task in progress takes a % (0–100). Not started counts 0, Done 100. | `taskPct`, `setTaskPct` [tickets.js:62-71](../../../js/tickets.js#L62-L71) |
 | Send for review | Team (own team) | In Progress → In Review. If tasks are still open, the system lists them and asks to confirm. | `okToFinish` [tickets.js:401-406](../../../js/tickets.js#L401-L406) |
 | Complete review | The team's leader or its bureau's chief | In Review → Done | `completeReview` [tickets.js:565-571](../../../js/tickets.js#L565-L571) |
 | Development gate | System | Development cannot start or continue until the PM has finalized project initialization | `nextStep` [tickets.js:607-621](../../../js/tickets.js#L607-L621) |
-| Add remark | Team | A remark without moving the card; every move can also carry one | `addRemark`, `stepDialog` [tickets.js:574-596](../../../js/tickets.js#L574-L596) |
+| Add remark | Team | A remark without moving the card; every move can also carry one | `addRemark`, `stepDialog` [tickets.js:589-619](../../../js/tickets.js#L589-L619) |
+
+The ticket card's own review stays manual: when the tasks are done, the team still sends the card for review and the leader or chief completes it. Task *In review* is a check inside the team; it does not move the card.
+
+**Who changes a task** (`canMoveTask`, `canEditTask`, `canAssignTasks`, [tickets.js:172-185](../../../js/tickets.js#L172-L185)):
+
+| Who | Move and update tasks | Create tasks, choose owners |
+|---|---|---|
+| Team Member | Only the tasks they own | No |
+| Team Leader, Chief (own team) | Any task of the team (`taskAny`) | Yes (`taskAssign`) |
+| PM, Coordinator, administrator | Any task | Yes |
+
+A member's role does not say which officer they are, so a member role has an **Acting as** list beside the role picker. It lists the team's members, and the choice is kept per role in the browser (`actingAs`, `syncActAs`, [app.js:129-140](../../../js/app.js#L129-L140)). Tasks the member does not own show *Owner only* and cannot be dragged. `taskAny` and `taskAssign` can be changed on *Roles & Permissions*.
+
 
 Team assignment states ([tickets.js:25](../../../js/tickets.js#L25)):
 
@@ -165,14 +179,38 @@ stateDiagram-v2
 
 ### 7. Work Package and Trace
 
-**Work Package** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
+**Work Package** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Meetings, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
 
 **Trace** opens the whole journey of one ticket (`traceReference`, [tickets.js:1086-1120](../../../js/tickets.js#L1086-L1120)):
 
 - **Where it is now**, and plan against reality ("Finished 2 days late", `variance`).
 - **Who it belongs to:** requesting unit, responsible bureaus and Deputy Directors, with the main focus (P) highlighted.
 - **Step strip:** Registered → Approval → Teams (e.g. "2/9 done") → Project initialization → Charter → Completed (`journey`, [tickets.js:1030-1065](../../../js/tickets.js#L1030-L1065)).
-- **Details:** teams and people, BA codes, project initialization blocks, reference documents (the share-drive path is copied for File Explorer) and a timestamped timeline with remarks.
+- **Details:** meetings with the requester, teams and people, BA codes, project initialization blocks, reference documents (the share-drive path is copied for File Explorer) and a timestamped timeline with remarks.
+
+**Meetings** with the requester are recorded on the ticket and shown in Trace; see section 8.
+
+**Status: Implemented.**
+
+### 8. Meetings with the requester
+
+DICT meets the requester a few times until a ticket is done. After each meeting, the PM, the Coordinator or anyone on one of the ticket's SDLC teams records it: Trace → *Meetings* → **＋ Record meeting** (`meetingDialog`, `saveMeeting`, [meetings.js:18-51](../../../js/meetings.js#L18-L51); permission `meetings`).
+
+| Field | Input | Required |
+|---|---|---|
+| Meeting date | date, not in the future | Yes |
+| Type | Requirement discussion, Demo / review, Progress follow-up, Handover, Other | Yes |
+| Requester side | free text: who came from the requester | No |
+| DICT side | free text: who came from DICT | No |
+| Summary | free text: what was discussed | Yes |
+| Result & to-do | free text: what was agreed and who does what next | No |
+| Next meeting | date, not before this meeting | No |
+| Remark | free text | No |
+
+- Trace lists the meetings newest first, each with an *Edit* link, and the ticket summary shows "2 meetings · last 5 Dec · next 18 Dec" (`meetingsPanel`, `meetingLine`, [meetings.js:13-60](../../../js/meetings.js#L13-L60)).
+- Recording or editing a meeting adds an entry to the ticket timeline.
+- **Work Package**, tab *Meetings*: the PM sees "Meeting with the requester today / tomorrow" from the next-meeting date, and "Record the meeting … or set a new date" once that date has passed with no newer record and the ticket is not Completed ([myturn.js:97-105](../../../js/myturn.js#L97-L105)).
+- To-dos are written in *Result & to-do*; they do not become tasks.
 
 **Status: Implemented.**
 
@@ -186,13 +224,15 @@ stateDiagram-v2
 | Ticket in Draft or On Hold, or a request not Approved | *Assign teams* is hidden |
 | Completing a ticket with teams not Done | Refused, with the list of open teams |
 | Finishing a team with open tasks | The system lists up to five open tasks and asks to confirm |
+| A member moves a task they do not own | Refused: "Only the task's owner, the team leader or the chief can change this task." |
+| Meeting without a summary, or dated in the future | The meeting is not saved and the form says what to fix |
 | Deleting a ticket | Allowed for PM / Coordinator / administrator after a confirmation. No check for teams in progress. |
 
 ## Observations
 
 - **Management never clicks in the system.** The PM records each decision with the date it was made; the record shows who entered it and when.
 - **A ticket can still be deleted while teams are working on it.** `removeRecord` checks links only for projects and versions ([pages.js:858-866](../../../js/pages.js#L858-L866)).
-- **Whether Action Plan approval and Unplanned decisions also need the three signatures is open** (Q1 in [overall-business-lifecycle.md](../overall-business-lifecycle.md#open-questions)).
+- **Action Plan approval and Unplanned decisions stay single decisions recorded by the PM** (Q1 decided on 16 Dec 2026, [overall-business-lifecycle.md](../overall-business-lifecycle.md#decided-on-16-dec-2026)).
 
 ## Proposed improvements
 

@@ -22,10 +22,10 @@ The PMS Administrator passes every check (`allowed`, [js/pages.js:457](../../js/
 | **Deputy Director** | `deputy` | Deputy Director | **Implemented** (optional use) | Signs charters and sign-offs second (recorded by the PM). Deputy Directors are also named on tickets, with one marked **P** (main focus). |
 | **Project Manager** | `pm` | Project Manager | **Implemented** | Registers and assigns tickets, records management decisions, finalizes project initialization, plans the SDLC, signs charters and sign-offs first, reviews QA requests, approves timesheets. |
 | **Project Coordinator** | `coord` | Project Coordinator | **Implemented** | Same default permissions as the PM for tickets, projects, documents and the SDLC plan. Cannot finalize initialization, record decisions, sign or approve timesheets. |
-| **Chief** | `rdchief`, `dbchief`, `qachief`, `itibchief`, `itschief`, `mmchief`, `trnchief` | Bureau Chief | **Implemented** | Picks up their bureau's tickets and chooses the crew, completes team reviews, reviews their bureau's timesheets. The R&D Chief controls BA and Development; the ITIB Chief controls Security Assurance and Deployment. |
+| **Chief** | `rdchief`, `dbchief`, `qachief`, `itibchief`, `trnchief`, `mmchief`, `itschief` | Bureau Chief | **Implemented** | Picks up their bureau's tickets and chooses the crew, creates tasks and chooses their owners, moves any task of their teams, completes team reviews, reviews their bureau's timesheets. The R&D Chief controls BA and Development; the ITIB Chief controls Security Assurance and Deployment. |
 | **Deputy Chief** | the chief role of their bureau | Deputy Bureau Chief | **Implemented** | Maps to the same chief role as the Bureau Chief. |
-| **Team Leader** | `balead`, `devlead`, `dblead`, `qalead`, `seclead`, `deplead`, `inslead`, `mmlead`, `trnlead` | Team Leader | **Implemented** | Works and reviews their own team's tickets. The Development leader also drafts project initialization and raises DBR001, FQA03 and FQA04 requests. The QA leader assigns testers and verifies results. |
-| **Team Member** | `bamember`, `devmember`, `dbmember`, `tester`, `secmember`, `deploy`, `insmember`, `mmmember`, `trnmember` | Team Member | **Implemented** | Works their own team's tasks and fills in weekly timesheets. QA testers record Pass/Fail. Deployment members release to production. |
+| **Team Leader** | `balead`, `devlead`, `dblead`, `qalead`, `seclead`, `trnlead`, `mmlead`, `inslead`, `deplead` | Team Leader | **Implemented** | Works and reviews their own team's tickets, creates tasks and chooses their owners, and moves any task of the team. The Development leader also drafts project initialization and raises DBR001, FQA03 and FQA04 requests. The QA leader assigns testers and verifies results. |
+| **Team Member** | `bamember`, `devmember`, `dbmember`, `tester`, `secmember`, `trnmember`, `mmmember`, `insmember`, `deploy` | Team Member | **Implemented** | Moves and updates only the tasks they own (chosen with *Acting as* beside the role picker) and fills in weekly timesheets. Dev Members also raise DBR001, FQA03 and FQA04 requests. QA testers record Pass/Fail. Deployment members release to production. |
 
 ### Supporting system actor
 
@@ -42,10 +42,10 @@ The PMS Administrator passes every check (`allowed`, [js/pages.js:457](../../js/
 | Database Management | DMB | DB Chief | DB Leader | DB Member |
 | Quality Assurance | QAB | QA Chief | QA Leader | QA Member (tester) |
 | Security Assurance | ITIB | ITIB Chief | Security Leader | Security Member |
-| Deployment | ITIB | ITIB Chief | Deployment Leader | Deployment Member |
-| Instruction | ITSB | ITSB Chief | Instruction Leader | Instruction Member |
-| Media | MMB | Media Chief | Media Leader | Media Member |
 | Training | TRNB | Training Chief | Training Leader | Training Member |
+| Media | MMB | Media Chief | Media Leader | Media Member |
+| Instruction | ITSB | ITSB Chief | Instruction Leader | Instruction Member |
+| Deployment | ITIB | ITIB Chief | Deployment Leader | Deployment Member |
 
 R&DB and ITIB have two teams each, so their officers carry a *Team* field on the Officer List (`teamsOfBureau`, `officerTeam`, [js/admin.js:44-46](../../js/admin.js#L44-L46)).
 

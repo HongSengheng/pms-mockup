@@ -13,7 +13,8 @@ skinparam usecase {
   FontColor<<not implemented>> #777777
 }
 
-actor "Dev Leader" as TL
+actor "Dev Leader /\nDev Member" as TL
+actor "Dev Leader /\nR&D Chief / PM" as CF
 actor "DB Chief" as DBC
 actor "DB Leader /\nDB Member" as DBM
 actor "Any officer" as ANY
@@ -21,7 +22,7 @@ actor "Any officer" as ANY
 rectangle "Development and Database" {
   usecase "UC-39 Raise DB request (DBR001)" as UC39
   usecase "Resubmit or cancel" as RESUB
-  usecase "UC-40 Assign or return\na DB request" as UC40
+  usecase "UC-40 Confirm (Dev Leader → R&D Chief → PM),\nthen assign or return a DB request" as UC40
   usecase "UC-41 Record the result" as UC41
   usecase "UC-42 Build and deploy to DEV" as UC42 <<simulated>>
   usecase "View Jenkins report" as JREP
@@ -31,6 +32,7 @@ rectangle "Development and Database" {
 
 TL --> UC39
 TL --> UC42
+CF --> UC40
 DBC --> UC40
 DBC --> UC41
 DBM --> UC41

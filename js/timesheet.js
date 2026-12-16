@@ -35,7 +35,7 @@ const hoursText = (h) => (h ? `${h}h` : "—");
 
 // A task counts on a day when it had started by then and was not finished before it.
 function taskActiveOn(k, day) {
-  const began = k.start || (["In Progress", "Delayed", "Blocked", "Completed"].includes(k.status) ? k.assignedOn || "0000-00-00" : "");
+  const began = k.start || (["In Progress", "Blocked", "In Review", "Done"].includes(k.status) ? k.assignedOn || "0000-00-00" : "");
   return !!began && began <= day && (!k.finishedOn || k.finishedOn >= day);
 }
 const tasksInWeek = (officer, week) => db.tasks.filter((k) => ownersOf(k).includes(officer) && weekDays(week).some((d) => taskActiveOn(k, d)));

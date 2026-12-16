@@ -19,7 +19,7 @@ flowchart TD
   subgraph TL["Dev Leader"]
     L1["Draft project initialization"]
     L2["Complete review"]
-    R1["Raise DBR001 / FQA03 / FQA04"]
+    R1["Raise DBR001 / FQA03 / FQA04<br/>(members too); confirm members' requests"]
     B1["Build & Deploy to DEV"]
   end
   subgraph PM["Project Manager"]
@@ -40,15 +40,19 @@ flowchart TD
 
 ### DB requests (DBR001)
 
-The Dev Leader asks the DB team for a change script, a script run or other database work. The request goes straight to the DB Chief; the PM only follows it ([requests.js:1-3](../../../js/requests.js#L1-L3)).
+Development (the Dev Leader or a Dev Member) asks the DB team for a change script, a script run or other database work. Before the DB Chief sees it, the **Dev Leader**, then the **R&D Chief**, then the **PM** confirm it (decided 16 Dec 2026). A request the leader raises starts at the R&D Chief. Any of them can return it with a reason ([requests.js:1-33](../../../js/requests.js#L1-L33)).
 
 ```mermaid
 flowchart TD
   S(["Ticket with Development in progress,<br/>in review or done"]) --> L1
-  subgraph TL["Dev Leader"]
+  subgraph TL["Development (Dev Leader or Member)"]
     L1["New DBR001: ticket, version, request type,<br/>environment, what to do, script path, needed by"]
     L2["Revise and resubmit"]
     L3["Cancel"]
+  end
+  subgraph CF["Dev Leader → R&D Chief → PM"]
+    F1{"Confirm in turn"}
+    F2["Return with reason"]
   end
   subgraph DC["DB Chief"]
     C1["Assign an officer and a due date"]
@@ -58,24 +62,28 @@ flowchart TD
     D1["Record the result and the date"]
   end
   subgraph SYS["System"]
-    S1["DBR001-yyyy-nnn Submitted<br/>Ticket history entry"]
+    S1["DBR001-yyyy-nnn<br/>Waiting for Dev Leader / R&D Chief / PM<br/>Ticket history entry"]
+    S2["Waiting for DB chief"]
   end
-  L1 --> S1 --> C1 --> D1 --> E(["Done"])
-  S1 --> C2 --> L2 --> S1
+  L1 --> S1 --> F1
+  F1 -->|"PM confirms"| S2
+  F1 -->|"Return"| F2 --> L2 --> S1
+  S2 --> C1 --> D1 --> E(["Done"])
+  S2 --> C2 --> L2
   S1 -.-> L3 --> X(["Cancelled"])
 ```
 
 | Rule | Evidence | Status |
 |---|---|---|
 | Request types: Change script, Run script, Data fix, Create database or user, Other; environments DEV, UAT, Production | [requests.js:12-13](../../../js/requests.js#L12-L13) | Implemented |
-| Raised only for tickets where Development is In Progress, In Review or Done | `requestTickets` [requests.js:29](../../../js/requests.js#L29) | Implemented |
-| Needed-by date cannot be in the past; "what to do" is required | `saveRequest` [requests.js:79-91](../../../js/requests.js#L79-L91) | Implemented |
-| Assign (DB Chief), return with reason (DB Chief), record result (DB Chief, Leader, Member), cancel (Dev Leader) | [requests.js:122-171](../../../js/requests.js#L122-L171) | Implemented |
-| Statuses: Submitted, Assigned, Returned, Done, Cancelled | `DBR_TONE` [requests.js:173](../../../js/requests.js#L173) | Implemented |
+| Raised only for tickets where Development is In Progress, In Review or Done | `requestTickets` [requests.js:51](../../../js/requests.js#L51) | Implemented |
+| Needed-by date cannot be in the past; "what to do" is required | `saveRequest` [requests.js:102-118](../../../js/requests.js#L102-L118) | Implemented |
+| Confirm or return (Dev Leader, then R&D Chief, then PM), assign or return (DB Chief), record result (DB Chief, Leader, Member), revise or cancel (Development) | `dbConfirm` [requests.js:154-162](../../../js/requests.js#L154-L162), [requests.js:163-212](../../../js/requests.js#L163-L212) | Implemented |
+| Statuses: Waiting for Dev Leader, Waiting for R&D Chief, Waiting for PM, Waiting for DB chief, Assigned, Returned, Done, Cancelled | `DBR_TONE` [requests.js:213](../../../js/requests.js#L213) | Implemented |
 | Each step is written to the ticket's history and the audit log | `addHistory`, `logAdmin` | Implemented |
 | Open DB requests show in Work Package (Requests) and as a note on the sign-off review | [myturn.js](../../../js/myturn.js), `signoffCheck` [signoff.js:57-58](../../../js/signoff.js#L57-L58) | Implemented |
 
-Development → *Requests* lists what Development has asked the DB team and QA for (`devRequestsTab`, [requests.js:240-248](../../../js/requests.js#L240-L248)).
+Development → *Requests* lists what Development has asked the DB team and QA for (`devRequestsTab`, [requests.js:281-288](../../../js/requests.js#L281-L288)).
 
 ### Jenkins build and DEV deployment
 

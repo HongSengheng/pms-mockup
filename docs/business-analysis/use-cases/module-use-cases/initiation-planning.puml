@@ -30,7 +30,7 @@ rectangle "Project Initialization and Project Charter" {
   usecase "UC-22 Sign as PM" as UC22
   usecase "UC-23 Record Deputy Director's /\nDirector's signature or return" as UC23
   usecase "UC-24 Print for signature" as UC24
-  usecase "Re-sign after a change\nto an approved charter" as RESIGN <<not implemented>>
+  usecase "Sign the changes again\n(approved charter changed)" as RESIGN
 }
 
 TL --> UC16
@@ -38,6 +38,8 @@ TL --> REV
 PM --> UC17
 PM --> UC18
 PM --> UC19
+PM --> RESIGN
+RESIGN .> UC22 : <<include>>
 PM --> UC20
 PM --> UC21
 PM --> UC22
