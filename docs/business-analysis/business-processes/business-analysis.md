@@ -23,7 +23,7 @@ The R&D Chief picks up the Business Analyst team on a ticket (`pickDialog`, `con
 | Stage | Flow, UI/UX or both, per code |
 | Weight % | Only when there are two or more codes. Split evenly by default; changing one shares the rest. Each at least 1 %; together 100 %. |
 | Crew per code | One **Project lead** required; an optional **Co-lead**; members; one member can be **P** (main focus). The crew list searches, as at every pick-up ([backlog-action-plan.md](backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)). |
-| Where a code's crew starts from | In order: the code's own saved team (Project Detail → *Teams on this project*, one row per BA code), else the latest ticket that used the code, else the project's latest BA code, else the leader set for Business Analyst on the project form. Typing a BA code already in use also sets its project. The chief revises any of it; a crew the chief edited is left alone when the code or project changes (`prefillByCode`, `prefillCode`, [roster.js:144-156](../../../js/roster.js#L144-L156)). |
+| Where a code's crew starts from | In order: the code's own saved team (Project Detail → *Teams on this project*, one row per BA code), else the latest ticket that used the code, else the project's latest BA code. Typing a BA code already in use also sets its project. The chief revises any of it; a crew the chief edited is left alone when the code or project changes (`prefillByCode`, `prefillCode`, [roster.js:144-156](../../../js/roster.js#L144-L156)). |
 | One Flow for all codes | Optional. One shared Flow card covers several codes and needs its own new BA code. |
 | Flow BA code | When a code has both stages, its Flow needs its own BA code, different from every code in use. |
 

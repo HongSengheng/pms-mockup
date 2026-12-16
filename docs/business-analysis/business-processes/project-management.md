@@ -111,6 +111,8 @@ flowchart TD
   S3 -->|"PM changes plan or scope"| S5 --> P8 --> S6 --> G
 ```
 
+**Combined charter.** One charter can cover several finalized initializations of the **same ticket**. The PM picks a *base project* when creating it and ticks the others to cover. The base version gives the charter its version, PM and SDLC plan; the objective lists each project's scope, size and deliverable. There is one set of three signatures. Each covered initialization points at the charter, and its Version Detail reads *Planned in charter CH-xxx (base: …)*. The PM can add or remove covered projects while the charter is Draft or Returned (*Change combined projects*). Signing off the base version closes every covered version ([tickets.js](../../../js/tickets.js) `charterDialog`, `confirmCharter`; [signoff.js](../../../js/signoff.js)).
+
 A change to an approved charter must be signed again (decided 16 Dec 2026). The system compares the plan and the objective with the approved baseline. When they differ, the charter shows *Changed · sign again* with the list of changes, and the PM gets the step in Work Package. *Sign the changes as PM* keeps the earlier approval in the charter's revisions and starts the three signatures again. The old baseline stays until the Director signs, and that signature makes the new plan the baseline ([sdlc.js:110-135](../../../js/sdlc.js#L110-L135)).
 
 | Step | Evidence | Status |
@@ -147,7 +149,8 @@ Project Detail has a *Teams on this project* panel with one row per team (`teamP
 - **Business Analyst is set per BA code.** The panel has one BA row for each BA code of the project and an *Add BA code* row. A code that belongs to another project is refused.
 - **It feeds pick-up.** A saved team fills the crew when a chief picks up a ticket for that project; the chief can still change it for that ticket ([backlog-action-plan.md](backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)).
 - **Clear team** removes a saved team. Saved teams are kept in the browser with the rest of the sample data (`rosters`).
-- **No sample teams are loaded.** A project has a saved team only after a chief sets it.
+- **Sample teams.** Five projects start with a saved team for the teams that had a leader set before (Tax on Income, HomeTax Web, Tax Certificate Management System, Human Resource System, HomeTax App). The *Project team* panel's *Project leads* row is read from these saved teams, with Business Analyst taken from the leads of the project's BA codes.
+- **One place for a project's lead.** The *Project leads* field was removed from the project form. A browser that still holds it is upgraded once: each lead becomes that project's saved team for the team, unless one is already saved (`upgradeProjectLeads`, [roster.js](../../../js/roster.js)).
 
 ### Documents and risks
 
@@ -167,5 +170,4 @@ Project Detail has a *Teams on this project* panel with one row per team (`teamP
 
 1. Upload documents and signed copies, or link to them on the share drive with a check that the path exists.
 2. Decide whether changes to an approved plan need new signatures (Q2).
-3. Link the two places that hold a project's leader. The *Project leads* field on the project form is read at pick-up as a fallback, but it is not kept in step with the saved teams on Project Detail.
-4. Show a project's source tickets with their BA codes on the Projects list as well as on Project Detail.
+3. Show a project's source tickets with their BA codes on the Projects list as well as on Project Detail.

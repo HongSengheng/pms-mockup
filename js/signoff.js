@@ -16,7 +16,7 @@ const SIGN_KINDS = {
     gate: (s) => { const c = signoffCheck(s); return c.notDone.length ? `The PM can sign only when every ticket is Completed. Still open: ${c.notDone.map((t) => `${t.id} (${t.status})`).join(", ")}.` : ""; },
     notes: (s) => signoffCheck(s).notes.map((x) => x[0]),
     onPm: () => {},
-    onFinal: (s) => { const v = versionOfSignoff(s); if (v) Object.assign(v, { status: "Closed", progress: 100 }); }, // signing off closes the version
+    onFinal: (s) => { const v = versionOfSignoff(s), c = v && db.charters.find((x) => x.version === vName(v)); for (const x of [v, ...(c ? combinedOf(c) : [])]) if (x) Object.assign(x, { status: "Closed", progress: 100 }); }, // the base version's sign-off closes every combined one too; // signing off closes the version
     done: (s) => `${s.version} is signed off and closed.`,
   },
   charters: {

@@ -1012,7 +1012,7 @@ function ensureProject(t, ini) {
   let p = knownProject(ini.project);
   if (!p) {
     const first = String(t.bureau || t.requester || "").split(",")[0].trim(), n = ini.newProject || {};
-    p = { id: newReference("projects"), name: ini.project, nameKh: n.nameKh || "", shortcut: n.shortcut || "", platform: n.platform || "", type: n.type || "", owner: first, targetUsers: "", managers: n.managers || "", coordinators: "", leaders: {}, health: "Not Assessed" };
+    p = { id: newReference("projects"), name: ini.project, nameKh: n.nameKh || "", shortcut: n.shortcut || "", platform: n.platform || "", type: n.type || "", owner: first, targetUsers: "", managers: n.managers || "", coordinators: "", health: "Not Assessed" };
     p.code = projectCode(p);
     db.projects.push(p);
     addHistory(t.id, "Project created", `${p.code || p.name} from project initialization`);
@@ -1105,15 +1105,110 @@ function confirmVersion(form, id, iniId) {
   addHistory(id, "PM set version", label);
   logAdmin(`Set version of ${ini.id}`, currentPage);
 }
-function createCharter(id, iniId) {
-  const t = findTicket(id), ini = iniOf(t, iniId), p = ensureProject(t, ini);
-  const charter = { id: newReference("charters"), version: `${p.name} ${ini.version}`, pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", objective: `${ini.scope}\nSize: ${dimText(ini)}\nDeliverables: ${ini.deliverable}`, target: t.target || "", status: "Draft", file: "", createdOn: today(), signs: {} };
-  db.charters.push(charter);
-  ini.charterId = charter.id;
-  addHistory(id, "PM created project charter", `${charter.id} for ${charter.version}`);
-  toast(`Charter ${charter.id} created as a draft. Plan the SDLC in it, then submit it.`);
-  ui.charter = charter.id;
-  logAdmin(`Created charter ${charter.id} from ${ini.id}`, "charterdetail");
+// A charter plans one base project and may also cover other finalized initializations of the same ticket.
+const iniLabel = (x) => `${x.project} ${x.version}`;
+const charterOptions = (t, baseId, c) => (t.inits || []).filter((x) => x.id !== baseId && x.status === "Approved" && x.charter === "Required" && x.version && (!x.charterId || x.charterId === c?.id));
+function createCharter(id, iniId) { charterDialog(id, iniId); }
+// Teams and tasks of one initialization, to review and revise when the charter is made.
+const teamTied = (t, ini, team) => { const a = (t.assign || []).find((x) => x.team === team); return !!a && ((a.forInits || []).some((f) => f.init === ini.id) || (ini.teams || []).includes(team)); };
+function charterBlock(t, ini, shown) {
+  const label = iniLabel(ini);
+  const teams = Object.keys(TEAMS).filter((x) => x !== "Development").map((team) => {
+    const a = (t.assign || []).find((x) => x.team === team), tied = teamTied(t, ini, team), locked = tied && a.status !== "Waiting";
+    return `<label class="chip"><input type="checkbox" name="cteam" value="${esc(team)}" ${tied ? "checked" : ""} ${locked ? "disabled" : ""}><span>${esc(team)}</span></label><small class="muted">${a ? (locked ? `Working · ${esc(a.status)}` : tied ? "Waiting to start" : `Already on this ticket · ${esc(a.status)}`) : ""}</small>`;
+  }).join("");
+  const tasks = db.tasks.filter((x) => x.init === ini.id).map((x) => x.status === "Not Started"
+    ? taskRow(t, x, ini.project).replace('<div class="taskrow">', `<div class="taskrow" data-id="${x.id}">`)
+    : `<div class="taskrow done"><span>${esc(TEAMS[x.unit]?.label || x.unit)}: ${esc(x.title)} · ${esc(x.owner || "no member")} · ${esc(x.status)}</span></div>`).join("");
+  return `<fieldset class="cblock" data-ini="${ini.id}"${shown ? "" : " hidden"}><legend>${esc(label)}</legend>
+    <div class="field wide"><label>Teams involved</label><div class="involve">${teams}</div></div>
+    <div class="field wide"><label>Tasks and assigned member</label><div class="tasklist">${tasks}</div><button type="button" class="btn" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', taskRow(findTicket('${t.id}'), {}, '${esc(ini.project)}'))">＋ Add task</button></div></fieldset>`;
+}
+// Ticking a covered project shows its teams and tasks.
+function charterShow(box) { const form = box.closest("form"); for (const b of form.querySelectorAll(".cblock[data-cover]")) b.hidden = !form.querySelector(`[name=cover][value="${b.dataset.ini}"]`)?.checked; }
+function applyTeams(t, ini, picked) {
+  const label = iniLabel(ini);
+  for (const team of Object.keys(TEAMS).filter((x) => x !== "Development")) {
+    const a = (t.assign || []).find((x) => x.team === team), tied = teamTied(t, ini, team), want = picked.includes(team);
+    if (want && !a) { t.assign.push({ team, status: "Waiting", leader: "", members: [], forInits: [{ init: ini.id, project: label }] }); addHistory(t.id, `Assigned to ${team}`, `Added in the charter for ${label}; waits until the PM starts it`); }
+    else if (want && !tied) { (a.forInits ||= []).push({ init: ini.id, project: label }); addHistory(t.id, `${team}: also involved in ${label}`, "Added in the charter"); }
+    else if (!want && tied && a.status === "Waiting") {
+      a.forInits = (a.forInits || []).filter((f) => f.init !== ini.id);
+      if (!a.forInits.length && !a.leader && !(a.members || []).length) t.assign.splice(t.assign.indexOf(a), 1);
+      addHistory(t.id, `${team} removed from ${label}`, "Revised in the charter");
+    }
+  }
+  ini.teams = Object.keys(TEAMS).filter((x) => teamTied(t, ini, x));
+}
+function applyTasks(t, ini, block) {
+  const label = iniLabel(ini), p = ensureProject(t, ini), v = (row, n) => (row.querySelector(`[name=${n}]`)?.value || "").trim();
+  const rows = [...block.querySelectorAll(".taskrow[data-id], .taskrow:not(.done):not([data-id])")], keep = new Set(rows.map((r) => r.dataset.id).filter(Boolean));
+  db.tasks = db.tasks.filter((x) => !(x.init === ini.id && x.status === "Not Started" && !keep.has(x.id)));
+  let added = 0;
+  for (const row of rows) {
+    const rec = { unit: v(row, "tunit"), title: v(row, "ttitle"), owner: v(row, "towner"), start: v(row, "tstart"), due: v(row, "tdue") };
+    if (!rec.title) continue;
+    const old = row.dataset.id && db.tasks.find((x) => x.id === row.dataset.id);
+    if (old) Object.assign(old, rec, { assignedOn: rec.owner ? old.assignedOn || today() : "" });
+    else { db.tasks.push({ id: newReference("tasks"), ...rec, ticket: t.id, project: p.name, version: ini.version ? label : "", init: ini.id, assignedOn: rec.owner ? today() : "", status: "Not Started", label: "" }); added++; }
+  }
+  if (added) addHistory(t.id, "Tasks created", `${added} for ${label}, added in the charter`);
+}
+function charterDialog(id, iniId, charterId) {
+  const t = findTicket(id), c = db.charters.find((x) => x.id === charterId);
+  const baseOf = (x) => (t.inits || []).find((y) => y.id === x);
+  const bases = charterId ? [baseOf(c.base)] : (t.inits || []).filter((x) => x.status === "Approved" && x.charter === "Required" && x.version && !x.charterId);
+  const base = baseOf(charterId ? c.base : iniId);
+  const others = charterOptions(t, base.id, c);
+  const body = (charterId ? `<p class="muted">Base project: <b>${esc(iniLabel(base))}</b>. Its version, PM and SDLC plan are the charter's, and its sign-off closes every combined project.</p>` :
+    `<div class="field"><label>Base project <b class="req">*</b></label><select name="base" onchange="charterBase(this,'${id}')">${bases.map((x) => `<option value="${x.id}"${x.id === iniId ? " selected" : ""}>${esc(iniLabel(x))}</option>`).join("")}</select><small class="muted">Its version, PM and SDLC plan become the charter's. Its sign-off closes the combined projects.</small></div>`) +
+    `<div class="field"><label>Also cover (optional)</label><div class="coverlist">${others.length ? others.map((x) => `<label class="chk"><input type="checkbox" name="cover" value="${x.id}" onchange="charterShow(this)"${c?.covers?.includes(iniLabel(x)) ? " checked" : ""}> ${esc(iniLabel(x))}</label>`).join("") : '<span class="muted">No other finalized initialization on this ticket needs a charter.</span>'}</div></div>`;
+  const blocks = [base, ...others].map((x) => charterBlock(t, x, x.id === base.id || c?.coverIds?.includes(x.id)).replace("<fieldset class=\"cblock\"", x.id === base.id ? "<fieldset class=\"cblock\"" : "<fieldset class=\"cblock\" data-cover=\"1\"")).join("");
+  initDialog(charterId ? `Combined projects · ${esc(c.id)}` : `Create charter · ${esc(t.id)}`, esc(t.title), body + `<div class="field wide"><label>Teams and tasks in this charter</label><small class="muted">Review and revise who is involved. Teams already working cannot be removed here.</small></div>${blocks}`, `confirmCharter(this,'${id}','${base.id}','${charterId || ""}')`, charterId ? "Save" : "Create charter");
+}
+// The ticket and finalized initialization behind a charter's version name, and the others it may also cover.
+const baseOfVersion = (name) => { for (const t of [...db.actions, ...db.unplanned]) { const ini = (t.inits || []).find((x) => x.status === "Approved" && x.version && iniLabel(x) === name); if (ini) return { t, ini }; } return null; };
+function charterCovers(form) {
+  const box = form.querySelector(".coverlist");
+  if (!box) return;
+  const id = box.dataset.charter, c = db.charters.find((x) => x.id === id), name = form.version.value, hit = baseOfVersion(name);
+  const keep = new Set([...box.querySelectorAll("input:checked")].map((x) => x.value).concat(box.dataset.ready ? [] : c?.coverIds || []));
+  const list = hit ? charterOptions(hit.t, hit.ini.id, c) : [];
+  box.dataset.ready = "1";
+  box.innerHTML = list.length ? list.map((x) => `<label class="chk"><input type="checkbox" name="coverIds" value="${x.id}"${keep.has(x.id) ? " checked" : ""}> ${esc(iniLabel(x))}</label>`).join("") : `<span class="muted">${hit ? "No other finalized initialization on this ticket needs a charter." : "This version has no finalized initialization, so nothing to combine."}</span>`;
+}
+// Saves which initializations a charter covers; the version it names is the base.
+function setCovers(c, ids = []) {
+  for (const t of [...db.actions, ...db.unplanned]) for (const x of t.inits || []) if (x.charterId === c.id) delete x.charterId;
+  const hit = baseOfVersion(c.version);
+  delete c.coverIds;
+  if (!hit) { c.covers = []; return; }
+  const picked = ids.map((i) => iniOf(hit.t, i)).filter(Boolean);
+  hit.ini.charterId = c.id; for (const x of picked) x.charterId = c.id;
+  Object.assign(c, { ticket: hit.t.id, base: hit.ini.id, covers: picked.map(iniLabel), coverIds: picked.map((x) => x.id) });
+}
+// Choosing another base project reopens the dialog for it.
+function charterBase(sel, id) { charterDialog(id, sel.value); }
+function confirmCharter(form, id, baseId, charterId) {
+  const t = findTicket(id), base = iniOf(t, baseId), picked = [...form.querySelectorAll("[name=cover]:checked")].map((x) => iniOf(t, x.value));
+  let c = db.charters.find((x) => x.id === charterId);
+  const objective = (list) => list.length > 1 ? list.map((x) => `${iniLabel(x)}: ${x.scope}\nSize: ${dimText(x)}\nDeliverables: ${x.deliverable}`).join("\n\n") : `${base.scope}\nSize: ${dimText(base)}\nDeliverables: ${base.deliverable}`;
+  if (c) for (const x of (t.inits || [])) if (x.charterId === c.id && x.id !== base.id) delete x.charterId; // removed ones go back to "Required"
+  if (!c) {
+    const p = ensureProject(t, base);
+    c = { id: newReference("charters"), version: iniLabel(base), pm: String(p.managers || "").split(",")[0].trim() || "To be assigned", target: t.target || "", status: "Draft", file: "", createdOn: today(), signs: {}, ticket: t.id, base: base.id };
+    db.charters.push(c);
+    base.charterId = c.id;
+  }
+  for (const x of [base, ...picked]) { const b = form.querySelector(`.cblock[data-ini="${x.id}"]`); if (b) { applyTeams(t, x, [...b.querySelectorAll("[name=cteam]:checked")].map((i) => i.value)); applyTasks(t, x, b); } }
+  c.covers = picked.map(iniLabel); c.coverIds = picked.map((x) => x.id);
+  c.objective = objective([base, ...picked]);
+  for (const x of picked) x.charterId = c.id;
+  addHistory(id, charterId ? "PM changed the projects of a charter" : "PM created project charter", `${c.id} for ${[c.version, ...c.covers].join(", ")}`);
+  document.getElementById("dialog").close();
+  toast(charterId ? `${c.id} now covers ${plural(1 + c.covers.length, "project")}.` : `Charter ${c.id} created as a draft. Plan the SDLC in it, then submit it.`);
+  ui.charter = c.id;
+  logAdmin(`${charterId ? "Changed" : "Created"} charter ${c.id} from ${base.id}`, "charterdetail");
 }
 // Everything in one draft, read-only.
 function viewInit(id, iniId) {

@@ -115,6 +115,7 @@ Every use case is traced to the frontend that implements it. **Route** is the pa
 | UC-65 | Switch the style and collapse the menu | Administration | Any officer | top bar, sidebar | [app.js:74-122](../../js/app.js#L74-L122) | Style: Workspace / Registry / Route line; Collapse menu | None | Implemented | Kept per browser |
 | UC-67 | Set a project's team | Project Control | Chief (own bureau) | `workspace`: Teams on this project | `teamPanel`, `rosterDialog`, `confirmRoster` [roster.js:47](../../js/roster.js#L47), [roster.js:59](../../js/roster.js#L59) | Project lead, co-lead, members, P; BA code for Business Analyst | None | Implemented | Kept in the browser; fills pick-up |
 | UC-68 | Verify related teams and start them | Project Control | PM | `projectinit` tab: Waiting for PM | `involveRows`, `approveInit` [tickets.js:586](../../js/tickets.js#L586), [tickets.js:1024](../../js/tickets.js#L1024) | Related teams, Start now | None | Implemented | A team already on the ticket gets the project recorded |
+| UC-69 | Combine initializations in one charter | Project Control | PM | Approved initialization, *Create charter* / *Change combined projects* | `charterDialog`, `confirmCharter` [tickets.js](../../js/tickets.js) | Base project, covered projects | None | Implemented | Same ticket only; base version sign-off closes all |
 | — | Configure SDLC templates, activities and teams | Administration | — | — | [sdlc.js:8-24](../../js/sdlc.js#L8-L24), [tickets.js:7-17](../../js/tickets.js#L7-L17) | — | None | Missing | Fixed in code |
 
 ## Status totals

@@ -82,7 +82,9 @@ function pickSdlcVersion(id) {
 }
 
 /* ---------- The plan, the charter that approves it, and its baseline ---------- */
-const charterFor = (v) => db.charters.find((c) => c.version === vName(v));
+// A charter covers its base version and any combined versions; one set of signatures and one plan, kept on the base.
+const charterFor = (v) => db.charters.find((c) => c.version === vName(v) || (c.covers || []).includes(vName(v)));
+const combinedOf = (c) => (c.covers || []).map((n) => db.versions.find((v) => vName(v) === n)).filter(Boolean);
 const versionOfCharter = (c) => db.versions.find((v) => vName(v) === c.version);
 const planTarget = (v) => (workflows[v.id] || []).filter((a) => a.on && a.due).map((a) => a.due).sort().pop() || "";
 const charterTarget = (c) => { const v = versionOfCharter(c); return (v && planTarget(v)) || c.target || ""; };
@@ -279,6 +281,8 @@ pages.charterdetail = () => {
     (needsResign(c) ? `<div class="notice"><b>Changed since the approval${c.decisionOn ? " of " + shortDate(c.decisionOn) : ""}. The changes must be signed again.</b><ul>${charterChanges(c).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${["admin", "pm"].includes(role) ? button("Sign the changes as PM", `startResign('${c.id}')`, true) : '<span class="muted">Waiting for the PM to sign the changes.</span>'}</div>`
       : c.rev && c.status !== "Approved by Management" && c.changes?.length ? `<div class="notice">Revision ${c.rev}: signing these changes again.<ul>${c.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "") +
     panel("Signatures", `<p class="muted">The PM signs first, then the Deputy Director, then the Director. The Director's signature approves the charter and freezes its plan as the baseline.</p>${signBoxes(c, "charters")}`) +
+    ((c.covers || []).length ? panel("Projects covered", `<p class="muted">Base: <b>${esc(c.version)}</b>. The base version's plan and sign-off apply to all of them.</p><ul>${c.covers.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`) : "") +
+    (edit && drafting && c.ticket ? `<div class="filters">${button("Change combined projects", `charterDialog('${c.ticket}','${c.base}','${c.id}')`)}</div>` : "") +
     panel("Objective and scope", `<p class="prewrap">${esc(c.objective || "")}</p>${c.file ? `<p class="muted">Signed copy: ${esc(c.file)}</p>` : ""}`) +
     (v ? planEditor(v) : "");
 };

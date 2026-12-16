@@ -151,7 +151,7 @@ roleSelect.addEventListener("change", () => {
 });
 
 load();
-normalizeCrews();
+upgradeProjectLeads();
 // Data saved by an older version kept reference documents as text (file names or paths, one per line or comma-separated).
 for (const r of [...db.actions, ...db.unplanned]) {
   if (r.refDocs && !Array.isArray(r.refDocs)) r.refDocs = String(r.refDocs).split(/\n|, (?=[A-Za-z]:\\)|, (?!.*\\)/).map((x) => x.trim()).filter(Boolean).map((path) => ({ type: "", title: path.split("\\").pop(), path }));
@@ -186,7 +186,6 @@ for (const [a, r] of Object.entries(ROLE_MAP_DEFAULT)) db.roleMap[a] ||= r;
 for (const p of db.projects) {
   if (p.pm !== undefined) { p.managers ||= p.pm === "To be assigned" ? "" : p.pm; delete p.pm; }
   if (p.bureau !== undefined) { p.owner ||= p.bureau; delete p.bureau; }
-  p.leaders ||= {};
 }
 // Project lifecycle is now worked out from the versions; only "on hold" is kept. Versions have no Completed: it is Closed.
 for (const p of db.projects) { if (p.lifecycle === "On Hold" || p.onHold) p.pause ||= "On Hold"; delete p.lifecycle; delete p.onHold; }

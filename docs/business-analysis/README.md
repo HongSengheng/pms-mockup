@@ -69,7 +69,7 @@ See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-co
 | Pick-up | One block per project, each with its own crew. The project box searches; the crew list searches; blocks start from what earlier teams recorded; a version shows only when a team recorded it ([backlog-action-plan.md](business-processes/backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)) |
 | Business Analyst | A BA code in use brings back its project and latest crew; a new code starts from the project's latest BA code or the project's leader ([business-analysis.md](business-processes/business-analysis.md)) |
 | Project initialization | The draft starts from the projects already recorded. The version is typed, optional, and always new (next versions are suggested; one the project already has is refused). Related projects can name a version. Related teams show who is already on the ticket; the PM verifies them and can start the waiting ones ([project-management.md](business-processes/project-management.md#project-initialization)) |
-| Data | A ticket's projects are derived from what teams recorded (BA codes, project crews, initializations) and are no longer typed into the ticket. Teams that picked up before this get one crew per project when the app loads (`normalizeCrews`) |
+| Data | A ticket's projects are derived from what teams recorded (BA codes, project crews, initializations) and are no longer typed into the ticket. Teams that picked up carry one crew per project in the sample data. A project's lead lives in one place, the saved project team; the old *Project leads* field is gone from the project form |
 
 ## What changed since 10 Dec 2026
 

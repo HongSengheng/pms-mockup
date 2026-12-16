@@ -4,7 +4,14 @@
    Business Analyst is saved per BA code instead, because each BA code has its own crew. */
 const BA_TEAM = "Business Analyst";
 // { [project id]: { [team]: crew, "Business Analyst": { [BA code]: crew } } }, crew = { leader, colead, members: [], main }
-const rosters = {};
+// Samples: the project lead each team has on a project (this replaces the old Project leads field on the project form).
+const rosters = {
+  "SYS-001": { Development: { leader: "Officer A", colead: "", members: [], main: "" }, "Database Management": { leader: "Officer C", colead: "", members: [], main: "" }, "Quality Assurance": { leader: "QA Tester A", colead: "", members: [], main: "" }, "Security Assurance": { leader: "Officer H", colead: "", members: [], main: "" } },
+  "SYS-002": { Development: { leader: "Officer A", colead: "", members: [], main: "" }, "Quality Assurance": { leader: "QA Tester A", colead: "", members: [], main: "" } },
+  "SYS-003": { Development: { leader: "Officer A", colead: "", members: [], main: "" } },
+  "SYS-004": { Development: { leader: "Officer A", colead: "", members: [], main: "" }, "Quality Assurance": { leader: "QA Tester A", colead: "", members: [], main: "" }, Deployment: { leader: "Officer H", colead: "", members: [], main: "" } },
+  "SYS-010": { Development: { leader: "Officer A", colead: "", members: [], main: "" } },
+};
 const rosterOf = (projectId, team, code) => (team === BA_TEAM ? rosters[projectId]?.[BA_TEAM]?.[code] : rosters[projectId]?.[team]);
 // The project a ticket belongs to, if it is linked to exactly one known project.
 function projectOfTicket(t) {
@@ -123,12 +130,11 @@ function projectChanged(select) {
 }
 // Other teams: one crew per project, filled from the project's team. A crew the chief already edited is left alone.
 function prefillProject(select) {
-  const block = select.closest(".projblock"), crew = block.querySelector(".crew"), p = projectNamed(select.value), r = p && rosterOf(p.id, block.dataset.team), lead = p?.leaders?.[block.dataset.team];
-  markProjectLead(crew, p, lead);
+  const block = select.closest(".projblock"), crew = block.querySelector(".crew"), p = projectNamed(select.value), r = p && rosterOf(p.id, block.dataset.team);
+  markProjectLead(crew, p, r?.leader);
   if (crewTouched(crew)) return;
   block.querySelector(".crewnote")?.remove();
   if (r) fillCrew(crew, r, `the ${p.name} team`);
-  else if (lead && crewHas(crew, lead)) fillCrew(crew, { leader: lead, colead: "", members: [], main: "" }, `the project lead set on ${p.name}`);
   else clearAutoCrew(block);
   pickSummary(select.form);
 }
@@ -143,11 +149,11 @@ function clearAutoCrew(block) {
 }
 function prefillCode(select) {
   if (!validProject(select)) return;
-  const block = select.closest(".codeblock"), crew = block.querySelector(".crew"), p = projectNamed(select.value), lead = p?.leaders?.[BA_TEAM];
-  markProjectLead(crew, p, lead);
-  if (crewTouched(crew)) return;
+  const block = select.closest(".codeblock"), crew = block.querySelector(".crew"), p = projectNamed(select.value);
   const code = block.querySelector("[name=bacode]").value.trim().toUpperCase(), own = baCodeCrew(code);
-  const src = (own && own.project === select.value ? own : p && baProjectCrew(p)) || (lead && crewHas(crew, lead) ? { crew: { leader: lead, colead: "", members: [], main: "" }, from: `the project lead set on ${p.name}` } : null);
+  const src = (own && own.project === select.value ? own : p && baProjectCrew(p)) || null;
+  markProjectLead(crew, p, src?.crew.leader);
+  if (crewTouched(crew)) return;
   if (!src) clearAutoCrew(block);
   else { block.querySelector(".crewnote")?.remove(); fillCrew(crew, src.crew, src.from); }
   pickSummary(select.form);
@@ -162,18 +168,6 @@ function prefillByCode(input) {
   block.querySelector(".crewnote")?.remove();
   fillCrew(crew, own.crew, own.from);
   pickSummary(input.form);
-}
-
-// Data follows the flow: once Development has set a ticket's projects, every other team that picked it up has one crew per project and version.
-// Old records kept one crew for the whole ticket; this gives them the per-project shape and leaves everything else alone.
-function normalizeCrews() {
-  for (const t of [...db.actions, ...db.unplanned]) {
-    for (const a of t.assign || []) {
-      if (a.team === "Development" || TEAMS[a.team]?.codes || ["Waiting", "Open"].includes(a.status) || (a.crews || []).length || !a.leader) continue;
-      const list = definedProjects(t.id, a.team);
-      if (list.length) a.crews = list.map((x) => ({ project: x.project, version: x.version || autoVersion(t.id, a.team, x.project), ...asCrew(a) }));
-    }
-  }
 }
 
 /* ---------- Finding people in a crew list ---------- */
@@ -191,4 +185,23 @@ function markProjectLead(crew, p, lead) {
   const row = crew.querySelector(`.crewrow[data-name="${CSS.escape(lead)}"]`);
   row.querySelector(".who").insertAdjacentHTML("beforeend", `<small class="leadtag">Project lead of ${esc(p.name)}</small>`);
   crew.querySelector(".crewbar")?.after(row) || crew.prepend(row);
+}
+
+// Who leads each team on a project, worked out from the saved teams. BA has one lead per BA code, so it lists the leads of the project's codes.
+function projectLeads(p) {
+  const out = {};
+  for (const team of Object.keys(TEAMS)) {
+    if (team === BA_TEAM) {
+      const leads = [...Object.values(rosters[p.id]?.[BA_TEAM] || {}).map((c) => c.leader), ...codesInUse().filter((c) => c.project === p.name).map((c) => c.leader)].flatMap((l) => String(l || "").split(",")).map((l) => l.trim()).filter(Boolean);
+      if (leads.length) out[team] = [...new Set(leads)].join(", ");
+    } else if (rosterOf(p.id, team)?.leader) out[team] = rosterOf(p.id, team).leader;
+  }
+  return out;
+}
+// Browsers that saved the older Project leads field keep their data: each lead becomes the project's saved team for that team, then the field is dropped.
+function upgradeProjectLeads() {
+  for (const p of db.projects) {
+    for (const [team, leader] of Object.entries(p.leaders || {})) if (team !== BA_TEAM && leader && !rosterOf(p.id, team)) (rosters[p.id] ||= {})[team] = { leader, colead: "", members: [], main: "" };
+    delete p.leaders;
+  }
 }

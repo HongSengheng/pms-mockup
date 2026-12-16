@@ -1089,3 +1089,9 @@ html[data-theme=work] .projblock{border-left-color:var(--brand);border-radius:4p
 .involverow small{flex:1;min-width:160px}
 .startnow{font-size:12.5px;display:inline-flex;align-items:center;gap:4px}
 .startnow[hidden]{display:none}
+
+.cblock{border:1px solid var(--line,#d8dce3);border-radius:8px;margin:10px 0;padding:8px 12px}
+.cblock[hidden]{display:none}
+.cblock legend{font-weight:600;padding:0 6px}
+.cblock .involve{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.taskrow.done{opacity:.7}
