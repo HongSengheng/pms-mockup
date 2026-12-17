@@ -176,7 +176,10 @@ const memberNames = (r = role) => {
   const team = teamOfRole(r);
   return officers.filter((o) => o.active && o.access === "Team Member" && (officerTeam(o) === team || db.tasks.some((k) => k.unit === team && ownersOf(k).includes(o.name)))).map((o) => o.name);
 };
-const actingAs = () => { if (!isMemberRole()) return ""; const names = memberNames(), saved = (JSON.parse(localStorage.getItem("dict-pms-actas") || "{}"))[role]; return names.includes(saved) ? saved : names[0] || ""; };
+// The officers the current role can act as: a member role's team members, the deputy chiefs, or the Deputy Directors.
+// Leaders and deputy chiefs act as one officer (top bar): a deputy chief who leads projects has their team's leader role.
+const actAsNames = () => (role === "deputy" ? ddOfficers() : role === DEPUTY_ROLE || LEADER_ROLES.includes(role) ? officers.filter((o) => o.active && pmsRoleOf(o) === role).map((o) => o.name) : isMemberRole() ? memberNames() : []);
+const actingAs = () => { const names = actAsNames(); if (!names.length) return ""; const saved = (JSON.parse(localStorage.getItem("dict-pms-actas") || "{}"))[role]; return names.includes(saved) ? saved : names[0] || ""; };
 const ownsTask = (k) => !!actingAs() && ownersOf(k).includes(actingAs());
 // Move or update a task: anyone with "taskAny" in its team (leader, chief), otherwise only its owner. The PM can too.
 const canMoveTask = (k) => canWork(k.unit) && (allowed("taskAny") || ownsTask(k));
@@ -246,7 +249,7 @@ function crewList(team) {
   const staff = staffOf(team), n = ++crewSeq, roles = [["", "Not on it"], ["member", "Member"], ["colead", "Co-lead"], ["leader", "Project lead"]];
   if (!staff.length) return `<p class="muted">No active officers in ${esc(TEAMS[team].bureau)}. Add one under Officer List first.</p>`;
   // Team leaders first, so the usual choice for project lead is at the top.
-  const rank = (o) => (officerTeam(o) !== team ? 2 : o.access === "Team Leader" ? 0 : 1); // this team's leader, its members, then the bureau's others
+  const rank = (o) => (officerTeam(o) !== team ? 2 : leadsTeam(o) ? 0 : 1); // this team's leader, its members, then the bureau's others
   const crew = [...staff].sort((x, y) => rank(x) - rank(y));
   // Only this team by default; the bureau's other officers are one click away. A team with nobody of its own shows everyone.
   const others = crew.filter((o) => rank(o) === 2).length, own = crew.length - others, hide = others > 0 && own > 0;
@@ -1295,7 +1298,7 @@ function confirmCharter(form, id, baseId, charterId) {
 // Everything in one draft, read-only.
 const allInits = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.inits || []).map((ini) => ({ t, ini })));
 // Tickets where a team that drafts project initialization (Development) has been picked up but has no draft yet.
-const awaitingDraft = () => [...db.actions, ...db.unplanned].flatMap((t) => (t.assign || []).filter((a) => TEAMS[a.team].init && WORKING.includes(a.status) && !teamInits(t, a.team).length).map((a) => ({ t, a })));
+const awaitingDraft = () => [...db.actions, ...db.unplanned].filter((t) => t.status !== "On Hold").flatMap((t) => (t.assign || []).filter((a) => TEAMS[a.team].init && WORKING.includes(a.status) && !teamInits(t, a.team).length).map((a) => ({ t, a })));
 function draftRows() {
   return awaitingDraft().map(({ t, a }) => [`<a class="link" onclick="traceReference('${t.id}')">${t.id}</a>`,
     `<span class="iwrap kh">${esc(t.title)}</span>${t.titleEn ? `<small class="en iwrap">${esc(t.titleEn)}</small>` : ""}`,

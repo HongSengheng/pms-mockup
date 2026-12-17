@@ -8,6 +8,7 @@ const ROLES = {
   deputy: "Deputy Director",
   pm: "Project Manager",
   coord: "Project Coordinator",
+  depchief: "Deputy Chief", // a deputy chief who does not lead a team; one who leads has their team's leader role
   ...Object.fromEntries(Object.entries({ rdchief: "R&D Chief", dbchief: "DB Chief", qachief: "QA Chief", itibchief: "ITIB Chief", itschief: "ITSB Chief", mmchief: "Media Chief", trnchief: "Training Chief" })
     .flatMap(([chief, label]) => [[chief, label], ...Object.values(TEAM_ROLE_KEYS).filter((t) => t[3] === CHIEF_BUREAU[chief]).flatMap(([lead, mem, short]) => [[lead, `${short} Leader`], [mem, `${short} Member`]])])),
 };
@@ -41,9 +42,9 @@ const tone = (s) =>
 const status = (s) => pill(s, tone(s));
 
 /* ---------- QA requests (FQA03 / FQA04), UAT and production release (section 9) ---------- */
-// One record per request, raised by Development and confirmed by the Dev Leader, R&D Chief and PM (see requests.js).
+// One record per request, raised by Development and signed by the paper chain (chainOf in requests.js).
 // `qa` is the request open on screen.
-// step: leader, chief, review (the PM), returned, forwarded, testing, verify, fix, closed, approved, deploying, released, failed
+// step: confirm (being signed: r.at is the signer), returned, rejected, forwarded, testing, verify, fix, closed, approved, deploying, released, failed
 const qaItem = (id, name, tester, result, attempts = [], verified = false, remark = "") => ({ id, name, inScope: true, tester, result, remark, attempts, verified });
 db.qaRequests ||= [
   { id: "FQA03-2026-027", form: "FQA03", build: "Release", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedBy: "Officer A", requestedOn: "2026-12-08", neededBy: "2026-12-09", note: "Hotfix: please test today", step: "released", ref: "IDS-UAT-0415",
@@ -67,10 +68,79 @@ db.qaRequests ||= [
   { id: "FQA03-2026-030", form: "FQA03", build: "Beta", betaNo: 2, missing: "Admin report screens", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedBy: "Officer A", requestedOn: "2026-12-10", neededBy: "2026-12-16", note: "Adds Export to Excel since Beta 1", step: "testing", ref: "IDS-UAT-0415", decision: null, approvalDoc: "", failReason: "",
     items: [qaItem("I-01", "Export to Excel", "QA Tester A", "Pass", ["#1 Pass"]), qaItem("I-02", "Monthly report totals (regression)", "QA Tester B", "Not Tested")],
     log: [["11 Dec 2026, 09:30", "QA Leader", "Testers assigned; UAT testing started"], ["10 Dec 2026, 16:00", "Project Manager", "Forwarded to QA"], ["10 Dec 2026, 11:00", "Dev Leader", "Submitted FQA03 (Beta 2) to the PM Team. UAT reference: IDS-UAT-0415"]] },
+  // Beta 3 of the same version, signed by R&D and the PM; the QA Leader has to receive it.
+  { id: "FQA03-2026-034", form: "FQA03", build: "Beta", betaNo: 3, missing: "", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedBy: "Officer A", requestedOn: "2026-12-15", neededBy: "2026-12-22", note: "Admin report screens only", step: "confirm", at: "recv", ref: "IDS-UAT-0422", priority: "Normal",
+    decision: null, approvalDoc: "", failReason: "", items: [qaItem("I-01", "Admin report screens", "", "Not Tested")],
+    log: [["15 Dec 2026, 09:40", "Dev Leader", "Sent FQA03 (Beta 3) for signatures. UAT reference: IDS-UAT-0422"]] },
   { id: "FQA04-2026-033", form: "FQA04", build: "Release", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedBy: "Officer A", requestedOn: "2026-12-13", neededBy: "2026-12-17", note: "Label changes only, no logic", step: "chief", confirms: { leader: { by: "Officer A", on: "2026-12-13" } }, ref: "IDS-UAT-0420", decision: null, approvalDoc: "", failReason: "",
     items: [qaItem("I-01", "Spelling of the report filter labels (KH)", "", "Not Tested"), qaItem("I-02", "Export button caption", "", "Not Tested")],
     log: [["13 Dec 2026, 10:15", "Developer Leader", "Submitted FQA04 for confirmation (next: R&D Chief). UAT reference: IDS-UAT-0420"]] },
 ];
+// Every case of the QA route, added to saved data too. fill / fillWith: as for DB_SAMPLES (requests.js).
+const qaSampleReport = (id, on, items, paper) => ({ id, on, by: "QA Chief A", items: items.map((i) => ({ id: i.id, name: i.name, tester: i.tester, attempts: [...i.attempts], result: i.result })), ...(paper ? { paper } : {}) });
+const signedRqa05 = (ddOn, dirOn, ref, note = "") => ({ outcome: "Approved", by: "Deputy Director, Director", on: dirOn, dd: { by: "Deputy Director B", outcome: "Approved", on: ddOn, comment: "" }, dir: { by: "Director", outcome: "Approved", on: dirOn, comment: note }, ref, note, recordedBy: "Project Manager", recordedOn: dirOn });
+const qaSample = (o) => ({ build: "Release", ticket: "", requestedBy: "Officer A", decision: null, approvalDoc: "", failReason: "", at: "", fill: "", log: [], ...o });
+const QA_SAMPLES = (() => {
+  const pass = (id, name, tester, attempts = ["#1 Pass"]) => qaItem(id, name, tester, "Pass", attempts, true);
+  const i46 = [pass("I-01", "Open the arrears screens for Phnom Penh", "QA Tester A"), pass("I-02", "Add the Phnom Penh office to the notice letters", "QA Tester A", ["#1 Fail", "#2 Pass"]), pass("I-03", "Email to the taxpayer on receipt of the notice", "QA Tester B", ["#1 Fail", "#2 Pass"]), pass("I-04", "Index on the arrears table", "QA Tester B")];
+  const i50 = [pass("I-01", "Wording of the payment history labels (KH)", "QA Tester A")];
+  const i43 = [pass("I-01", "Admin user list", "QA Tester B"), pass("I-02", "Admin audit log", "QA Tester B")];
+  const i45 = [pass("I-01", "Staff records: add and edit", "QA Tester A")];
+  const i47 = [pass("I-01", "Footer link captions", "QA Tester A")];
+  const i48 = [pass("I-01", "Menu names (KH)", "QA Tester B")];
+  const i49 = [pass("I-01", "Online filing", "QA Tester A"), pass("I-02", "Payment", "QA Tester B")];
+  return [
+    // Waiting for each signer in turn.
+    qaSample({ id: "FQA03-2026-035", form: "FQA03", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-14", neededBy: "2026-12-24", note: "Certificate PDF with QR code", step: "confirm", at: "dd", fill: "dd", priority: "Urgent", ref: "IDS-UAT-0423",
+      items: [qaItem("I-01", "Certificate request form", "", "Not Tested"), qaItem("I-02", "Certificate PDF with QR code", "", "Not Tested")], log: [["14 Dec 2026, 10:00", "Dev Leader", "Sent FQA03 for signatures. UAT reference: IDS-UAT-0423"]] }),
+    qaSample({ id: "FQA03-2026-036", form: "FQA03", build: "Beta", betaNo: 1, missing: "Payment history screen", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-15", neededBy: "2026-12-23", note: "New sign-in and profile screens", step: "confirm", at: "pm", fill: "pm", ref: "IDS-UAT-0424",
+      items: [qaItem("I-01", "Sign-in with the taxpayer ID", "", "Not Tested"), qaItem("I-02", "Profile screen", "", "Not Tested")], log: [["15 Dec 2026, 09:00", "Dev Leader", "Sent FQA03 (beta build) for signatures. UAT reference: IDS-UAT-0424"]] }),
+    qaSample({ id: "FQA04-2026-037", form: "FQA04", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-15", neededBy: "2026-12-19", note: "Error message wording on the sign-in page", step: "confirm", at: "tdeputy", fill: "tdeputy", ref: "IDS-UAT-0426",
+      items: [qaItem("I-01", "Sign-in error message (KH and EN)", "", "Not Tested")], log: [["15 Dec 2026, 14:00", "Dev Leader", "Sent FQA04 for signatures. UAT reference: IDS-UAT-0426"]] }),
+    // The QA deputy chief disagreed; the QA Chief decides.
+    qaSample({ id: "FQA03-2026-038", form: "FQA03", version: "Receiving Payment System v1.2", requestedOn: "2026-12-11", neededBy: "2026-12-21", note: "Counter payment and receipt", step: "confirm", at: "tchief", fill: "tchief", ref: "IDS-UAT-0421",
+      fillWith: { tdeputy: { outcome: "Disagree", comment: "No receipt printer on UAT yet; QA cannot test the receipt until ITIB installs one" } },
+      items: [qaItem("I-01", "Pay by card at the counter", "", "Not Tested"), qaItem("I-02", "Printed receipt", "", "Not Tested")], log: [["11 Dec 2026, 11:00", "Dev Leader", "Sent FQA03 for signatures. UAT reference: IDS-UAT-0421"]] }),
+    // Returned to Development: by the QA Leader on receipt, and after the Deputy Director rejected it.
+    qaSample({ id: "FQA04-2026-039", form: "FQA04", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-09", neededBy: "2026-12-12", note: "Certificate title wording", step: "returned", fill: "recv", ref: "IDS-UAT-0417", reason: "The UAT link IDS-UAT-0417 does not open; redeploy and send again", returnedBy: "QA Leader", returnedOn: "2026-12-10",
+      items: [qaItem("I-01", "Certificate title (KH)", "", "Not Tested")], log: [["10 Dec 2026, 09:10", "QA Leader", "Returned to Development: the UAT link IDS-UAT-0417 does not open"]] }),
+    qaSample({ id: "FQA04-2026-040", form: "FQA04", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-12-12", neededBy: "2026-12-15", note: "Leave type names", step: "returned", fill: "pm", ref: "IDS-UAT-0418",
+      fillWith: { dd: { outcome: "Rejected", comment: "Put it in the release request FQA03-2026-031 instead of a separate update" } }, reason: "Rejected: Put it in the release request FQA03-2026-031 instead of a separate update", returnedBy: "Deputy Director", returnedOn: "2026-12-13",
+      items: [qaItem("I-01", "Leave type names (KH)", "", "Not Tested")], log: [["13 Dec 2026, 15:00", "Deputy Director A", "Rejected: put it in FQA03-2026-031"]] }),
+    // In QA: waiting for testers, fixing, waiting for verification.
+    qaSample({ id: "FQA03-2026-041", form: "FQA03", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-12", neededBy: "2026-12-22", note: "Release v2.1 after the beta", step: "forwarded", ref: "IDS-UAT-0420",
+      items: [qaItem("I-01", "Taxpayer sign-in", "", "Not Tested"), qaItem("I-02", "File a monthly return", "", "Not Tested")], log: [["16 Dec 2026, 10:00", "QA Chief A", "Approved; QA assigns the testers"]] }),
+    qaSample({ id: "FQA04-2026-042", form: "FQA04", version: "Receiving Payment System v1.2", requestedOn: "2026-12-08", neededBy: "2026-12-12", note: "Receipt footer wording", step: "fix", ref: "IDS-UAT-0414",
+      items: [qaItem("I-01", "Receipt footer (KH)", "QA Tester B", "Fail", ["#1 Fail"], false, "D-22: the footer still shows the old hotline number")],
+      log: [["11 Dec 2026, 16:00", "QA Leader A", "Verified results; fix and retest needed for I-01"]] }),
+    qaSample({ id: "FQA04-2026-044", form: "FQA04", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-10", neededBy: "2026-12-16", note: "Button captions", step: "verify", ref: "IDS-UAT-0419",
+      items: [qaItem("I-01", "Print button caption", "QA Tester A", "Pass"), qaItem("I-02", "Cancel button caption", "QA Tester A", "Pass")], log: [["16 Dec 2026, 15:00", "QA Tester A", "Results sent for QA Leader verification"]] }),
+    // RQA05 issued: signed on paper by the QA Chief, the Deputy Director and the Director, then recorded by the PM.
+    qaSample({ id: "FQA03-2026-046", form: "FQA03", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-11-27", neededBy: "2026-12-03", note: "Arrears screens and notices for Phnom Penh", step: "closed", ref: "IDS-UAT-0410", priority: "Emergency", items: i46,
+      report: qaSampleReport("RQA05-2026-046", "2026-12-03", i46, { lead: "QA Tester A", from: "2026-11-27", to: "2026-12-03", hours: "", builtOn: "2026-11-26", grade: "Fair", tx: { total: 22, pass: 20, low: 0, minor: 1, major: 1, critical: 0 },
+        items: [{ id: "I-01", grade: "Good", comment: "" }, { id: "I-02", grade: "Good", comment: "" }, { id: "I-03", grade: "Fair", comment: "Fixed: the email was not sent after the receipt was recorded" }, { id: "I-04", grade: "Good", comment: "" }] }),
+      log: [["3 Dec 2026, 16:00", "QA Chief A", "Verified all Pass and closed UAT. RQA05-2026-046 issued; waiting for management's production approval"]] }),
+    qaSample({ id: "FQA03-2026-045", form: "FQA03", build: "Beta", betaNo: 1, missing: "Payroll inputs", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-11-20", neededBy: "2026-11-27", note: "Staff records only", step: "closed", ref: "IDS-UAT-0401", items: i45,
+      report: { ...qaSampleReport("RQA05-2026-045", "2026-11-27", i45), beta: true }, log: [["27 Nov 2026, 15:00", "QA Chief A", "Verified all Pass and closed UAT. RQA05-2026-045 issued for the beta build"]] }),
+    qaSample({ id: "FQA03-2026-043", form: "FQA03", version: "Tax on Income - ToI e-Filing (Admin) v1.0", requestedOn: "2026-11-10", neededBy: "2026-11-20", note: "Admin screens", step: "closed", ref: "IDS-UAT-0395", items: i43, report: qaSampleReport("RQA05-2026-043", "2026-11-19", i43),
+      decision: { outcome: "Not approved", by: "Deputy Director B", on: "2026-11-21", dd: { by: "Deputy Director B", outcome: "Not approved", on: "2026-11-21", comment: "The project is on hold; deploy it when it restarts" }, ref: "", note: "The project is on hold; deploy it when it restarts", recordedBy: "Project Manager", recordedOn: "2026-11-22" },
+      log: [["22 Nov 2026, 09:00", "Project Manager", "Recorded the signed RQA05-2026-043: Deputy Director B not approved; the project is on hold"]] }),
+    // Approved, deploying, failed and released.
+    qaSample({ id: "FQA04-2026-047", form: "FQA04", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-01", neededBy: "2026-12-05", note: "Footer links", step: "approved", ref: "IDS-UAT-0405", items: i47,
+      report: qaSampleReport("RQA05-2026-047", "2026-12-04", i47), decision: signedRqa05("2026-12-08", "2026-12-10", "DT 2026/1290"),
+      log: [["10 Dec 2026, 16:00", "Project Manager", "Recorded the signed RQA05-2026-047: approved"]] }),
+    qaSample({ id: "FQA04-2026-048", form: "FQA04", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-02", neededBy: "2026-12-06", note: "Menu names", step: "deploying", ref: "IDS-UAT-0406", items: i48,
+      report: qaSampleReport("RQA05-2026-048", "2026-12-05", i48), decision: signedRqa05("2026-12-09", "2026-12-11", "DT 2026/1295"),
+      log: [["17 Dec 2026, 08:30", "ITIB Deployment Team", "Production deployment started"]] }),
+    qaSample({ id: "FQA03-2026-049", form: "FQA03", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", requestedOn: "2026-10-20", neededBy: "2026-10-30", note: "Release v2.0", step: "failed", ref: "IDS-UAT-0380", failReason: "The production database migration timed out; rolled back to v1.9",
+      items: i49, report: qaSampleReport("RQA05-2026-049", "2026-10-29", i49), decision: signedRqa05("2026-10-30", "2026-11-02", "DT 2026/1150"),
+      log: [["3 Nov 2026, 22:00", "ITIB Deployment Team", "Production deployment failed: the database migration timed out; rolled back"]] }),
+    qaSample({ id: "FQA04-2026-050", form: "FQA04", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", requestedOn: "2026-11-05", neededBy: "2026-11-10", note: "Payment history labels", step: "released", ref: "IDS-UAT-0386", items: i50,
+      report: qaSampleReport("RQA05-2026-050", "2026-11-09", i50, { lead: "QA Tester A", from: "2026-11-06", to: "2026-11-09", hours: "6", builtOn: "2026-11-05", grade: "Very good", tx: { total: 4, pass: 4, low: 0, minor: 0, major: 0, critical: 0 }, items: [{ id: "I-01", grade: "Very good", comment: "" }] }),
+      decision: signedRqa05("2026-11-10", "2026-11-12", "DT 2026/1170", "Deploy after office hours"), log: [["13 Nov 2026, 19:00", "ITIB Deployment Team", "Production deployment released"]] }),
+  ];
+})();
+for (const r of QA_SAMPLES) if (!db.qaRequests.some((x) => x.id === r.id)) db.qaRequests.push(r);
 let qa = db.qaRequests[0];
 const scope = () => qa.items.filter((i) => i.inScope);
 
@@ -80,30 +150,7 @@ function qaMove(step, message) {
   qa.log.unshift([now(), ROLES[role], esc(message)]);
   go("qarequest");
 }
-function qaSubmit() {
-  const ref = val("qaRef");
-  const picked = qa.items.filter((i) => document.getElementById("pick-" + i.id).checked);
-  if (!ref || !picked.length) return alert("Select at least one item and enter the UAT deployment reference.");
-  qa.items.forEach((i) => (i.inScope = picked.includes(i)));
-  qa.ref = ref;
-  const first = startConfirms(qa, ROLES[role]);
-  qaMove(first.qa, `${qa.step === "returned" ? "Resubmitted" : "Submitted"} QA Request for confirmation (next: ${first.label})`);
-}
-// The Dev Leader, then the R&D Chief, then the PM confirm the request; the PM's confirmation forwards it to QA.
-function qaConfirm() {
-  const i = QA_CONFIRM_STEPS.indexOf(qa.step), c = CONFIRMERS[i], next = CONFIRMERS[i + 1];
-  if (!canConfirm(c)) return;
-  stampConfirm(qa, c);
-  logAdmin(`Confirmed ${qa.id} as ${c.label}`, currentPage);
-  qaMove(next ? next.qa : "forwarded", next ? `Confirmed by the ${c.label}; sent to the ${next.label}` : "Confirmed by the PM and forwarded to QA");
-}
-function qaReturn() {
-  const note = val("qaNote"), c = CONFIRMERS[QA_CONFIRM_STEPS.indexOf(qa.step)];
-  if (!note) return alert("Enter a comment for Development.");
-  qa.note = note;
-  qa.returnedBy = c?.label || "";
-  qaMove("returned", `Returned to Development by the ${c?.label || "reviewer"}: ${note}`);
-}
+// Signing (reqSignDialog) and returning (reqReturnDialog) are in requests.js, shared with DB requests.
 function qaResult(index, result) {
   const item = qa.items[index];
   const remark = val("remark-" + item.id);
@@ -124,8 +171,7 @@ function qaVerify() {
   });
   const failed = scope().filter((i) => i.result === "Fail");
   if (failed.length) return qaMove("fix", "Verified results; fix and retest needed for " + failed.map((i) => i.id).join(", "));
-  makeRqa05();
-  qaMove("closed", `Verified all Pass and closed UAT. ${qa.report.id} issued${isBeta(qa) ? " for the beta build; deploy it or keep it as a test build" : "; waiting for management's production approval"}`);
+  rqa05Dialog(); // QA completes the result report; issuing it closes UAT
 }
 function qaRetest() {
   const ref = val("qaRef");
@@ -142,17 +188,25 @@ function qaKeepBeta() {
   qa.log.unshift([now(), ROLES[role], "Kept the beta as a test build: no deployment"]);
   logAdmin(`${qa.id} kept as a test build`, currentPage);
 }
-// Management approves the production release outside the system (the Secretary announces it on Telegram); the PM records it.
+// The result report (RQA05, for FQA03 and FQA04 alike) is signed on paper: the QA Chief, the Deputy Director covering
+// Quality Assurance, then the Director. Once it is signed, the PM records both decisions and the dates they signed.
+// It goes to production only if both approve. A Deputy Director who does not approve stops it before the Director.
 function qaDecide(form) {
-  const outcome = form.outcome.value, on = form.on.value, note = form.note.value.trim();
-  if (!on || on > today()) return alert("Enter the date management decided. It cannot be in the future.");
-  if (outcome !== "Approved" && !note) return alert("Give the reason management gave.");
-  qa.decision = { outcome, by: form.by.value, on, ref: form.ref.value.trim(), note, recordedBy: ROLES[role], recordedOn: today() };
-  const line = `${outcome} by ${qa.decision.by} on ${shortDate(on)}${qa.decision.ref ? " · " + qa.decision.ref : ""}${note ? " — " + note : ""}`;
-  logAdmin(`Recorded production decision for ${qa.id}: ${line}`, currentPage);
-  qaMove(outcome === "Approved" ? "approved" : "closed", "Recorded management decision: " + line);
+  const dd = { by: ddOf("Quality Assurance") || "Deputy Director", outcome: form.dd_outcome.value, on: form.dd_on.value, comment: "" };
+  const dir = dd.outcome === "Approved" ? { by: "Director", outcome: form.dir_outcome.value, on: form.dir_on.value, comment: "" } : null;
+  const note = form.note.value.trim(), ref = form.ref.value.trim(), paper = qa.report?.id || "RQA05";
+  if (!dd.on || dd.on > today() || (dir && (!dir.on || dir.on > today()))) return alert("Enter the date each one signed. It cannot be in the future.");
+  if (qa.report && dd.on < qa.report.on) return alert(`The Deputy Director cannot sign before ${paper} was issued (${shortDate(qa.report.on)}).`);
+  if (dir && dir.on < dd.on) return alert("The Director signs after the Deputy Director.");
+  const outcome = dd.outcome === "Approved" && dir?.outcome === "Approved" ? "Approved" : "Not approved";
+  if (outcome !== "Approved" && !note) return alert(`Give the reason written on ${paper}.`);
+  (dir || dd).comment = note;
+  qa.decision = { outcome, by: dir ? "Deputy Director, Director" : dd.by, on: (dir || dd).on, dd, ...(dir ? { dir } : {}), ref, note, recordedBy: ROLES[role], recordedOn: today() };
+  const line = `${dd.by} ${dd.outcome.toLowerCase()} on ${shortDate(dd.on)}${dir ? `, Director ${dir.outcome.toLowerCase()} on ${shortDate(dir.on)}` : ""}${ref ? " · " + ref : ""}${note ? " — " + note : ""}`;
+  logAdmin(`Recorded the signed ${paper} for ${qa.id}: ${line}`, currentPage);
+  qaMove(outcome === "Approved" ? "approved" : "closed", `Recorded the signed ${paper}: ${line}`);
 }
-const qaDecisionText = () => qa.decision ? `${esc(qa.decision.by)}, ${shortDate(qa.decision.on)}${qa.decision.ref ? " · " + esc(qa.decision.ref) : ""}` : "";
+const qaDecisionText = () => qa.decision?.outcome ? `${esc(qa.decision.by)}, ${shortDate(qa.decision.on)}${qa.decision.ref ? " · " + esc(qa.decision.ref) : ""}` : "";
 function qaUpload() {
   const file = document.getElementById("approvalFile").files[0];
   if (!file) return alert("Choose the approval document.");
@@ -171,16 +225,11 @@ function qaActions() {
   switch (qa.step) {
     case "draft":
     case "returned":
-      return only(["devlead", "devmember"],
-        (qa.step === "returned" ? `<div class="notice">${qa.returnedBy ? `${esc(qa.returnedBy)}'s` : "Returned with this"} comment: ${esc(qa.note)}</div>` : "") +
-        `<div class="checklist">${qa.items.map((i) => `<label class="check"><input type="checkbox" id="pick-${i.id}" ${i.inScope ? "checked" : ""}> ${i.id} ${i.name}${i.desc ? `<small class="en">${esc(i.desc)}</small>` : ""}</label>`).join("")}</div><br>` +
-        refField("UAT deployment reference (Infrastructure Deployment System)") +
-        button(qa.step === "returned" ? "Resubmit for confirmation" : "Submit for confirmation", "qaSubmit()", true));
-    case "leader":
-    case "chief":
-    case "review": {
-      const c = CONFIRMERS[QA_CONFIRM_STEPS.indexOf(qa.step)];
-      return `<p>${confirmChain(qa)}</p>` + only(c.roles, `<div class="field"><label>Comment (required to return)</label><textarea id="qaNote" rows="2"></textarea></div>${button(c.key === "pm" ? "Confirm and forward to QA" : `Confirm as ${c.label}`, "qaConfirm()", true)} ${button("Return to Development", "qaReturn()")}`);
+      return (qa.step === "returned" ? `<div class="notice">Returned by the ${esc(qa.returnedBy || "reviewer")}${qa.returnedOn ? ` on ${shortDate(qa.returnedOn)}` : ""}: ${esc(qa.reason || qa.note || "")}</div>` : "") +
+        only(["devlead", "devmember"], button("Revise the form and resubmit", `requestDialog('${qa.form}','${qa.id}')`, true));
+    case "confirm": {
+      const s = stepOf(qa);
+      return `<p>${confirmChain(qa)}</p>` + (canSignStep(s) ? `${button(s.key === "recv" ? "Receive" : s.key === "pm" ? "Final review" : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${button("Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
     }
     case "forwarded":
       return only(["qalead", "qachief"],
@@ -196,14 +245,15 @@ function qaActions() {
       if (isBeta(qa) && qa.keptAsTest) return `<div class="notice">Kept as a test build on ${shortDate(qa.keptAsTest)}: not deployed. The Development Leader sends a release request (FQA03) when the whole scope is ready.</div>`;
       return (isBeta(qa) ? `<div class="notice">Beta build: part of the version's scope. Deploy it only if management approves deploying this beta; otherwise keep it as a test build.</div>` +
         (allowed("decide") ? `<p>${button("Keep as test build (no deployment)", "qaKeepBeta()")}</p>` : "") : "") +(qa.decision?.outcome === "Not approved" ? `<div class="notice">Management did not approve the release (${qaDecisionText()}): ${esc(qa.decision.note)}</div>` : "") +
-        (allowed("decide") ? `<form class="recform" onsubmit="event.preventDefault();qaDecide(this)" onchange="this.note.required=this.outcome.value!=='Approved'">
-        <p class="muted">Management approves the production release (the Secretary announces it on Telegram). Record what they decided and the date they decided it.</p>
-        <div class="formgrid"><div class="field wide"><label>Outcome <b class="req">*</b></label><div class="chips">${["Approved", "Not approved"].map((v, i) => `<label class="chip"><input type="radio" name="outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("")}</div></div>
-        <div class="field"><label>Decided by <b class="req">*</b></label><select name="by">${MANAGEMENT.map((m) => `<option>${m}</option>`).join("")}</select></div>
-        <div class="field"><label>Date of the decision <b class="req">*</b></label><input type="date" name="on" required max="${today()}" value="${today()}"></div>
-        <div class="field wide"><label>Reference <em>optional</em></label><input name="ref" placeholder="Telegram message 14 Dec 09:12 · DT 2026/1201"></div>
-        <div class="field wide"><label>Reason or note <em>required if not approved</em></label><textarea name="note" rows="2"></textarea></div></div>
-        <button class="btn primary">Record decision</button></form>` : `<p class="muted">Waiting for the PM to record management's decision.</p>`);
+        (allowed("decide") ? `<form class="recform" onsubmit="event.preventDefault();qaDecide(this)" onchange="this.querySelectorAll('.dirpart').forEach((x)=>x.hidden=this.dd_outcome.value!=='Approved')">
+        <p class="muted">QA prints ${esc(qa.report?.id || "the RQA05")} and takes it for signature: the QA Chief, the Deputy Director${ddOf("Quality Assurance") ? ` (${esc(ddOf("Quality Assurance"))})` : ""}, then the Director. Once the paper is signed, record what they decided and the dates they signed.</p>
+        <div class="formgrid"><div class="field"><label>Deputy Director <b class="req">*</b></label><div class="chips">${["Approved", "Not approved"].map((v, i) => `<label class="chip"><input type="radio" name="dd_outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("")}</div></div>
+        <div class="field"><label>Date signed <b class="req">*</b></label><input type="date" name="dd_on" max="${today()}" value="${today()}"></div>
+        <div class="field dirpart"><label>Director <b class="req">*</b></label><div class="chips">${["Approved", "Not approved"].map((v, i) => `<label class="chip"><input type="radio" name="dir_outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("")}</div></div>
+        <div class="field dirpart"><label>Date signed <b class="req">*</b></label><input type="date" name="dir_on" max="${today()}" value="${today()}"></div>
+        <div class="field wide"><label>Reference <em>optional</em></label><input name="ref" placeholder="DT 2026/1201 · scanned RQA05 on the share drive"></div>
+        <div class="field wide"><label>Instructions or reason <em>required if not approved</em></label><textarea name="note" rows="2"></textarea></div></div>
+        <button class="btn primary">Record the signed RQA05</button></form>` : `<p class="muted">Waiting for the RQA05 to be signed on paper; the PM then records the decision.</p>`);
     case "approved":
       return only(["deploy", "deplead"], button("Start production deployment", "qaMove('deploying','Production deployment started')", true));
     case "deploying":
@@ -218,10 +268,12 @@ function qaActions() {
 function qaPage() {
   if (!ui.qaOpen || !db.qaRequests.some((r) => r.id === ui.qaOpen)) return qaRequestsList();
   qa = db.qaRequests.find((r) => r.id === ui.qaOpen);
-  const stages = [qa.form, "Dev Leader", "R&D Chief", "PM", "UAT Testing", "QA Verification", "UAT Closed · RQA05", ...(qa.keptAsTest ? [] : ["Mgmt Approval", "Production"])];
-  const at = { draft: 0, returned: 0, leader: 1, chief: 2, review: 3, forwarded: 4, testing: 4, fix: 4, verify: 5, closed: 7, approved: 8, deploying: 8, failed: 8, released: 9 }[qa.step];
-  const requestStatus = { draft: "Draft", leader: "Waiting for Dev Leader", chief: "Waiting for R&D Chief", review: "Waiting for PM", returned: "Returned to Development" }[qa.step] || "Forwarded to QA";
-  const uat = { forwarded: "Awaiting QA", testing: "Testing In Progress", fix: "Retest Required", verify: "Awaiting QA Leader Verification" }[qa.step] || (at >= 7 ? "UAT Closed" : "Not Started");
+  // The form, each signer of the chain, then UAT, the result report, management's approval and production.
+  const chain = chainOf(qa), base = chain.length + 1;
+  const stages = [qa.form, ...chain.map((s) => s.short), "UAT Testing", "QA Verification", "UAT Closed · RQA05", ...(qa.keptAsTest ? [] : ["Mgmt Approval", "Production"])];
+  const at = qa.step === "confirm" ? 1 + chain.findIndex((x) => x.key === qa.at) : { draft: 0, returned: 0, rejected: 0, forwarded: base, testing: base, fix: base, verify: base + 1, closed: base + 3, approved: base + 4, deploying: base + 4, failed: base + 4, released: base + 5 }[qa.step];
+  const requestStatus = qa.step === "confirm" ? qaStage(qa) : { draft: "Draft", returned: "Returned to Development", rejected: "Rejected" }[qa.step] || "Forwarded to QA";
+  const uat = { forwarded: "Awaiting QA", testing: "Testing In Progress", fix: "Retest Required", verify: "Awaiting QA Leader Verification" }[qa.step] || (at >= base + 2 ? "UAT Closed" : "Not Started");
   const prod = qa.keptAsTest ? "Not deployed (test build)" : { closed: qa.decision?.outcome === "Not approved" ? "Not approved" : "Pending Approval from Management", approved: "Approved", deploying: "Deploying", released: "Released", failed: "Failed" }[qa.step] || "Not Started";
   // Unverified results are visible to QA only.
   const qaSide = ["admin", "tester", "qalead", "qachief"].includes(role);
@@ -242,7 +294,7 @@ function qaPage() {
     `<section class="panel"><div class="stage">${stages.map((s, n) => `<span class="${n < at ? "done" : n === at ? "current" : ""}">${s}</span>`).join("")}</div></section>` +
     `<div class="cards">${metric("QA Request", status(requestStatus), qa.ref ? "UAT ref: " + esc(qa.ref) : "Not submitted")}${metric("UAT Testing", status(uat), scope().length + " items in scope")}${metric("Production", status(prod), qa.decision ? qaDecisionText() : "Executed by ITIB")}${metric("Your role", ROLES[role], "Change at the top right")}</div>` +
     panel("Scope under test", sampleRows([["Item", "Feature / Task", "Tester", "Result", "Verified attempts", "Remark"], ...rows])) +
-    rqa05Panel(qa) + panel("Next action", qaActions()) + upload +
+    paperPanel(qa) + rqa05Panel(qa) + panel("Next action", qaActions()) + upload +
     panel("Audit history", qa.log.length ? sampleRows([["Time", "User role", "Action"], ...qa.log]) : `<div class="empty">No activity yet.</div>`);
 }
 

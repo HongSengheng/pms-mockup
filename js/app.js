@@ -8,10 +8,11 @@ const LABELS = {
   instruction: "Release & Handover / Instruction", media: "Release & Handover / Media", training: "Release & Handover / Training", deployment: "Release & Handover / Deployment", signoff: "Release & Handover / Project Sign-off", signoffdetail: "Release & Handover / Project Sign-off / Review",
   pm: "Project Control / Project Management", documents: "Project Control / Document Tracking", timesheet: "Project Control / Timesheet",
   managementreport: "Reports / Management", adminreport: "Reports / Admin & Data Quality",
-  officers: "Administration / Officers", bureaus: "Administration / Bureaus", systemsettings: "Administration / System Settings",
+  officers: "Administration / Officers & Roles", bureaus: "Administration / Bureaus & Deputies", systemsettings: "Administration / System Settings",
 };
 // Screens that are now tabs inside another menu item: [menu page, tab group, tab name].
-const TAB_PAGES = { jenkins: ["dev", "Development", "Build & Deploy"], qarequest: ["qa", "Quality Assurance", "QA Requests & UAT"] };
+const TAB_PAGES = { jenkins: ["dev", "Development", "Build & Deploy"], qarequest: ["qa", "Quality Assurance", "QA Requests & UAT"],
+  roles: ["officers", "officers", "Roles & Permissions"], deputychiefs: ["bureaus", "bureaus", "Deputy Chiefs"], deputydirectors: ["bureaus", "bureaus", "Deputy Directors"] };
 // Detail screens keep their parent menu item highlighted.
 const MENU_PARENT = { workspace: "projectversion", versiondetail: "projectversion", charterdetail: "charter", signoffdetail: "signoff" };
 let currentPage = "dashboard";
@@ -128,12 +129,12 @@ navMin(localStorage.getItem("dict-pms-navmin") === "1");
 
 const roleSelect = $("#role");
 // Grouped like the organization: management, then each bureau with its chief, team leaders and members.
-const roleGroups = [["Management", ["admin", ...MANAGEMENT_ROLES]], ...CHIEF_ROLES.map((c) => [`${CHIEF_BUREAU[c]} · ${bureaus.find((b) => b[0] === CHIEF_BUREAU[c])?.[1] || ""}`, Object.keys(ROLES).filter((r) => r === c || TEAM_ROLE_KEYS[teamOfRole(r)]?.[3] === CHIEF_BUREAU[c])])];
+const roleGroups = [["Management", ["admin", ...MANAGEMENT_ROLES, DEPUTY_ROLE]], ...CHIEF_ROLES.map((c) => [`${CHIEF_BUREAU[c]} · ${bureaus.find((b) => b[0] === CHIEF_BUREAU[c])?.[1] || ""}`, Object.keys(ROLES).filter((r) => r === c || TEAM_ROLE_KEYS[teamOfRole(r)]?.[3] === CHIEF_BUREAU[c])])];
 roleSelect.innerHTML = roleGroups.map(([label, list]) => `<optgroup label="${esc(label)}">${list.map((k) => `<option value="${k}">${esc(ROLES[k])}</option>`).join("")}</optgroup>`).join("");
 // A member role acts as one of its team's members, so the board knows which tasks are "own".
 const actSelect = $("#actas");
 function syncActAs() {
-  const names = isMemberRole() ? memberNames() : [];
+  const names = actAsNames();
   actSelect.hidden = !names.length;
   actSelect.innerHTML = names.map((n) => `<option ${n === actingAs() ? "selected" : ""}>${esc(n)}</option>`).join("");
 }
@@ -141,7 +142,7 @@ actSelect.addEventListener("change", () => {
   const saved = JSON.parse(localStorage.getItem("dict-pms-actas") || "{}");
   saved[role] = actSelect.value;
   localStorage.setItem("dict-pms-actas", JSON.stringify(saved));
-  go(currentPage);
+  go(canSeeMenu(MENU_PARENT[currentPage] || currentPage) ? currentPage : "dashboard"); // a deputy chief of another bureau has other team menus
 });
 roleSelect.addEventListener("change", () => {
   role = roleSelect.value;
@@ -150,7 +151,23 @@ roleSelect.addEventListener("change", () => {
   go(canSeeMenu(MENU_PARENT[currentPage] || currentPage) ? currentPage : "dashboard"); // a menu this role does not have: back to the Dashboard
 });
 
+// Samples for every use case, added once to saved data too (the saved arrays replace the samples on load).
+const CASE_SAMPLES = Object.fromEntries(Object.entries({
+  dbRequests: DB_SAMPLES.map((r) => r.id), qaRequests: QA_SAMPLES.map((r) => r.id), versions: ["VER-015"],
+  actions: ["AP-034", "AP-035", "AP-036", "AP-037"], unplanned: ["UP-014", "UP-015", "UP-016"], charters: ["CH-016", "CH-017"],
+  risks: ["RSK-003", "RSK-004"], tasks: ["TSK-038", "TSK-039"], documents: ["DOC-126", "DOC-127"], timesheets: ["TS-019"],
+}).map(([k, ids]) => [k, db[k].filter((r) => ids.includes(r.id))]));
+const CASE_PROJECT = { ...db.projects.find((p) => p.id === "SYS-010") };
 load();
+if (!db.samplesReviewAll) {
+  db.samplesReviewAll = true;
+  // QA samples first put on the paused Kiosk and TCMS-for-Officer projects now sit on active projects.
+  const moved = ["FQA03-2026-038", "FQA03-2026-041", "FQA04-2026-044", "FQA04-2026-048"];
+  db.qaRequests = db.qaRequests.filter((r) => !moved.includes(r.id));
+  for (const [k, rows] of Object.entries(CASE_SAMPLES)) for (const r of rows) if (!db[k].some((x) => x.id === r.id)) db[k].push(r);
+  const hometaxApp = db.projects.find((p) => p.id === "SYS-010");
+  if (hometaxApp && !hometaxApp.restarted && !hometaxApp.pause) Object.assign(hometaxApp, { health: CASE_PROJECT.health, healthReason: CASE_PROJECT.healthReason, restarted: CASE_PROJECT.restarted });
+}
 upgradeProjectLeads();
 // Data saved by an older version kept reference documents as text (file names or paths, one per line or comma-separated).
 for (const r of [...db.actions, ...db.unplanned]) {
@@ -178,10 +195,53 @@ if (db.roleModel !== 2) {
     else { if (o.access === "Deployment Officer") o.team = "Deployment"; o.access = OLD_ACCESS[o.access] || o.access; }
   }
   for (const d of OFFICER_DEFAULTS) if (!officers.some((o) => o.email === d.email)) officers.push({ ...d });
-  Object.assign(db, { permissions: permDefaults(), roleMap: { ...ROLE_MAP_DEFAULT }, menuAccess: menuDefaults(), roleModel: 2 });
+  Object.assign(db, { permissions: permDefaults(), menuAccess: menuDefaults(), roleModel: 2 });
 }
 for (const [r, pagesOf] of Object.entries(menuDefaults())) db.menuAccess[r] ||= pagesOf;
-for (const [a, r] of Object.entries(ROLE_MAP_DEFAULT)) db.roleMap[a] ||= r;
+// Deputy chiefs are their own role now (they confirm requests for the bureaus they manage), and the PM sets those bureaus.
+// The PM sets them in System Settings (Deputy chiefs tab), not on the Bureau List.
+if (db.menuAccess.pm && !db.deputiesInSettings) { db.deputiesInSettings = true; db.menuAccess.pm = db.menuAccess.pm.filter((p) => p !== "bureaus"); if (!db.menuAccess.pm.includes("systemsettings")) db.menuAccess.pm.push("systemsettings"); }
+if (db.permissions && !db.permissions.deputies) db.permissions.deputies = ["pm"];
+// The Deputy Director approves requests in the system, so they see the request menus.
+if (db.menuAccess.deputy && !db.ddApprovesRequests) { db.ddApprovesRequests = true; for (const p of ["dev", "db", "qa"]) if (!db.menuAccess.deputy.includes(p)) db.menuAccess.deputy.push(p); }
+// Deputy chiefs now cover projects their chief assigns (not whole bureaus); Deputy Directors cover teams, set by the PM.
+if (!db.deputiesPerProject) {
+  db.deputiesPerProject = true; delete db.deputyBureaus;
+  if (db.permissions) { db.permissions.deputies = [...CHIEF_ROLES]; db.permissions.ddteams ||= ["pm"]; }
+  for (const r of CHIEF_ROLES) if (db.menuAccess[r] && !db.menuAccess[r].includes("systemsettings")) db.menuAccess[r].push("systemsettings");
+  for (const d of OFFICER_DEFAULTS) if (!officers.some((o) => o.email === d.email)) officers.push({ ...d });
+}
+// Management, PMs and coordinators belong to no bureau.
+if (!db.managementNoBureau) { db.managementNoBureau = true; for (const o of officers) if (NO_BUREAU.includes(o.access)) Object.assign(o, { bureau: "", team: "" }); }
+// The Director sets the Deputy Directors' teams too.
+if (!db.directorSetsDdTeams) {
+  db.directorSetsDdTeams = true;
+  if (db.permissions?.ddteams && !db.permissions.ddteams.includes("director")) db.permissions.ddteams.push("director");
+  if (db.menuAccess.director && !db.menuAccess.director.includes("systemsettings")) db.menuAccess.director.push("systemsettings");
+}
+if (db.menuAccess.director && !db.directorApprovesFqa04) { db.directorApprovesFqa04 = true; if (!db.menuAccess.director.includes("qa")) db.menuAccess.director.push("qa"); }
+// Deputy chiefs and Deputy Directors have their own Administration menus now, not System Settings tabs.
+if (!db.deputyMenus) {
+  db.deputyMenus = true;
+  for (const [r, list] of Object.entries(db.menuAccess)) if (r !== "admin" && list.includes("systemsettings")) { list.splice(list.indexOf("systemsettings"), 1); for (const p of ["deputychiefs", "deputydirectors"]) if (!list.includes(p)) list.push(p); }
+  // Every bureau has deputy chiefs now: add the sample ones and their projects.
+  for (const d of OFFICER_DEFAULTS) if (d.access === "Deputy Bureau Chief" && !officers.some((o) => o.email === d.email)) officers.push({ ...d });
+  for (const [b, list] of Object.entries(DEPUTY_SEED)) if (!db.deputyProjects[b]) db.deputyProjects[b] = { ...list };
+}
+// Chiefs do not use the Deputy Directors page; a deputy chief gets their own bureau's team menus (narrowed by canSeeMenu).
+if (!db.deputyMenusByBureau) {
+  db.deputyMenusByBureau = true;
+  for (const r of CHIEF_ROLES) if (db.menuAccess[r]) db.menuAccess[r] = db.menuAccess[r].filter((p) => p !== "deputydirectors");
+  if (db.menuAccess[DEPUTY_ROLE]) for (const p of TEAM_PAGES) if (!db.menuAccess[DEPUTY_ROLE].includes(p)) db.menuAccess[DEPUTY_ROLE].push(p);
+}
+// Administration has three menus now: Officers & Roles, Bureaus & Deputies (deputy chiefs and Deputy Directors are tabs), System Settings.
+// Deputy chiefs say whether they also lead projects (most do).
+if (!db.adminMenusMerged) {
+  db.adminMenusMerged = true;
+  for (const list of Object.values(db.menuAccess)) if (list.some((p) => p === "deputychiefs" || p === "deputydirectors")) { for (const p of ["deputychiefs", "deputydirectors"]) if (list.includes(p)) list.splice(list.indexOf(p), 1); if (!list.includes("bureaus")) list.push("bureaus"); }
+  for (const d of OFFICER_DEFAULTS) { const o = officers.find((x) => x.email === d.email); if (o && d.access === "Deputy Bureau Chief" && o.access === d.access && o.leads === undefined && d.leads) Object.assign(o, { leads: true, team: d.team || o.team }); }
+}
+delete db.roleMap; // the account role → PMS role rule is fixed now
 // Projects now record managers instead of one PM, and an owner instead of a lead bureau.
 for (const p of db.projects) {
   if (p.pm !== undefined) { p.managers ||= p.pm === "To be assigned" ? "" : p.pm; delete p.pm; }
@@ -222,8 +282,12 @@ for (const so of db.signoffs) {
 for (const r of [...db.qaRequests].filter((x) => x.build === "Beta" && !x.betaNo).sort((a, b) => (a.requestedOn || "").localeCompare(b.requestedOn || ""))) r.betaNo = nextBetaNo(r.version);
 // Tasks: Completed is now Done, and Delayed is not a status any more (a late task shows a Late tag).
 for (const k of db.tasks) k.status = { Completed: "Done", Delayed: "In Progress" }[k.status] || k.status;
-// DB requests now pass the Dev Leader, R&D Chief and PM first: a saved "Submitted" one was already with the DB chief.
-for (const r of db.dbRequests) if (r.status === "Submitted") r.status = DB_WITH_CHIEF;
+// Requests follow the paper signers now (R&D deputy chief, R&D Chief, PM, then the receiving leader, deputy chief and chief).
+// Sample data covering every case: one project has no R&D deputy chief, so its requests skip that step.
+if (!db.samplesAllCases) { db.samplesAllCases = true; }
+// The "no R&D deputy chief" case lives on an active project (Receiving Payment System), not a paused one.
+if (!db.deputySamplesActive) { db.deputySamplesActive = true; const rd = db.deputyProjects?.["R&DB"]; if (rd) Object.assign(rd, { "Receiving Payment System": "", "GDT HomeTax / Cambodia Tax Administration System (Web)": "Deputy Chief D", "Tax Certificate Management System for Officer": "Deputy Chief A" }); }
+upgradeRequests();
 qa = db.qaRequests[0]; // the saved requests replace the samples
 seedMeetings();
 // Each ticket lists its teams in the SDLC team order.

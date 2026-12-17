@@ -255,6 +255,9 @@ pages.signoffdetail = () => {
 
 /* ---------- Print for signature (charter and sign-off are signed on paper) ---------- */
 // The page prints only the form (charter or sign-off), as on DICT's paper.
+// The General Department of Taxation seal, at the top of every paper form. Loaded early so it is ready when printing.
+const PS_LOGO = `<img class="ps-logo" src="img/gdt-logo.png" alt="General Department of Taxation">`;
+new Image().src = "img/gdt-logo.png";
 function printSheet(html) {
   let sheet = document.getElementById("printsheet");
   if (!sheet) { sheet = document.createElement("div"); sheet.id = "printsheet"; document.body.appendChild(sheet); }

@@ -56,9 +56,9 @@ const canAssign = (bureau) => canSetup() || CHIEF_BUREAU[role] === bureau;
 function fromQaRequest(a, v = sdlcVersion()) {
   // A beta build is tested early: it shows QA at work but never completes QA or leads to production.
   const mine = db.qaRequests.filter((x) => x.version === vName(v)), r = mine.filter((x) => !isBeta(x)).at(-1);
-  const betaTested = mine.some((x) => isBeta(x) && !["leader", "chief", "review", "returned"].includes(x.step));
+  const betaTested = mine.some((x) => isBeta(x) && !["confirm", "returned", "rejected"].includes(x.step));
   if (!r) return a.key === "qa" && betaTested ? "In Progress" : null;
-  if (a.key === "qa") return ["testing", "verify", "fix"].includes(r.step) || betaTested && ["leader", "chief", "review", "returned", "forwarded"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
+  if (a.key === "qa") return ["testing", "verify", "fix"].includes(r.step) || betaTested && ["confirm", "returned", "rejected", "forwarded"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
   if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[r.step] || "Not Started";
   return null;
 }

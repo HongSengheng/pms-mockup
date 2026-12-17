@@ -1248,3 +1248,53 @@ small.tlwarn { display: inline-block; margin-left: 4px; padding: 0 4px; border-r
 .picktable td:nth-child(2) { width: 170px; }
 .pickmore { margin-top: 12px; }
 .pickmore summary { cursor: pointer; color: var(--ink2, #5b6472); font-size: 13px; margin-bottom: 8px; }
+/* Request forms (DBR001, FQA03, FQA04) */
+.changetable input { width: 100%; }
+@media print {
+  .ps-formcode { margin-top: 4pt; font-weight: 700; }
+  .ps-decision { margin-top: 6pt; page-break-inside: avoid; }
+  .ps-decision th { width: 18%; }
+  .ps-decision td.ps-sigcell { width: 32%; height: 40pt; }
+  .ps-table td.ps-box { width: 40pt; text-align: center; font-size: 13pt; }
+  .ps-muted { color: #666; }
+  #printsheet h2 { page-break-after: avoid; break-after: avoid; }
+}
+/* RQA05 result report (print) */
+@media print {
+  .ps-tx td, .ps-tx th { text-align: center; }
+  .ps-tx td.ps-piecell { text-align: left; }
+  .ps-pie { vertical-align: middle; margin-right: 16pt; }
+  .ps-legend i { display: inline-block; width: 9pt; height: 9pt; margin: 0 3pt 0 8pt; vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ps-pie path, .ps-pie circle { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ps-signs2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24pt; margin-top: 18pt; }
+  .ps-signs1 { width: 55%; margin: 28pt auto 0; }
+  .ps-signbox { text-align: center; page-break-inside: avoid; }
+  .ps-signbox small { display: block; }
+  .ps-signbox p { margin: 6pt 0 2pt; }
+  .ps-cc { margin-top: 28pt; font-size: 9pt; }
+  .ps-cc ul { margin: 2pt 0 0 14pt; padding: 0; }
+  .ps-keep { page-break-after: avoid; break-after: avoid; }
+}
+/* The GDT seal in the paper forms' header */
+@media print {
+  .ps-logo { display: block; width: 62pt; height: 62pt; margin: 0 auto 4pt; }
+}
+
+/* Deputy chiefs by project: one bureau at a time, filter by deputy chief, bulk assign, pages of 50. */
+.deptools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:10px 0}
+.deptools label{display:flex;align-items:center;gap:6px;font-size:13px}
+.deptools input[type=search]{flex:1;min-width:220px;max-width:420px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;font:inherit}
+.depchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.depchip{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);cursor:pointer}
+.depchip b{margin-left:4px;font-variant-numeric:tabular-nums}
+.depchip.on{background:var(--go);border-color:var(--go);color:#fff}
+.depchip:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+.depbulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:34px;padding:6px 10px;margin-bottom:6px;border:1px dashed var(--line);border-radius:3px;font-size:13px}
+.depbulk>span{margin-right:auto}
+.deptable{width:100%;border-collapse:collapse;font-size:13px}
+.deptable th,.deptable td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.deptable thead th{border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--paper,#fff)}
+.deptable td:last-child select{min-width:180px}
+.deptable .pill{margin-left:6px}
+.deppager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:8px;font-size:13px}
+.deppager .muted{margin-right:auto}

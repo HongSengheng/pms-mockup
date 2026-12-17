@@ -33,6 +33,8 @@ const isMember = (r = role) => MEMBER_ROLES.includes(r);
 const PM_ROLES = ["pm", "coord"];
 const DIRECTOR_ROLES = ["director", "deputy"];
 const MANAGEMENT_ROLES = ["director", "deputy", "pm", "coord"];
+// Deputy chiefs: one role. The officer it acts as (top bar) covers the projects their chief assigns (db.deputyProjects).
+const DEPUTY_ROLE = "depchief";
 // Everyone who works in an SDLC team: chiefs, leaders and members.
 const TEAM_PEOPLE = [...CHIEF_ROLES, ...LEADER_ROLES, ...MEMBER_ROLES];
 const HEALTH = ["On Track", "At Risk", "Critical", "Not Assessed"];
@@ -52,7 +54,7 @@ const db = {
     { id: "SYS-007", code: "DICT-WEB-TCMO", nameKh: "ប្រព័ន្ធគ្រប់គ្រងវិញ្ញាបនបត្រពន្ធដារសម្រាប់មន្ត្រី", name: "Tax Certificate Management System for Officer", shortcut: "TCMO", platform: "Web", type: "Internal", owner: "DLT", targetUsers: "Internal officers", managers: "PM C", coordinators: "", health: "Not Assessed", pause: "On Hold", pausedOn: "2026-12-01", pausedBy: "Project Manager", pauseReason: "Waiting for the officer user list from the Tax Certificate office.", resumeOn: "2027-01-15" },
     { id: "SYS-008", code: "DICT-WEB-EMS", nameKh: "ប្រព័ន្ធគ្រប់គ្រងការចំណាយ", name: "Expense Management System", shortcut: "EMS", platform: "Web", type: "Internal", owner: "DAGA", targetUsers: "Internal officers", managers: "PM B", coordinators: "Coordinator B", health: "At Risk", healthReason: "Users asked for changes to the approval screens at the demo; BA is revising, so development cannot start yet.", healthOn: "2026-12-10", healthBy: "Project Manager" },
     { id: "SYS-009", code: "DICT-API-EAS", nameKh: "ប្រព័ន្ធសវនកម្មសហគ្រាស", name: "Enterprise Audit System", shortcut: "EAS", platform: "API", type: "Internal", owner: "DSMT", targetUsers: "Other agencies", managers: "PM C", coordinators: "", health: "Not Assessed" },
-    { id: "SYS-010", code: "DICT-APP-HOMETAX", nameKh: "ប្រព័ន្ធរដ្ឋបាលសារពើពន្ធកម្ពុជា (កម្មវិធីទូរស័ព្ទ)", name: "GDT HomeTax / Cambodia Tax Administration System (App)", shortcut: "HOMETAX", platform: "Mobile App", type: "External", owner: "DSMT", targetUsers: "Taxpayers, Public", managers: "PM B", coordinators: "Coordinator B", health: "On Track" },
+    { id: "SYS-010", code: "DICT-APP-HOMETAX", nameKh: "ប្រព័ន្ធរដ្ឋបាលសារពើពន្ធកម្ពុជា (កម្មវិធីទូរស័ព្ទ)", name: "GDT HomeTax / Cambodia Tax Administration System (App)", shortcut: "HOMETAX", platform: "Mobile App", type: "External", owner: "DSMT", targetUsers: "Taxpayers, Public", managers: "PM B", coordinators: "Coordinator B", health: "Critical", healthReason: "Six weeks behind after the suspension; the store review is not booked yet", restarted: { by: "IT Director", on: "2026-11-02", ref: "MoM 2 Nov 2026", recordedBy: "Project Manager", recordedOn: "2026-11-02", suspendedOn: "2026-09-21" } },
     { id: "SYS-011", code: "DICT-DESK-KIOSK", nameKh: "ម៉ាស៊ីនបង់ពន្ធតាមអនឡាញ", name: "Online Tax Payment Kiosk", shortcut: "KIOSK", platform: "Desktop", type: "External", owner: "DAGA", targetUsers: "Public", managers: "PM C", coordinators: "", health: "At Risk", pause: "Suspended", pausedOn: "2026-11-20", pausedBy: "Project Manager", pauseReason: "Director decision: stop until the new payment regulation is issued.", pauseRef: "DT 2026/1187 · MoM 19 Nov 2026", pauseBy: "IT Director", pauseDecidedOn: "2026-11-19" },
   ],
   versions: [
@@ -73,6 +75,7 @@ const db = {
     // Released on 27 Nov with no sign-off yet: the version Add Sign-off offers.
     { id: "VER-014", project: "Receiving Payment System", version: "v1.2", start: "2026-09-01", target: "2026-11-30", status: "In Progress", progress: 100 },
     { id: "VER-009", project: "Tax Certificate Management System for Officer", version: "v1.0", start: "2026-11-02", target: "2027-03-31", status: "In Progress", progress: 15 },
+    { id: "VER-015", project: "Tax Certificate Management System", version: "v1.8", start: "2026-12-08", target: "2027-02-26", status: "Planning", progress: 0 },
   ],
   actions: [
     { id: "AP-026", title: "កែលម្អរបាយការណ៍ ToI e-Filing", titleEn: "Improve ToI e-Filing reporting", priority: "High", start: "2026-11-05", target: "2027-01-20", actualStart: "2026-11-06", status: "In Progress", outcome: "Accurate reports", projects: ["Tax on Income - ToI e-Filing v1.3.3"],
@@ -191,6 +194,34 @@ const db = {
         { at: "2 Dec 2026, 09:00", by: "Project Manager", event: "Assigned to Development", detail: "Starts now, waiting for chief pick-up" },
         { at: "3 Dec 2026, 10:30", by: "Bureau Chief", event: "Development: picked up", detail: "GDT HomeTax / Cambodia Tax Administration System (Web): Project lead Officer A · Co-lead Officer D; Tax on Income - ToI e-Filing (Admin): Project lead Officer N" },
       ] },
+    // Every ticket status: AP-034 approved but not started, AP-035 completed, AP-036 on hold with its paused project, AP-037 waiting for its charter.
+    { id: "AP-034", title: "ធ្វើបច្ចុប្បន្នភាពទម្រង់លិខិតប្រកាស ToI e-Filing តាមច្បាប់ពន្ធឆ្នាំ ២០២៧", titleEn: "Update the ToI e-Filing return forms for the 2027 tax law", priority: "High", start: "2027-01-04", target: "2027-03-31", status: "Approved", outcome: "Return forms match the 2027 tax law", decisionOn: "2026-12-14", decidedBy: "IT Director", decisionRef: "MoM 14 Dec 2026", projects: [], assign: [],
+      history: [
+        { at: "2 Dec 2026, 09:00", by: "Project Manager", event: "Registered", detail: "Proposed for the 2027 Action Plan" },
+        { at: "14 Dec 2026, 16:00", by: "Project Manager", event: "Recorded management decision", detail: "Approved by IT Director on 14 Dec 2026 (MoM 14 Dec 2026)" },
+      ] },
+    { id: "AP-035", title: "ដាក់ឱ្យប្រើប្រាស់ HomeTax (គេហទំព័រ) v2.0", titleEn: "Release HomeTax (Web) v2.0", priority: "High", start: "2026-03-02", target: "2026-08-31", actualStart: "2026-03-02", actualFinish: "2026-11-20", status: "Completed", outcome: "HomeTax (Web) v2.0 on production", decisionOn: "2026-02-20", decidedBy: "IT Director", decisionRef: "MoM 20 Feb 2026", projects: ["GDT HomeTax / Cambodia Tax Administration System (Web) v2.0"],
+      assign: [{ team: "Development", status: "Done", leader: "Officer A", members: ["Officer D"], main: "Officer D", doneOn: "2026-08-14" }, { team: "Quality Assurance", status: "Done", leader: "QA Chief A", members: ["QA Tester A"], main: "QA Tester A", doneOn: "2026-11-12" }, { team: "Deployment", status: "Done", leader: "Deploy Officer A", members: [], main: "", doneOn: "2026-11-20" }],
+      history: [
+        { at: "20 Feb 2026, 15:00", by: "Project Manager", event: "Recorded management decision", detail: "Approved by IT Director on 20 Feb 2026 (MoM 20 Feb 2026)" },
+        { at: "30 Oct 2026, 18:00", by: "Deploy Officer A", event: "Deployment: release failed", detail: "Database migration timed out; rolled back to v1.9" },
+        { at: "20 Nov 2026, 17:00", by: "Deploy Officer A", event: "Deployment: completed", detail: "v2.0 live in production" },
+        { at: "20 Nov 2026, 17:30", by: "Project Manager", event: "Status changed", detail: "In Progress → Completed" },
+      ] },
+    { id: "AP-036", title: "បង្កើតប្រព័ន្ធគ្រប់គ្រងវិញ្ញាបនបត្រពន្ធដារសម្រាប់មន្ត្រី v1.0", titleEn: "Build the Tax Certificate Management System for Officer v1.0", priority: "Normal", start: "2026-11-02", target: "2027-03-31", actualStart: "2026-11-02", status: "On Hold", outcome: "Officers issue certificates in their own system", remark: "On hold with the project since 1 Dec: waiting for the officer user list", decisionOn: "2026-10-28", decidedBy: "IT Director", decisionRef: "MoM 28 Oct 2026", projects: ["Tax Certificate Management System for Officer v1.0"],
+      inits: [{ id: "AP-036-1", team: "Development", project: "Tax Certificate Management System for Officer", version: "v1.0", scope: "Officer sign-in, certificate approval and printing", size: "Large", effort: "4", effortUnit: "months", deliverable: "TCMO v1.0 on production", charter: "Required", charterId: "CH-017", status: "Approved", by: "Developer Leader", submittedOn: "2026-11-05", finalizedOn: "2026-11-10", finalizedBy: "Project Manager" }],
+      assign: [{ team: "Business Analyst", status: "Done", leader: "Officer B", members: [], main: "", doneOn: "2026-11-20" }, { team: "Development", status: "In Progress", leader: "Officer N", members: [], main: "" }],
+      history: [
+        { at: "28 Oct 2026, 15:00", by: "Project Manager", event: "Recorded management decision", detail: "Approved by IT Director on 28 Oct 2026 (MoM 28 Oct 2026)" },
+        { at: "1 Dec 2026, 10:00", by: "Project Manager", event: "Status changed", detail: "In Progress → On Hold: the project is on hold until the officer user list arrives" },
+      ] },
+    { id: "AP-037", title: "បោះពុម្ពវិញ្ញាបនបត្រពន្ធដារជាបាច់", titleEn: "Print tax certificates in bulk", priority: "Normal", start: "2026-12-01", target: "2027-02-26", actualStart: "2026-12-08", status: "In Progress", outcome: "Large taxpayers get all their certificates in one print run", decisionOn: "2026-11-30", decidedBy: "Deputy Director", decisionRef: "DT 2026/1301", projects: ["Tax Certificate Management System v1.8"],
+      inits: [{ id: "AP-037-1", team: "Development", project: "Tax Certificate Management System", version: "v1.8", scope: "Select many certificates and print them in one run", size: "Medium", effort: "6", effortUnit: "weeks", deliverable: "TCMS v1.8 with bulk printing", charter: "Required", charterId: "CH-016", status: "Approved", by: "Developer Leader", submittedOn: "2026-12-09", finalizedOn: "2026-12-12", finalizedBy: "Project Manager" }],
+      assign: [{ team: "Development", status: "In Progress", leader: "Officer A", members: ["Officer N"], main: "Officer N" }],
+      history: [
+        { at: "30 Nov 2026, 16:00", by: "Project Manager", event: "Recorded management decision", detail: "Approved by Deputy Director on 30 Nov 2026 (DT 2026/1301)" },
+        { at: "15 Dec 2026, 11:00", by: "Project Manager", event: "Charter CH-016 signed by the PM", detail: "Waiting for the Deputy Director" },
+      ] },
   ],
   unplanned: [
     { id: "UP-011", title: "បំណះសុវត្ថិភាពបន្ទាន់", titleEn: "Urgent security patch", requester: "ITIB", requestedOn: "2026-12-08", refDocs: [{ type: "DT", title: "DT letter from ITIB", path: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\ITIB security notice.pdf" }, { type: "MoM", title: "MoM security review 8 Dec", path: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\MoM 2026-12-08.docx" }], bureau: "ITIB", dd: "", reason: "Security issue", priority: "Critical", start: "2026-12-11", target: "2026-12-15", decision: "Pending Director", status: "Not started", impact: "Reported security exposure", history: [
@@ -223,6 +254,24 @@ const db = {
         { at: "10 Dec 2026, 10:00", by: "Bureau Chief", event: "Security Assurance: picked up", detail: "Project lead: Officer H · Members: Officer M" },
         { at: "11 Dec 2026, 09:00", by: "Bureau Chief", event: "Deployment: picked up", detail: "Project lead: Deploy Officer A · Members: Officer M" },
       ] },
+    // Every decision: UP-014 rejected, UP-015 deferred, UP-016 approved and on hold.
+    { id: "UP-014", title: "កែទម្រង់លិខិតប្រកាសតាមសេចក្តីណែនាំថ្មី", titleEn: "Change the return form for the new DLT instruction", requester: "DLT", requestedOn: "2026-12-01", bureau: "R&DB", dd: "DD. Sout Saret (P)", reason: "Regulatory change", priority: "Normal", decision: "Rejected", decisionOn: "2026-12-04", decidedBy: "IT Director", decisionRef: "MoM 4 Dec 2026", recordedBy: "Project Manager", recordedOn: "2026-12-04", status: "Not started", impact: "Officers would fill the new fields by hand", remark: "Rejected: the 2027 form update (AP-034) already covers it", assign: [],
+      history: [
+        { at: "1 Dec 2026, 10:00", by: "Project Manager", event: "Registered", detail: "Request from DLT" },
+        { at: "4 Dec 2026, 16:00", by: "Project Manager", event: "Management decision recorded", detail: "Pending Director → Rejected · IT Director, 4 Dec · MoM 4 Dec 2026" },
+      ] },
+    { id: "UP-015", title: "នាំចេញរបាយការណ៍សង្ខេបការបង់ប្រាក់ប្រចាំខែ", titleEn: "Export a monthly payment summary from RPS", requester: "DAGA", requestedOn: "2026-12-05", bureau: "R&DB", dd: "", reason: "Other", priority: "Low", decision: "Deferred", decisionOn: "2026-12-10", decidedBy: "Deputy Director", decisionRef: "Signed paper", recordedBy: "Project Manager", recordedOn: "2026-12-10", status: "Not started", impact: "DAGA builds the summary in a spreadsheet each month", remark: "Deferred until the KHQR release (AP-028) is live", assign: [],
+      history: [
+        { at: "5 Dec 2026, 09:30", by: "Project Manager", event: "Registered", detail: "Request from DAGA" },
+        { at: "10 Dec 2026, 15:00", by: "Project Manager", event: "Management decision recorded", detail: "Pending Director → Deferred · Deputy Director, 10 Dec" },
+      ] },
+    { id: "UP-016", title: "ជួសជុលការស្វែងរកវិញ្ញាបនបត្រយឺត", titleEn: "Fix slow certificate search for officers", requester: "ITIB", requestedOn: "2026-11-24", bureau: "R&DB", dd: "DD. Hak Pagna (P)", reason: "Production incident", priority: "High", start: "2026-11-26", target: "2026-12-05", actualStart: "2026-11-26", decision: "Approved", decisionOn: "2026-11-25", decidedBy: "IT Director", decisionRef: "MoM 25 Nov 2026", recordedBy: "Project Manager", recordedOn: "2026-11-25", status: "On Hold", impact: "Officers wait over a minute per search", remark: "On hold with the Tax Certificate Management System for Officer project",
+      assign: [{ team: "Development", status: "In Progress", leader: "Officer N", members: [], main: "" }],
+      history: [
+        { at: "24 Nov 2026, 11:00", by: "Project Manager", event: "Registered", detail: "Request from ITIB" },
+        { at: "25 Nov 2026, 16:00", by: "Project Manager", event: "Management decision recorded", detail: "Pending Director → Approved · IT Director, 25 Nov · MoM 25 Nov 2026" },
+        { at: "1 Dec 2026, 10:05", by: "Project Manager", event: "Status changed", detail: "In Progress → On Hold: the project is on hold" },
+      ] },
   ],
   charters: [
     { id: "CH-012", version: "Human Resource System v1.0.0", pm: "PM B", objective: "Staff records, leave and payroll inputs in one system for DICT HR", target: "2026-12-30", status: "Approved by Management", decisionOn: "2026-09-25", decidedBy: "Director", submittedOn: "2026-09-18",
@@ -231,6 +280,11 @@ const db = {
     { id: "CH-014", version: "Tax on Income - ToI e-Filing v1.3.3", pm: "PM A", objective: "Tax reporting enhancements", sponsor: "GDT Deputy Director General", owner: "DLT Director", requestedOn: "2026-11-02", problem: "Officers find mismatches between the ToI e-Filing reports and the filed returns, and correct them by hand each month.", problemRef: "MoM 30 Oct 2026 with DLT", target: "2026-12-31", status: "Waiting for Director", submittedOn: "2026-12-08", file: "",
       signs: { pm: { by: "PM A", on: "2026-12-08", recordedBy: "Project Manager" }, deputy: { by: "Deputy Director", on: "2026-12-11", ref: "Signed paper", recordedBy: "Project Manager" } } },
     { id: "CH-015", version: "Enterprise Audit System v1.0", pm: "PM C", objective: "Track audit cases, findings and follow-ups in one system instead of spreadsheets", status: "Draft", createdOn: "2026-12-10", file: "", signs: {} },
+    // Waiting for the Deputy Director, and returned for revision by the Deputy Director.
+    { id: "CH-016", version: "Tax Certificate Management System v1.8", pm: "PM C", objective: "Print tax certificates in bulk for large taxpayers", target: "2027-02-26", status: "Waiting for Deputy Director", submittedOn: "2026-12-15", file: "",
+      signs: { pm: { by: "PM C", on: "2026-12-15", recordedBy: "Project Manager" } } },
+    { id: "CH-017", version: "Tax Certificate Management System for Officer v1.0", pm: "PM C", objective: "Officers issue and approve tax certificates in their own system", target: "2027-03-31", status: "Returned for Revision", submittedOn: "2026-11-24", file: "", signs: {},
+      returned: { by: "Deputy Director", on: "2026-11-28", reason: "Wait for the officer user list from the Tax Certificate office, then update the scope and the timeline", recordedBy: "Project Manager", recordedOn: "2026-11-28" } },
   ],
   documents: [
     { id: "DOC-101", type: "System Requirement Document", title: "SRD ToI e-Filing reporting", code: "BA-2026-041", unit: "Business Analyst", ticket: "AP-026", version: "", updatedOn: "2026-11-24", status: "Collected", collectedOn: "2026-11-25", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.3\\SRD ToI e-Filing reporting.pdf" },
@@ -257,10 +311,14 @@ const db = {
     { id: "DOC-120", type: "Other", title: "HRS user guide v1.0", code: "", unit: "Instruction", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-12-11", status: "Collected (soft copy only)", collectedOn: "2026-12-12", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\HRS user guide v1.0.docx" },
     { id: "DOC-121", type: "Other", title: "HRS training video", code: "", unit: "Media", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "2026-12-13", status: "Missing", collectedOn: "", link: "" },
     { id: "DOC-122", type: "Other", title: "Training attendance list HRS", code: "", unit: "Training", ticket: "AP-031", version: "Human Resource System v1.0.0", updatedOn: "", status: "Missing", collectedOn: "", link: "" },
-    { id: "DOC-123", type: "Other", title: "Deployment record ToI v1.3.4 hotfix", code: "", unit: "Deployment", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", updatedOn: "2026-12-09", status: "Collected", collectedOn: "2026-12-10", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.4\\Deployment record.pdf" }
+    { id: "DOC-123", type: "Other", title: "Deployment record ToI v1.3.4 hotfix", code: "", unit: "Deployment", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", updatedOn: "2026-12-09", status: "Collected", collectedOn: "2026-12-10", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.4\\Deployment record.pdf" },
+    { id: "DOC-126", type: "System Flow Chart", title: "System flow KHQR payment", code: "", unit: "Development", ticket: "AP-028", version: "", updatedOn: "2026-12-14", status: "Missing", collectedOn: "", link: "" },
+    { id: "DOC-127", type: "Project Sign-off Form", title: "Sign-off HomeTax (Web) v2.0", code: "", unit: "Project Management", ticket: "AP-035", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", updatedOn: "2026-11-27", status: "Collected", collectedOn: "2026-11-27", link: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\GDT HomeTax\\v2.0\\Sign-off v2.0 signed.pdf" },
   ],
   risks: [{ id: "RSK-001", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Open regression defects", severity: "High", owner: "R&DB Lead", status: "Open", action: "Fix the open defects first; QA retests before the release request" },
-    { id: "RSK-002", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Team members moved to other urgent projects", severity: "Medium", owner: "PM A", status: "Monitoring", action: "Agree the crew with the R&D Chief before each phase" }],
+    { id: "RSK-002", version: "Tax on Income - ToI e-Filing v1.3.3", title: "Team members moved to other urgent projects", severity: "Medium", owner: "PM A", status: "Monitoring", action: "Agree the crew with the R&D Chief before each phase" },
+    { id: "RSK-003", version: "Human Resource System v1.0.0", title: "Payroll inputs not ready for the beta", severity: "Low", owner: "PM B", status: "Closed", action: "Beta 1 covers staff records only; payroll comes with the release build" },
+    { id: "RSK-004", version: "Receiving Payment System v1.2", title: "Receipt printers differ between branches", severity: "Low", owner: "PM B", status: "Open", action: "Test the receipt on both printer models before release" }],
   // The PM signs, then the Deputy Director, then the Director. The PM records management's signatures.
   signoffs: [
     // One sample per stage: Signed Off (SO-021), Waiting for Director (SO-029), Waiting for Deputy Director (SO-026),
@@ -344,6 +402,8 @@ const db = {
     { id: "TSK-036", unit: "Deployment", ticket: "UP-012", project: "Tax on Income - ToI e-Filing", version: "Tax on Income - ToI e-Filing v1.3.4", title: "Deploy the hotfix to production", owner: "Deploy Officer A", assignedOn: "2026-12-08", start: "2026-12-09", due: "2026-12-09", status: "Done", finishedOn: "2026-12-09", label: "Production" },
     { id: "TSK-037", unit: "Deployment", ticket: "UP-013", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "", title: "Book the certificate switch-over window", owner: "Deploy Officer A", assignedOn: "2026-12-11", start: "2026-12-15", due: "2026-12-17", status: "Not Started", label: "Production" },
     { id: "TSK-014", unit: "Business Analyst", ticket: "AP-028", code: "BA-2026-056", project: "GDT HomeTax / Cambodia Tax Administration System (App)", version: "", title: "Draw UI/UX", owner: "Officer A, Officer D", assignedOn: "2026-12-04", start: "", due: "2026-12-28", status: "Not Started", label: "UI/UX" },
+    { id: "TSK-038", unit: "Development", ticket: "AP-028", project: "Receiving Payment System", version: "", title: "Connect to the KHQR sandbox", owner: "Officer A", assignedOn: "2026-12-09", start: "2026-12-10", due: "2026-12-16", status: "Blocked", progress: 20, label: "" },
+    { id: "TSK-039", unit: "Project Management", ticket: "AP-033", project: "GDT HomeTax / Cambodia Tax Administration System (Web)", version: "", title: "Combine the AP-033 initializations into one charter", owner: "PM A", assignedOn: "2026-12-08", start: "2026-12-09", due: "2026-12-21", status: "In Progress", progress: 50, label: "Report" },
   ],
   labels: [{ id: "LBL-001", unit: "Development", name: "Feature", color: "Indigo" }, { id: "LBL-002", unit: "Development", name: "Bug", color: "Rust" }, { id: "LBL-003", unit: "Business Analyst", name: "Requirement", color: "Teal" },
     { id: "LBL-025", unit: "Business Analyst", name: "Signed Covers (DICT only)", color: "Ochre" },
@@ -494,7 +554,7 @@ const REG = {
   labels: { prefix: "LBL", title: "Label", fields: [["unit", "Work unit", Object.values(UNITS)], ["name", "Label name"], ["color", "Colour", { swatch: LABEL_COLORS }]] },
 };
 
-/* ---------- Roles and permissions: who may do what (System Settings → Roles & Permissions) ---------- */
+/* ---------- Roles and permissions: who may do what (Administration → Officers & Roles) ---------- */
 // [area, key, what it allows, roles that have it by default]. The PMS Administrator always has every permission.
 const PERMISSIONS = [
   ["Work Queue", "tickets", "Create, edit and assign tickets (Action Plan, Unplanned Requests)", PM_ROLES],
@@ -518,6 +578,8 @@ const PERMISSIONS = [
   ["Management decisions", "decide", "Record management approval of actions and decisions on unplanned requests", ["pm", ...DIRECTOR_ROLES]],
   ["Management decisions", "charterApprove", "Record the Deputy Director's and Director's signatures on charters", ["pm", ...DIRECTOR_ROLES]],
   ["Management decisions", "signoff", "Record the Deputy Director's and Director's signatures on sign-offs", ["pm", ...DIRECTOR_ROLES]],
+  ["Administration", "deputies", "Assign their own bureau's deputy chiefs to projects (Administration → Bureaus & Deputies)", [...CHIEF_ROLES]],
+  ["Administration", "ddteams", "Set which bureaus and teams each Deputy Director leads (Administration → Bureaus & Deputies)", ["pm", "director"]],
   ["Administration", "officers", "Manage officers and bureaus", []],
   ["Administration", "settings", "Change system settings", []],
 ];
@@ -1268,7 +1330,6 @@ const phaseStrip = (w) =>
 // Records that need an action from the selected role. The administrator sees all of them.
 const QA_TURN = {
   draft: ["devlead", "Submit the QA request"], returned: ["devlead", "Revise the returned QA request"],
-  leader: ["devlead", "Confirm the QA request"], chief: ["rdchief", "Confirm the QA request"], review: ["pm", "Confirm the QA request and forward it to QA"],
   forwarded: ["qalead", "Assign testers to the QA request"], testing: ["tester", "Test the features in scope"], verify: ["qalead", "Verify the test results"],
   fix: ["devlead", "Fix defects and request a retest"], closed: ["pm", "Record management approval"], approved: ["deploy", "Deploy to production"],
   deploying: ["deploy", "Confirm the production deployment"], failed: ["deploy", "Retry the failed deployment"],

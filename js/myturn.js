@@ -34,7 +34,7 @@ function myTurnItems() {
     db.actions.filter((a) => a.status === "Draft").forEach((a) => add("Decisions", ["pm", ...DIRECTOR_ROLES], a.id, "Record management's approval of this action", show("status", a.status), registeredOn(a), "Record decision", `decideDialog('actions','${a.id}')`));
     db.unplanned.filter((u) => /Pending Director|Deferred/.test(u.decision)).forEach((u) => add("Decisions", ["pm", ...DIRECTOR_ROLES], u.id, u.decision === "Deferred" ? "Record the new decision when management decides" : "Record management's decision on this request", show("decision", u.decision), u.decision === "Deferred" ? u.decisionOn : u.requestedOn || registeredOn(u), "Record decision", `decideDialog('unplanned','${u.id}')`));
     for (const r of db.qaRequests) if (r.step === "closed" && !r.keptAsTest && r.decision?.outcome !== "Not approved")
-      add("Decisions", ["pm", ...DIRECTOR_ROLES], r.id, isBeta(r) ? `Deploy the beta of ${esc(r.version)} (record management's decision) or keep it as a test build` : `Record management's decision on the production release of ${esc(r.version)}`, status("Pending Approval"), r.report?.on, "Open", `openQaRequest('${r.id}')`);
+      add("Decisions", ["pm", ...DIRECTOR_ROLES], r.id, isBeta(r) ? `Deploy the beta of ${esc(r.version)} (record the signed ${esc(r.report?.id || "RQA05")}) or keep it as a test build` : `Record the signed ${esc(r.report?.id || "RQA05")}: management's decision on the production release of ${esc(r.version)}`, status("Pending Approval"), r.report?.on, "Open", `openQaRequest('${r.id}')`);
   }
   // Charters: the PM records the Deputy Director's and the Director's signatures (the PM's own is under Initialization & charters).
   for (const c of db.charters) { const n = nextSigner(c); if (n && n.key !== "pm" && canSign(c)) add("Decisions", n.key === "deputy" ? ["pm", "deputy"] : ["pm", "director"], c.id, `Record the ${n.label}'s signature on the charter for ${esc(c.version)}`, show("status", c.status), Object.values(signsOf(c)).map((g) => g.on).sort().pop(), "Record signature", `openCharter('${c.id}')`); }
@@ -55,6 +55,7 @@ function myTurnItems() {
       if (waiting.length) add("Tickets & teams", PM_ROLES, t.id, `Decide when to start ${waiting.map((a) => esc(a.team)).join(", ")}`, `${waiting.length} waiting`, lastEventOf(t, waiting[0].team), "Start teams", `assignDialog('${t.id}')`);
       if (assign.length && assign.every((a) => a.status === "Done") && t.status !== "Completed") add("Tickets & teams", PM_ROLES, t.id, "Every team is done: close the ticket", `${assign.length} of ${assign.length} done`, assign.map((a) => a.doneOn || "").sort().pop(), "Close ticket", `quickSet('${page === "action" ? "actions" : "unplanned"}','${t.id}','status','Completed')`);
     }
+    if (t.status === "On Hold") continue; // paused: no team work is due until it restarts
     for (const a of assign) {
       const team = TEAMS[a.team], since = lastEventOf(t, a.team);
       if (a.status === "Open" && canPick(a.team)) add("Tickets & teams", [chiefOf(a.team)], t.id, `Pick up for ${esc(a.team)} and choose the crew`, `<span class="tag st-Open">Open</span>`, since, "Pick up", `pickDialog('${t.id}','${esc(a.team)}')`);
@@ -81,15 +82,19 @@ function myTurnItems() {
   if (allowed("projects")) db.charters.filter((c) => /Draft|Returned/.test(c.status)).forEach((c) => add("Initialization & charters", PM_ROLES, c.id, c.status === "Draft" ? `Finish the charter and delivery plan for ${esc(c.version)}, then sign it as PM` : `Revise the charter for ${esc(c.version)} and sign again: returned by the ${esc(c.returned?.by || "management")} (${esc(c.returned?.reason || c.decisionNote || "")})`, show("status", c.status), /Returned/.test(c.status) ? c.returned?.on || c.decisionOn : c.createdOn, "Open", `openCharter('${c.id}')`));
 
   /* Requests: FQA03 / FQA04 and DBR001 */
+  // A request being signed: the signer whose turn it is (a deputy chief only for the bureaus they manage).
+  const signTurn = (r, what) => {
+    const s = stepOf(r);
+    if (s && canSignStep(s)) add("Requests", stepRoles(s), r.id, `${s.key === "recv" ? "Receive" : s.agree ? "Agree or disagree on" : s.key === "pm" ? "Final review (approve or reject) of" : s.approve ? "Approve or reject" : "Confirm"} ${what}`, pill(signWait(s), "amber"), Object.values(r.confirms || {}).map((c) => c.on).sort().at(-1) || r.requestedOn, s.key === "recv" ? "Receive" : s.agree || s.approve ? "Decide" : "Confirm", isQaForm(r) ? `openQaRequest('${r.id}')` : `reqSignDialog('${r.id}')`, r.priority === "Emergency" ? "Critical" : r.priority === "Urgent" ? "High" : "");
+  };
   for (const r of db.qaRequests) {
+    if (r.step === "confirm") { signTurn(r, `${r.form} ${isBeta(r) ? betaName(r) + " " : ""}for ${esc(r.version)}`); continue; }
     const turn = QA_TURN[r.step];
     if (turn && r.step !== "closed") add("Requests", [turn[0], ...({ qalead: ["qachief"], deploy: ["deplead"], devlead: ["draft", "returned"].includes(r.step) ? ["devmember"] : [] }[turn[0]] || [])], r.id, `${turn[1]} for ${esc(r.version)}${isBeta(r) ? " (beta)" : ""}`, status(QA_STAGE[r.step]), isoOf(r.log[0]?.[0]), "Open", `openQaRequest('${r.id}')`);
     if (["approved", "deploying", "released"].includes(r.step) && !r.approvalDoc && allowed("decide")) add("Requests", ["pm"], r.id, `Attach the official approval document for ${esc(r.version)}`, status(QA_STAGE[r.step]), r.decision?.on, "Open", `openQaRequest('${r.id}')`);
   }
   for (const r of db.dbRequests) {
-    const c = dbConfirmer(r);
-    if (c && canConfirm(c)) add("Requests", c.roles, r.id, `Confirm DB request as ${c.label}: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`, pill(r.status, "amber"), r.confirms?.chief?.on || r.confirms?.leader?.on || r.requestedOn, "Confirm", `dbConfirm('${r.id}')`);
-    if (r.status === DB_WITH_CHIEF && canDbChief()) add("Requests", ["dbchief"], r.id, `Assign DB request: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`, `Needed ${shortDate(r.neededBy)}`, r.requestedOn, "Assign", `dbAssignDialog('${r.id}')`);
+    signTurn(r, `DB request: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`);
     if (r.status === "Assigned" && canDbWork()) add("Requests", ["dbmember", "dblead", "dbchief"], r.id, `${esc(r.details)} (${esc(r.officer)})`, `Due ${shortDate(r.due)}`, r.assignedOn, "Record result", `dbDoneDialog('${r.id}')`);
     if (r.status === "Returned" && canRequest() && isRequester()) add("Requests", ["devlead", "devmember"], r.id, `Revise returned DB request: ${esc(r.reason)}`, pill("Returned", "amber"), r.returnedOn, "Revise", `requestDialog('DBR001','${r.id}')`);
   }

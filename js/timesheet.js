@@ -27,6 +27,9 @@ db.timesheets ||= [
     // Tax on Income - ToI e-Filing v1.3.4: the hotfix, for SO-027.
     ["TS-015", "QA Tester A", "2026-12-07", "TSK-023", [0, 6, 5, 0, 0]], ["TS-016", "Officer H", "2026-12-07", "TSK-025", [0, 3, 2, 0, 0]], ["TS-017", "Officer M", "2026-12-07", "TSK-035", [0, 2, 0, 0, 0]], ["TS-018", "Deploy Officer A", "2026-12-07", "TSK-036", [0, 0, 3, 0, 0]]]
     .map(([id, officer, week, task, hours]) => ({ id, officer, week, status: "Approved", submittedOn: new Date(Date.parse(week) + 4 * 864e5).toISOString().slice(0, 10), ...signed, note: "", reason: "", rows: [{ task, hours }, { task: "", label: OTHER_ROW, hours: hours.map((h) => 8 - h) }] })),
+  // Not submitted yet: the officer is still filling in this week.
+  { id: "TS-019", officer: "Officer A", week: "2026-12-14", status: "Draft", note: "", reason: "",
+    rows: [{ task: "TSK-001", hours: [7, 6, 4, 0, 0] }, { task: "TSK-038", hours: [1, 2, 3, 0, 0] }] },
 ];
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri"];
