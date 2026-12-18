@@ -19,12 +19,29 @@ const RQA05_CC = [
 
 /* ---------- What QA fills in ---------- */
 // Filled from the testing: one transaction per attempt, each failed attempt a Minor bug, a retested function Fair.
+// The dates and the hours come from the request's QA tasks: the first start, the last finish, and the hours logged on them
+// in submitted timesheets.
+function rqa05Work(r) {
+  const tasks = r.items.filter((i) => i.inScope).flatMap((i) => qaItemTasks(r, i)), ids = new Set(tasks.map((k) => k.id));
+  const hours = (db.timesheets || []).filter((s) => SHEET_STEPS.includes(s.status)).flatMap((s) => s.rows).filter((x) => ids.has(x.task)).reduce((n, x) => n + x.hours.reduce((a, h) => a + (Number(h) || 0), 0), 0);
+  const starts = tasks.map((k) => k.start || k.assignedOn).filter(Boolean).sort(), ends = tasks.map((k) => k.finishedOn).filter(Boolean).sort();
+  return { tasks, hours, from: starts[0] || "", to: ends.at(-1) || "" };
+}
+// One tester's part of IV.2: their functions, and the dates of their tasks.
+function rqa05Testers(r, x) {
+  const items = r.items.filter((i) => i.inScope), names = [...new Set(items.map((i) => i.tester || x.lead || ""))];
+  return names.map((name) => {
+    const own = items.filter((i) => (i.tester || x.lead || "") === name), tasks = own.flatMap((i) => qaItemTasks(r, i));
+    const starts = tasks.map((k) => k.start || k.assignedOn).filter(Boolean).sort(), ends = tasks.map((k) => k.finishedOn).filter(Boolean).sort();
+    return { name, items: own, from: starts[0] || x.from, to: ends.at(-1) || x.to };
+  });
+}
 function rqa05Defaults(r) {
   const items = r.items.filter((i) => i.inScope);
   const fails = items.reduce((n, i) => n + i.attempts.filter((a) => /Fail/.test(a)).length, 0);
-  const testers = items.map((i) => i.tester).filter(Boolean);
+  const testers = items.map((i) => i.tester).filter(Boolean), w = rqa05Work(r);
   return {
-    lead: testers[0] || "", from: r.confirms?.tchief?.on || r.requestedOn, to: r.report?.on || today(), hours: "", builtOn: r.requestedOn,
+    lead: testers[0] || "", from: w.from || r.confirms?.recv?.on || r.confirms?.tchief?.on || r.requestedOn, to: w.to || r.report?.on || today(), hours: w.hours ? String(w.hours) : "", builtOn: r.requestedOn,
     grade: fails ? "Fair" : "Good", tx: { total: items.length + fails, pass: items.length, low: 0, minor: fails, major: 0, critical: 0 },
     items: items.map((i) => ({ id: i.id, grade: i.attempts.length > 1 ? "Fair" : "Good", comment: i.remark || "" })),
   };
@@ -32,7 +49,7 @@ function rqa05Defaults(r) {
 const rqa05Of = (r) => ({ ...rqa05Defaults(r), ...(r.report?.paper || {}) });
 const canIssueRqa05 = () => ["qalead", "qachief", "admin"].includes(role);
 function rqa05Dialog() {
-  const r = qa, p = rqa05Of(r), items = r.items.filter((i) => i.inScope);
+  const r = qa, p = rqa05Of(r), items = r.items.filter((i) => i.inScope), w = rqa05Work(r);
   const staff = [...new Set([...staffOf("Quality Assurance").map((o) => o.name), p.lead].filter(Boolean))];
   const num = (k, label) => pField(label, `<input type="number" min="0" step="1" name="tx_${k}" value="${p.tx[k]}">`);
   const steps = [
@@ -42,13 +59,13 @@ function rqa05Dialog() {
       ${pField("Testing ended", `<input type="date" name="to" max="${today()}" value="${esc(p.to || "")}">`)}
       ${pField("Last update of the system", `<input type="date" name="builtOn" max="${today()}" value="${esc(p.builtOn || "")}">`, false)}
       ${pField("Testing hours", `<input type="number" min="0" name="hours" value="${esc(p.hours)}">`, false)}</div>`,
-      "Section I of the paper. The system, the type, the parts, the functions, the risk and the documents come from the request form."],
+      `Section I of the paper. The dates and hours come from the ${w.tasks.length} QA task${w.tasks.length === 1 ? "" : "s"} of this request: the first start, the last finish, and ${w.hours} hour${w.hours === 1 ? "" : "s"} logged on them in submitted timesheets. The system, the type, the parts, the functions, the risk and the documents come from the request form.`],
     ["Transactions", `<div class="formgrid">${num("total", "Transactions run")}${num("pass", "Passed")}${SEVERITIES.map(([k, en]) => num(k, `Bugs found: ${en}`)).join("")}</div>`,
       "Section IV.1. Passed plus the bugs must add up to the transactions run. Every bug found has been fixed, or the testing would not have passed."],
-    ["Functions", `<table class="scopetable"><thead><tr><th>Function</th><th>Result</th><th>Assessment</th><th>Comment <em>optional</em></th></tr></thead><tbody>${items.map((i, n) => {
+    ["Functions", `<table class="scopetable"><thead><tr><th>Function</th><th>Tester</th><th>Result</th><th>Assessment</th><th>Comment <em>optional</em></th></tr></thead><tbody>${items.map((i, n) => {
       const x = p.items.find((y) => y.id === i.id) || {};
-      return `<tr><td>${esc(i.name)}</td><td>${status(i.result)}</td><td><select name="g_${n}" aria-label="Assessment of ${esc(i.name)}">${options(RQA05_GRADES, x.grade || "Good")}</select></td><td><input name="c_${n}" value="${esc(x.comment || "")}" aria-label="Comment on ${esc(i.name)}"></td></tr>`;
-    }).join("")}</tbody></table>`, "Section IV.2, the basic functional testing: one row per function."],
+      return `<tr><td>${esc(i.name)}</td><td>${esc(i.tester || "—")}</td><td>${status(i.result)}</td><td><select name="g_${n}" aria-label="Assessment of ${esc(i.name)}">${options(RQA05_GRADES, x.grade || "Good")}</select></td><td><input name="c_${n}" value="${esc(x.comment || "")}" aria-label="Comment on ${esc(i.name)}"></td></tr>`;
+    }).join("")}</tbody></table>`, "Section IV.2, the basic functional testing: one row per function. Each tester signs for their own functions on the printed page."],
   ];
   initDialog(`${r.report ? "Edit" : "Issue"} the result report (RQA05) · ${esc(r.id)}`, `${esc(r.version)} · every item passed`, wizard(steps), "saveRqa05(this)", r.report ? "Save report" : "Issue RQA05 and close UAT");
 }
@@ -137,11 +154,11 @@ function printRqa05(id) {
       <tr><td colspan="6" class="ps-piecell">${rqa05Pie(tx)}<span class="ps-legend">${[["Pass", "#2e9d4b"], ...SEVERITIES.map(([k, en], i) => [en, ["#9e9e9e", "#2f80d1", "#f2c230", "#d93025"][i]])].map(([l, c]) => `<i style="background:${c}"></i>${l}`).join(" ")}</span></td></tr></tbody></table>
     <p class="ps-note">* សម្គាល់៖ រាល់បញ្ហាមានកម្រិតផលប៉ះពាល់ (មធ្យម ខ្ពស់ និងធ្ងន់ធ្ងរ) ដែលបានបង្ហាញនៅក្នុងក្រាបត្រូវបានដោះស្រាយរួចរាល់។ Every bug shown in the chart has been fixed.</p>
     <p class="ps-keep"><b>2. ផ្នែកត្រួតពិនិត្យដំណើរការមុខងារ / Basic functional testing</b></p>
-    <table class="ps-table"><tbody><tr><th>អត្តលេខ<br><small>Officer ID</small></th><td></td><th>ឈ្មោះមន្ត្រី<br><small>Name</small></th><td>${esc(x.lead)}</td><th>ហត្ថលេខាមន្ត្រីត្រួតពិនិត្យ<br><small>Tester's signature</small></th></tr>
-      <tr><th>ថ្ងៃចាប់ផ្តើម<br><small>Started</small></th><td>${khDate(x.from)}</td><th>ថ្ងៃបញ្ចប់<br><small>Ended</small></th><td>${khDate(x.to)}</td><td rowspan="2" class="ps-sigcell"></td></tr>
+    ${(() => { let n = 0; return rqa05Testers(r, x).map((tt) => `<table class="ps-table"><tbody><tr><th>អត្តលេខ<br><small>Officer ID</small></th><td></td><th>ឈ្មោះមន្ត្រី<br><small>Name</small></th><td>${esc(tt.name)}</td><th>ហត្ថលេខាមន្ត្រីត្រួតពិនិត្យ<br><small>Tester's signature</small></th></tr>
+      <tr><th>ថ្ងៃចាប់ផ្តើម<br><small>Started</small></th><td>${khDate(tt.from)}</td><th>ថ្ងៃបញ្ចប់<br><small>Ended</small></th><td>${khDate(tt.to)}</td><td rowspan="2" class="ps-sigcell"></td></tr>
       <tr><th>លទ្ធផល<br><small>Result</small></th><td colspan="3">ជាប់ / Pass</td></tr></tbody></table>
     <table class="ps-table"><thead><tr><th>ល.រ</th><th>ផ្នែកត្រួតពិនិត្យ / Function</th><th>លទ្ធផល<br><small>Result</small></th><th>និទ្ទេស<br><small>Assessment</small></th><th>មតិយោបល់ / Comment</th></tr></thead><tbody>
-      ${items.map((i, n) => { const g = x.items.find((y) => y.id === i.id) || {}; return `<tr><td>${n + 1}</td><td>${esc(i.name)}</td><td>${i.result === "Pass" ? "ជាប់ / Pass" : esc(i.result)}</td><td>${RQA05_GRADES_KH[g.grade] || ""} ${esc(g.grade || "")}</td><td>${esc(g.comment || "")}</td></tr>`; }).join("")}</tbody></table>
+      ${tt.items.map((i) => { const g = x.items.find((y) => y.id === i.id) || {}; n += 1; return `<tr><td>${n}</td><td>${esc(i.name)}</td><td>${i.result === "Pass" ? "ជាប់ / Pass" : esc(i.result)}</td><td>${RQA05_GRADES_KH[g.grade] || ""} ${esc(g.grade || "")}</td><td>${esc(g.comment || "")}</td></tr>`; }).join("")}</tbody></table>`).join(""); })()}
     <div class="ps-break"></div>
     <div class="ps-signs2">
       ${psSignBox("បានឃើញ និងសូមគោរពជូនលោកប្រធាននាយកដ្ឋាន មេត្តាពិនិត្យ និងសម្រេចដោយក្តីអនុគ្រោះ", "Seen; respectfully submitted to the Director for review and decision", ["អនុប្រធាននាយកដ្ឋានទទួលបន្ទុក", "Deputy Director in charge"], sign.dd)}

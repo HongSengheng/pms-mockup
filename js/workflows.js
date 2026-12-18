@@ -52,7 +52,7 @@ db.qaRequests ||= [
     items: [qaItem("I-01", "Officer sign-in", "QA Tester A", "Pass", ["#1 Pass"], true), qaItem("I-02", "Session timeout after 30 minutes", "QA Tester A", "Pass", ["#1 Pass"], true)],
     report: { id: "RQA05-2026-027", on: "2026-12-09", by: "QA Chief / Leader", items: [{ id: "I-01", name: "Officer sign-in", tester: "QA Tester A", attempts: ["#1 Pass"], result: "Pass" }, { id: "I-02", name: "Session timeout after 30 minutes", tester: "QA Tester A", attempts: ["#1 Pass"], result: "Pass" }] },
     log: [["9 Dec 2026, 18:00", "ITIB Deployment Team", "Production deployment released"], ["9 Dec 2026, 14:10", "Project Manager", "Recorded management decision: Approved by IT Director on 9 Dec · Telegram 9 Dec 14:05"], ["9 Dec 2026, 11:00", "QA Chief / Leader", "Verified all Pass and closed UAT. RQA05-2026-027 issued"], ["8 Dec 2026, 17:40", "Project Manager", "Forwarded to QA"], ["8 Dec 2026, 17:20", "Developer Leader", "Submitted FQA03 to the PM Team. UAT reference: IDS-UAT-0415"]] },
-  { id: "FQA03-2026-024", form: "FQA03", build: "Release", ticket: "", version: "Receiving Payment System v1.2", requestedBy: "Officer A", requestedOn: "2026-11-18", neededBy: "2026-11-25", note: "Receipt layout and bank reconciliation report", step: "released", ref: "IDS-UAT-0398",
+  { id: "FQA03-2026-024", form: "FQA03", build: "Release", ticket: "AP-040", version: "Receiving Payment System v1.2", requestedBy: "Officer A", requestedOn: "2026-11-18", neededBy: "2026-11-25", note: "Receipt layout and bank reconciliation report", step: "released", ref: "IDS-UAT-0398",
     decision: { outcome: "Approved", by: "IT Director", on: "2026-11-26", ref: "DT 2026/1187", note: "", recordedBy: "Project Manager", recordedOn: "2026-11-26" }, approvalDoc: "", failReason: "",
     items: [qaItem("I-01", "Printed receipt layout", "QA Tester B", "Pass", ["#1 Pass"], true), qaItem("I-02", "Bank reconciliation report", "QA Tester B", "Pass", ["#1 Fail", "#2 Pass"], true)],
     report: { id: "RQA05-2026-024", on: "2026-11-25", by: "QA Chief / Leader", items: [{ id: "I-01", name: "Printed receipt layout", tester: "QA Tester B", attempts: ["#1 Pass"], result: "Pass" }, { id: "I-02", name: "Bank reconciliation report", tester: "QA Tester B", attempts: ["#1 Fail", "#2 Pass"], result: "Pass" }] },
@@ -87,70 +87,111 @@ const QA_SAMPLES = (() => {
   const i43 = [pass("I-01", "Admin user list", "QA Tester B"), pass("I-02", "Admin audit log", "QA Tester B")];
   const i45 = [pass("I-01", "Staff records: add and edit", "QA Tester A")];
   const i47 = [pass("I-01", "Footer link captions", "QA Tester A")];
+  const i38 = [pass("I-01", "Card payment receipt wording (KH)", "QA Tester B")];
   const i48 = [pass("I-01", "Menu names (KH)", "QA Tester B")];
   const i49 = [pass("I-01", "Online filing", "QA Tester A"), pass("I-02", "Payment", "QA Tester B")];
   return [
     // Waiting for each signer in turn.
-    qaSample({ id: "FQA03-2026-035", form: "FQA03", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-14", neededBy: "2026-12-24", note: "Certificate PDF with QR code", step: "confirm", at: "dd", fill: "dd", priority: "Urgent", ref: "IDS-UAT-0423",
+    qaSample({ id: "FQA03-2026-035", form: "FQA03", ticket: "AP-039", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-14", neededBy: "2026-12-24", note: "Certificate PDF with QR code", step: "confirm", at: "dd", fill: "dd", priority: "Urgent", ref: "IDS-UAT-0423",
       items: [qaItem("I-01", "Certificate request form", "", "Not Tested"), qaItem("I-02", "Certificate PDF with QR code", "", "Not Tested")], log: [["14 Dec 2026, 10:00", "Dev Leader", "Sent FQA03 for signatures. UAT reference: IDS-UAT-0423"]] }),
-    qaSample({ id: "FQA03-2026-036", form: "FQA03", build: "Beta", betaNo: 1, missing: "Payment history screen", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-15", neededBy: "2026-12-23", note: "New sign-in and profile screens", step: "confirm", at: "pm", fill: "pm", ref: "IDS-UAT-0424",
-      items: [qaItem("I-01", "Sign-in with the taxpayer ID", "", "Not Tested"), qaItem("I-02", "Profile screen", "", "Not Tested")], log: [["15 Dec 2026, 09:00", "Dev Leader", "Sent FQA03 (beta build) for signatures. UAT reference: IDS-UAT-0424"]] }),
-    qaSample({ id: "FQA04-2026-037", form: "FQA04", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-15", neededBy: "2026-12-19", note: "Error message wording on the sign-in page", step: "confirm", at: "tdeputy", fill: "tdeputy", ref: "IDS-UAT-0426",
+    qaSample({ id: "FQA03-2026-036", form: "FQA03", build: "Beta", betaNo: 2, missing: "", ticket: "AP-038", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-15", neededBy: "2026-12-23", note: "Profile and payment history screens", step: "confirm", at: "pm", fill: "pm", ref: "IDS-UAT-0424",
+      items: [qaItem("I-01", "Profile screen", "", "Not Tested"), qaItem("I-02", "Payment history screen", "", "Not Tested")], log: [["15 Dec 2026, 09:00", "Dev Leader", "Sent FQA03 (Beta 2) for signatures. UAT reference: IDS-UAT-0424"]] }),
+    qaSample({ id: "FQA04-2026-037", form: "FQA04", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-15", neededBy: "2026-12-19", note: "Error message wording on the sign-in page", step: "confirm", at: "recv", fill: "recv", ref: "IDS-UAT-0426",
       items: [qaItem("I-01", "Sign-in error message (KH and EN)", "", "Not Tested")], log: [["15 Dec 2026, 14:00", "Dev Leader", "Sent FQA04 for signatures. UAT reference: IDS-UAT-0426"]] }),
-    // The QA deputy chief disagreed; the QA Chief decides.
-    qaSample({ id: "FQA03-2026-038", form: "FQA03", version: "Receiving Payment System v1.2", requestedOn: "2026-12-11", neededBy: "2026-12-21", note: "Counter payment and receipt", step: "confirm", at: "tchief", fill: "tchief", ref: "IDS-UAT-0421",
-      fillWith: { tdeputy: { outcome: "Disagree", comment: "No receipt printer on UAT yet; QA cannot test the receipt until ITIB installs one" } },
-      items: [qaItem("I-01", "Pay by card at the counter", "", "Not Tested"), qaItem("I-02", "Printed receipt", "", "Not Tested")], log: [["11 Dec 2026, 11:00", "Dev Leader", "Sent FQA03 for signatures. UAT reference: IDS-UAT-0421"]] }),
     // Returned to Development: by the QA Leader on receipt, and after the Deputy Director rejected it.
-    qaSample({ id: "FQA04-2026-039", form: "FQA04", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-09", neededBy: "2026-12-12", note: "Certificate title wording", step: "returned", fill: "recv", ref: "IDS-UAT-0417", reason: "The UAT link IDS-UAT-0417 does not open; redeploy and send again", returnedBy: "QA Leader", returnedOn: "2026-12-10",
+    qaSample({ id: "FQA04-2026-039", form: "FQA04", ticket: "AP-039", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-09", neededBy: "2026-12-12", note: "Certificate title wording", step: "returned", fill: "recv", ref: "IDS-UAT-0417", reason: "The UAT link IDS-UAT-0417 does not open; redeploy and send again", returnedBy: "QA Leader", returnedOn: "2026-12-10",
       items: [qaItem("I-01", "Certificate title (KH)", "", "Not Tested")], log: [["10 Dec 2026, 09:10", "QA Leader", "Returned to Development: the UAT link IDS-UAT-0417 does not open"]] }),
     qaSample({ id: "FQA04-2026-040", form: "FQA04", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-12-12", neededBy: "2026-12-15", note: "Leave type names", step: "returned", fill: "pm", ref: "IDS-UAT-0418",
       fillWith: { dd: { outcome: "Rejected", comment: "Put it in the release request FQA03-2026-031 instead of a separate update" } }, reason: "Rejected: Put it in the release request FQA03-2026-031 instead of a separate update", returnedBy: "Deputy Director", returnedOn: "2026-12-13",
       items: [qaItem("I-01", "Leave type names (KH)", "", "Not Tested")], log: [["13 Dec 2026, 15:00", "Deputy Director A", "Rejected: put it in FQA03-2026-031"]] }),
     // In QA: waiting for testers, fixing, waiting for verification.
-    qaSample({ id: "FQA03-2026-041", form: "FQA03", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-12", neededBy: "2026-12-22", note: "Release v2.1 after the beta", step: "forwarded", ref: "IDS-UAT-0420",
-      items: [qaItem("I-01", "Taxpayer sign-in", "", "Not Tested"), qaItem("I-02", "File a monthly return", "", "Not Tested")], log: [["16 Dec 2026, 10:00", "QA Chief A", "Approved; QA assigns the testers"]] }),
-    qaSample({ id: "FQA04-2026-042", form: "FQA04", version: "Receiving Payment System v1.2", requestedOn: "2026-12-08", neededBy: "2026-12-12", note: "Receipt footer wording", step: "fix", ref: "IDS-UAT-0414",
+    qaSample({ id: "FQA03-2026-041", form: "FQA03", build: "Beta", betaNo: 1, missing: "Profile and payment history screens", ticket: "AP-038", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-12", neededBy: "2026-12-22", note: "Sign-in and monthly return", step: "forwarded", ref: "IDS-UAT-0420",
+      items: [qaItem("I-01", "Taxpayer sign-in", "", "Not Tested"), qaItem("I-02", "File a monthly return", "", "Not Tested")], log: [["16 Dec 2026, 10:00", "QA Leader", "Reviewed and approved; QA assigns the testers"]] }),
+    qaSample({ id: "FQA04-2026-042", form: "FQA04", ticket: "AP-040", version: "Receiving Payment System v1.2", requestedOn: "2026-12-08", neededBy: "2026-12-12", note: "Receipt footer wording", step: "fix", ref: "IDS-UAT-0414",
       items: [qaItem("I-01", "Receipt footer (KH)", "QA Tester B", "Fail", ["#1 Fail"], false, "D-22: the footer still shows the old hotline number")],
       log: [["11 Dec 2026, 16:00", "QA Leader A", "Verified results; fix and retest needed for I-01"]] }),
-    qaSample({ id: "FQA04-2026-044", form: "FQA04", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-10", neededBy: "2026-12-16", note: "Button captions", step: "verify", ref: "IDS-UAT-0419",
+    qaSample({ id: "FQA04-2026-044", form: "FQA04", ticket: "AP-039", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-10", neededBy: "2026-12-16", note: "Button captions", step: "verify", ref: "IDS-UAT-0419",
       items: [qaItem("I-01", "Print button caption", "QA Tester A", "Pass"), qaItem("I-02", "Cancel button caption", "QA Tester A", "Pass")], log: [["16 Dec 2026, 15:00", "QA Tester A", "Results sent for QA Leader verification"]] }),
     // RQA05 issued: signed on paper by the QA Chief, the Deputy Director and the Director, then recorded by the PM.
-    qaSample({ id: "FQA03-2026-046", form: "FQA03", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-11-27", neededBy: "2026-12-03", note: "Arrears screens and notices for Phnom Penh", step: "closed", ref: "IDS-UAT-0410", priority: "Emergency", items: i46,
-      report: qaSampleReport("RQA05-2026-046", "2026-12-03", i46, { lead: "QA Tester A", from: "2026-11-27", to: "2026-12-03", hours: "", builtOn: "2026-11-26", grade: "Fair", tx: { total: 22, pass: 20, low: 0, minor: 1, major: 1, critical: 0 },
-        items: [{ id: "I-01", grade: "Good", comment: "" }, { id: "I-02", grade: "Good", comment: "" }, { id: "I-03", grade: "Fair", comment: "Fixed: the email was not sent after the receipt was recorded" }, { id: "I-04", grade: "Good", comment: "" }] }),
-      log: [["3 Dec 2026, 16:00", "QA Chief A", "Verified all Pass and closed UAT. RQA05-2026-046 issued; waiting for management's production approval"]] }),
+    // A beta kept as a test build: the final release of v1.3.4 (FQA03-2026-027) went out with it.
+    qaSample({ id: "FQA03-2026-046", form: "FQA03", build: "Beta", betaNo: 1, missing: "Menu names", keptAsTest: "2026-12-09", ticket: "AP-042", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-06", neededBy: "2026-12-08", note: "Arrears screens and notices for Phnom Penh", step: "closed", ref: "IDS-UAT-0410", priority: "Emergency", items: i46,
+      report: { ...qaSampleReport("RQA05-2026-046", "2026-12-08", i46, { lead: "QA Tester A", from: "2026-12-06", to: "2026-12-08", hours: "", builtOn: "2026-12-05", grade: "Fair", tx: { total: 22, pass: 20, low: 0, minor: 1, major: 1, critical: 0 },
+        items: [{ id: "I-01", grade: "Good", comment: "" }, { id: "I-02", grade: "Good", comment: "" }, { id: "I-03", grade: "Fair", comment: "Fixed: the email was not sent after the receipt was recorded" }, { id: "I-04", grade: "Good", comment: "" }] }), beta: true },
+      log: [["9 Dec 2026, 09:30", "Project Manager", "Kept the beta as a test build: it goes to production with the v1.3.4 release FQA03-2026-027"], ["8 Dec 2026, 16:00", "QA Chief A", "Verified all Pass and closed UAT. RQA05-2026-046 issued for the beta build"]] }),
     qaSample({ id: "FQA03-2026-045", form: "FQA03", build: "Beta", betaNo: 1, missing: "Payroll inputs", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-11-20", neededBy: "2026-11-27", note: "Staff records only", step: "closed", ref: "IDS-UAT-0401", items: i45,
       report: { ...qaSampleReport("RQA05-2026-045", "2026-11-27", i45), beta: true }, log: [["27 Nov 2026, 15:00", "QA Chief A", "Verified all Pass and closed UAT. RQA05-2026-045 issued for the beta build"]] }),
-    qaSample({ id: "FQA03-2026-043", form: "FQA03", version: "Tax on Income - ToI e-Filing (Admin) v1.0", requestedOn: "2026-11-10", neededBy: "2026-11-20", note: "Admin screens", step: "closed", ref: "IDS-UAT-0395", items: i43, report: qaSampleReport("RQA05-2026-043", "2026-11-19", i43),
+    qaSample({ id: "FQA03-2026-043", form: "FQA03", ticket: "AP-041", version: "Tax on Income - ToI e-Filing (Admin) v1.0", requestedOn: "2026-11-10", neededBy: "2026-11-20", note: "Admin screens", step: "closed", ref: "IDS-UAT-0395", items: i43, report: qaSampleReport("RQA05-2026-043", "2026-11-19", i43),
       decision: { outcome: "Not approved", by: "Deputy Director B", on: "2026-11-21", dd: { by: "Deputy Director B", outcome: "Not approved", on: "2026-11-21", comment: "The project is on hold; deploy it when it restarts" }, ref: "", note: "The project is on hold; deploy it when it restarts", recordedBy: "Project Manager", recordedOn: "2026-11-22" },
       log: [["22 Nov 2026, 09:00", "Project Manager", "Recorded the signed RQA05-2026-043: Deputy Director B not approved; the project is on hold"]] }),
     // Approved, deploying, failed and released.
-    qaSample({ id: "FQA04-2026-047", form: "FQA04", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-01", neededBy: "2026-12-05", note: "Footer links", step: "approved", ref: "IDS-UAT-0405", items: i47,
+    qaSample({ id: "FQA04-2026-038", form: "FQA04", ticket: "AP-040", version: "Receiving Payment System v1.2", requestedOn: "2026-12-01", neededBy: "2026-12-05", note: "Receipt wording for card payments", step: "approved", ref: "IDS-UAT-0421", items: i38,
+      report: qaSampleReport("RQA05-2026-038", "2026-12-04", i38), decision: signedRqa05("2026-12-08", "2026-12-10", "DT 2026/1288"),
+      log: [["10 Dec 2026, 16:00", "Project Manager", "Recorded the signed RQA05-2026-038: approved"]] }),
+    qaSample({ id: "FQA04-2026-047", form: "FQA04", ticket: "AP-038", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-01", neededBy: "2026-12-05", note: "Footer links", step: "failed", ref: "IDS-UAT-0405", items: i47, failReason: "The footer template was missing from the deployment package",
       report: qaSampleReport("RQA05-2026-047", "2026-12-04", i47), decision: signedRqa05("2026-12-08", "2026-12-10", "DT 2026/1290"),
-      log: [["10 Dec 2026, 16:00", "Project Manager", "Recorded the signed RQA05-2026-047: approved"]] }),
-    qaSample({ id: "FQA04-2026-048", form: "FQA04", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-02", neededBy: "2026-12-06", note: "Menu names", step: "deploying", ref: "IDS-UAT-0406", items: i48,
-      report: qaSampleReport("RQA05-2026-048", "2026-12-05", i48), decision: signedRqa05("2026-12-09", "2026-12-11", "DT 2026/1295"),
+      log: [["11 Dec 2026, 21:00", "ITIB Deployment Team", "Production deployment failed: the footer template was missing from the package"], ["10 Dec 2026, 16:00", "Project Manager", "Recorded the signed RQA05-2026-047: approved"]] }),
+    qaSample({ id: "FQA04-2026-048", form: "FQA04", ticket: "AP-042", version: "Tax on Income - ToI e-Filing v1.3.4", requestedOn: "2026-12-10", neededBy: "2026-12-14", note: "Menu names", step: "deploying", ref: "IDS-UAT-0406", items: i48,
+      report: qaSampleReport("RQA05-2026-048", "2026-12-12", i48), decision: signedRqa05("2026-12-14", "2026-12-16", "DT 2026/1295"),
       log: [["17 Dec 2026, 08:30", "ITIB Deployment Team", "Production deployment started"]] }),
-    qaSample({ id: "FQA03-2026-049", form: "FQA03", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", requestedOn: "2026-10-20", neededBy: "2026-10-30", note: "Release v2.0", step: "failed", ref: "IDS-UAT-0380", failReason: "The production database migration timed out; rolled back to v1.9",
+    qaSample({ id: "FQA03-2026-049", form: "FQA03", ticket: "AP-035", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", requestedOn: "2026-10-20", neededBy: "2026-10-30", note: "Release v2.0", step: "released", ref: "IDS-UAT-0380", failReason: "The production database migration timed out; rolled back to v1.9",
       items: i49, report: qaSampleReport("RQA05-2026-049", "2026-10-29", i49), decision: signedRqa05("2026-10-30", "2026-11-02", "DT 2026/1150"),
-      log: [["3 Nov 2026, 22:00", "ITIB Deployment Team", "Production deployment failed: the database migration timed out; rolled back"]] }),
-    qaSample({ id: "FQA04-2026-050", form: "FQA04", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", requestedOn: "2026-11-05", neededBy: "2026-11-10", note: "Payment history labels", step: "released", ref: "IDS-UAT-0386", items: i50,
-      report: qaSampleReport("RQA05-2026-050", "2026-11-09", i50, { lead: "QA Tester A", from: "2026-11-06", to: "2026-11-09", hours: "6", builtOn: "2026-11-05", grade: "Very good", tx: { total: 4, pass: 4, low: 0, minor: 0, major: 0, critical: 0 }, items: [{ id: "I-01", grade: "Very good", comment: "" }] }),
-      decision: signedRqa05("2026-11-10", "2026-11-12", "DT 2026/1170", "Deploy after office hours"), log: [["13 Nov 2026, 19:00", "ITIB Deployment Team", "Production deployment released"]] }),
+      log: [["20 Nov 2026, 17:00", "ITIB Deployment Team", "Production deployment released on the second try"], ["3 Nov 2026, 22:00", "ITIB Deployment Team", "Production deployment failed: the database migration timed out; rolled back"]] }),
+    qaSample({ id: "FQA04-2026-050", form: "FQA04", ticket: "AP-035", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.0", requestedOn: "2026-11-21", neededBy: "2026-11-26", note: "Payment history labels", step: "released", ref: "IDS-UAT-0386", items: i50,
+      report: qaSampleReport("RQA05-2026-050", "2026-11-24", i50, { lead: "QA Tester A", from: "2026-11-22", to: "2026-11-24", hours: "6", builtOn: "2026-11-21", grade: "Very good", tx: { total: 4, pass: 4, low: 0, minor: 0, major: 0, critical: 0 }, items: [{ id: "I-01", grade: "Very good", comment: "" }] }),
+      decision: signedRqa05("2026-11-25", "2026-11-26", "DT 2026/1170", "Deploy after office hours"), log: [["27 Nov 2026, 19:00", "ITIB Deployment Team", "Production deployment released"]] }),
   ];
 })();
 for (const r of QA_SAMPLES) if (!db.qaRequests.some((x) => x.id === r.id)) db.qaRequests.push(r);
 let qa = db.qaRequests[0];
 const scope = () => qa.items.filter((i) => i.inScope);
 
+/* ---------- QA tasks from the request's test items ---------- */
+// Once the QA Leader approves a request, each item under test (a feature or update, or a loose task) is a QA task on the
+// ticket's QA card. The task follows the item: the tester is its owner, a recorded result puts it in progress, a verified
+// Pass makes it done. A request returned to Development drops the tasks nobody has started.
+const qaApproved = (r) => r.confirms?.recv?.outcome === "Approved";
+const qaTaskOf = (r, i) => db.tasks.find((k) => k.qaRequest === r.id && k.qaItem === i.id);
+// The QA tasks of one item: the one made from it, and any the team added for it by hand.
+const qaItemTasks = (r, i) => db.tasks.filter((k) => k.unit === "Quality Assurance" && (k.qaRequest ? k.qaRequest === r.id && k.qaItem === i.id : k.testFor === `${r.id}|${i.id}`));
+const qaTasksLine = (r, i) => { const list = qaItemTasks(r, i); return list.length ? `<small class="en">QA tasks: ${list.map((k) => `${esc(k.id)} ${esc(k.status)}${k.owner ? " · " + esc(k.owner) : ""}`).join("; ")}</small>` : ""; };
+function syncQaTasks(r) {
+  if (!isQaForm(r) || !r.ticket || !qaApproved(r)) return;
+  const back = ["returned", "rejected"].includes(r.step), from = r.confirms.recv.on || today();
+  const project = projectRecordOf(r.version)?.name || "", later = (a, b) => (a && b && a > b ? a : b || a || "");
+  for (const i of r.items.filter((x) => x.inScope)) {
+    let k = qaTaskOf(r, i);
+    const status = i.verified && i.result === "Pass" ? "Done" : /^(Pass|Fail|Retest Required)$/.test(i.result) ? "In Progress" : "Not Started";
+    if (back && (!k || k.status === "Not Started")) { if (k) db.tasks.splice(db.tasks.indexOf(k), 1); continue; }
+    if (!k) {
+      k = { id: newReference("tasks"), unit: "Quality Assurance", ticket: r.ticket, project, version: r.version, title: `Test ${i.name} · ${i.id} · ${r.id}`, owner: "", assignedOn: "", start: "", due: later(from, r.neededBy), status: "Not Started", finishedOn: "", label: "UAT", qaRequest: r.id, qaItem: i.id };
+      db.tasks.push(k);
+    }
+    if (i.tester && k.owner !== i.tester) Object.assign(k, { owner: i.tester, assignedOn: k.assignedOn || (r.step === "forwarded" ? today() : from) });
+    if (k.due && k.assignedOn > k.due) k.due = k.assignedOn;
+    if (status !== k.status) {
+      k.status = status;
+      if (status !== "Not Started") k.start ||= k.assignedOn || today();
+      k.finishedOn = status === "Done" ? r.report?.on || today() : "";
+      if (k.finishedOn && k.finishedOn < k.start) k.start = k.finishedOn;
+    }
+  }
+}
 function qaMove(step, message) {
   if (step !== qa.step) addHistory(qa.ticket, `${qa.id}: ${QA_STAGE[step] || step}`, message);
   qa.step = step;
+  syncQaTasks(qa);
   qa.log.unshift([now(), ROLES[role], esc(message)]);
-  go("qarequest");
+  const back = ui.backTo; // issued from the QA board: stay there
+  ui.backTo = "";
+  go(back || "qarequest");
 }
 // Signing (reqSignDialog) and returning (reqReturnDialog) are in requests.js, shared with DB requests.
+// Every item needs a tester; each one becomes the owner of the item's QA task.
+function qaStartTesting() {
+  const none = scope().filter((i) => !i.tester);
+  if (none.length) return alert("Choose a tester for " + none.map((i) => i.id).join(", ") + ".");
+  qaMove("testing", "Testers assigned; UAT testing started");
+}
 function qaResult(index, result) {
   const item = qa.items[index];
   const remark = val("remark-" + item.id);
@@ -169,6 +210,7 @@ function qaVerify() {
     i.attempts.push(`#${i.attempts.length + 1} ${i.result}`);
     i.verified = i.result === "Pass";
   });
+  syncQaTasks(qa); // a verified Pass is done
   const failed = scope().filter((i) => i.result === "Fail");
   if (failed.length) return qaMove("fix", "Verified results; fix and retest needed for " + failed.map((i) => i.id).join(", "));
   rqa05Dialog(); // QA completes the result report; issuing it closes UAT
@@ -229,12 +271,12 @@ function qaActions() {
         only(["devlead", "devmember"], button("Revise the form and resubmit", `requestDialog('${qa.form}','${qa.id}')`, true));
     case "confirm": {
       const s = stepOf(qa);
-      return `<p>${confirmChain(qa)}</p>` + (canSignStep(s) ? `${button(s.key === "recv" ? "Receive" : s.key === "pm" ? "Final review" : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${button("Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
+      return `<p>${confirmChain(qa)}</p>` + (canSignStep(s) ? `${button(s.key === "recv" && !s.approve ? "Receive" : s.key === "pm" ? "Final review" : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${button("Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
     }
     case "forwarded":
       return only(["qalead", "qachief"],
         scope().map((i) => `<div class="field"><label>Tester for ${i.id} ${i.name}</label><select onchange="qa.items[${qa.items.indexOf(i)}].tester=this.value">${options(officers.filter((o) => o.active && officerTeam(o) === "Quality Assurance" && ["Team Leader", "Team Member"].includes(o.access)).map((o) => o.name), i.tester)}</select></div>`).join("") +
-        button("Assign testers and start UAT", "qaMove('testing','Testers assigned; UAT testing started')", true));
+        button("Assign testers and start UAT", "qaStartTesting()", true));
     case "testing":
       return only(["tester", "qalead"], `<p class="muted">Record Pass or Fail for each item in the table above, then send the results.</p>${button("Send for verification", "qaSendForVerification()", true)}`);
     case "verify":
@@ -281,7 +323,7 @@ function qaPage() {
     const visible = qaSide || i.verified || !["testing", "verify"].includes(qa.step);
     const canTest = qa.step === "testing" && ["admin", "tester", "qalead"].includes(role) && !i.verified;
     const i_ = qa.items.indexOf(i);
-    return [i.id, esc(i.name) + itemSub(i) + (i.desc ? `<small class="en">${esc(i.desc)}</small>` : ""), i.tester, visible ? status(i.result) : status("Pending Verification"), i.attempts.join(", ") || "—",
+    return [i.id, esc(i.name) + itemSub(i) + qaTasksLine(qa, i) + (i.desc ? `<small class="en">${esc(i.desc)}</small>` : ""), i.tester, visible ? status(i.result) : status("Pending Verification"), i.attempts.join(", ") || "—",
       canTest ? `<input id="remark-${i.id}" placeholder="Remark / defect ref" value="${esc(i.remark)}"> ${button("Pass", `qaResult(${i_},'Pass')`)} ${button("Fail", `qaResult(${i_},'Fail')`)}` : visible ? esc(i.remark) || "—" : "—"];
   });
   const upload = ["approved", "deploying", "released", "failed"].includes(qa.step)

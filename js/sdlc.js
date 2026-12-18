@@ -58,7 +58,8 @@ function fromQaRequest(a, v = sdlcVersion()) {
   const mine = db.qaRequests.filter((x) => x.version === vName(v)), r = mine.filter((x) => !isBeta(x)).at(-1);
   const betaTested = mine.some((x) => isBeta(x) && !["confirm", "returned", "rejected"].includes(x.step));
   if (!r) return a.key === "qa" && betaTested ? "In Progress" : null;
-  if (a.key === "qa") return ["testing", "verify", "fix"].includes(r.step) || betaTested && ["confirm", "returned", "rejected", "forwarded"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
+  // UAT starts when the QA Leader approves the FQA (forwarded) and closes when the RQA05 is issued (closed).
+  if (a.key === "qa") return ["forwarded", "testing", "verify", "fix"].includes(r.step) || betaTested && ["confirm", "returned", "rejected"].includes(r.step) ? "In Progress" : ["closed", "approved", "deploying", "released", "failed"].includes(r.step) ? "Completed" : "Not Started";
   if (a.key === "prod") return { deploying: "In Progress", released: "Completed", failed: "Blocked" }[r.step] || "Not Started";
   return null;
 }

@@ -18,9 +18,10 @@ const ENVIRONMENTS = ["DEV", "UAT", "Production"];
 const DBR_DONE = ["Done", "Cancelled", "Rejected"];
 // Who signs a request, in order, as on DICT's paper forms (decided 17 Dec 2026).
 // Requesting side (R&DB): its deputy chief, its chief, the Deputy Director (approves or rejects in the system, on every
-// form), then the PM's final review: the PM approves it across to the receiving bureau, or rejects it back to Development. Receiving side (DB for DBR001, QA for FQA03 and
-// FQA04): its leader receives the request, its deputy chief agrees or disagrees, its chief approves or rejects. A bureau
-// with no deputy chief (Administration → Bureaus & Deputies) skips the deputy's step. Anyone in the chain can return the request to Development.
+// form), then the PM's final review: the PM approves it across to the receiving bureau, or rejects it back to Development. Receiving side: for DBR001 the
+// DB Leader receives it, the DB deputy chief agrees or disagrees, the DB Chief approves or rejects (a bureau with no deputy chief,
+// Administration → Bureaus & Deputies, skips the deputy's step). For FQA03 and FQA04 the QA Leader alone receives, reviews and
+// approves or rejects it (decided 18 Dec 2026). Anyone in the chain can return the request to Development.
 const REQ_PRIORITIES = ["Normal", "Urgent", "Emergency"];
 const prioPill = (p) => pill(p, { Urgent: "amber", Emergency: "red" }[p] || "gray");
 const RECEIVER = { DBR001: { bureau: "DMB", short: "DB", lead: "dblead", chief: "dbchief" }, FQA03: { bureau: "QAB", short: "QA", lead: "qalead", chief: "qachief" } };
@@ -35,12 +36,32 @@ function chainOf(r) {
     { key: "rchief", side: "request", label: "R&D Chief", short: "R&D Chief", roles: ["rdchief"], does: "Confirm", priority: qa },
     { key: "dd", side: "request", label: "Deputy Director", short: "Deputy Director", roles: ["deputy"], who: dd, does: "Approve or reject", approve: true, priority: qa },
     { key: "pm", side: "request", label: "PM", short: "PM", roles: ["pm"], does: "Final review: approve to send it to the receiving team, or reject", approve: true },
-    { key: "recv", side: "receive", label: `${to.short} Leader`, short: `${to.short} Leader`, roles: [to.lead], does: "Receive" },
-    tdep && { key: "tdeputy", who: tdep, side: "receive", label: `${to.short} Deputy Chief`, short: `${to.short} Deputy`, deputy: to.bureau, does: "Agree or disagree", agree: true },
-    { key: "tchief", side: "receive", label: `${to.short} Chief`, short: `${to.short} Chief`, roles: [to.chief], does: qa ? "Approve or reject" : "Approve and assign, or reject", approve: true, priority: !qa, assign: !qa },
+    { key: "recv", side: "receive", label: `${to.short} Leader`, short: `${to.short} Leader`, roles: [to.lead], does: qa ? "Receive and review: approve or reject" : "Receive", approve: qa },
+    !qa && tdep && { key: "tdeputy", who: tdep, side: "receive", label: `${to.short} Deputy Chief`, short: `${to.short} Deputy`, deputy: to.bureau, does: "Agree or disagree", agree: true },
+    !qa && { key: "tchief", side: "receive", label: `${to.short} Chief`, short: `${to.short} Chief`, roles: [to.chief], does: "Approve and assign, or reject", approve: true, priority: true, assign: true },
   ].filter(Boolean);
 }
 const stepOf = (r) => (r.at ? chainOf(r).find((s) => s.key === r.at) : null);
+// A QA request has reached QA once the PM approved it in the final review: it is on the receiving side or past it.
+const qaArrived = (r) => isQaForm(r) && (r.confirms?.pm?.outcome === "Approved" || (!["draft", "confirm", "returned", "rejected"].includes(r.step)) || (r.step === "confirm" && stepOf(r)?.side === "receive"));
+// The PM's approval is what sends the ticket to QA: QA gets the ticket (or it is reopened), waiting for the QA Chief to pick it up.
+function qaArrives(r) {
+  const t = findTicket(r.ticket);
+  if (!t) return;
+  t.assign ||= [];
+  let a = t.assign.find((x) => x.team === QA_TEAM);
+  const what = `${r.form}${isBeta(r) ? " " + betaName(r) : ""} for ${r.version}`;
+  if (!a) {
+    a = { team: QA_TEAM, status: "Open", leader: "", members: [] };
+    t.assign.push(a);
+    addHistory(t.id, `${QA_TEAM}: ${r.id} arrived`, `The PM approved ${what}. Waiting for the QA Chief to pick up.`);
+  } else if (["Waiting", "Done"].includes(a.status)) {
+    a.status = "Open";
+    addHistory(t.id, `${QA_TEAM}: ${r.id} arrived`, `The PM approved ${what}. Back with the QA Chief to pick up.`);
+  } else addHistory(t.id, `${QA_TEAM}: ${r.id} arrived`, `The PM approved ${what}. Added to the QA team's work on this ticket.`);
+  a.requests = [...new Set([...(a.requests || []), r.id])];
+  if (["Approved", "Not started"].includes(t.status)) t.status = "In Progress";
+}
 const signWait = (s) => `Waiting for ${s.label}${s.who ? ` (${s.who})` : ""}`;
 // A deputy chief signs only for the bureaus they manage; the others by role. The administrator can sign any step.
 // A step with a named signer (the project's deputy chief, the team's Deputy Director) is signed by that officer only.
@@ -56,7 +77,7 @@ function startChain(r) {
   else r.status = signWait(stepOf(r));
   return stepOf(r);
 }
-// "R&D Deputy ✓ 12 Dec · R&D Chief … · PM … → QA Leader … · QA Deputy … · QA Chief …"
+// "R&D Deputy ✓ 12 Dec · R&D Chief … · PM … → DB Leader … · DB Deputy … · DB Chief …"
 const confirmChain = (r) => {
   const chain = chainOf(r), mark = (s) => { const c = (r.confirms || {})[s.key]; return c ? `${s.short} ${c.outcome && !/Approved|Agree|Received|Confirmed/.test(c.outcome) ? "✗" : "✓"} ${shortDate(c.on)}` : `<span class="muted">${s.short} …</span>`; };
   return `<small class="en">${chain.filter((s) => s.side === "request").map(mark).join(" · ")} → ${chain.filter((s) => s.side === "receive").map(mark).join(" · ")}</small>`;
@@ -96,7 +117,9 @@ const isRequester = () => ["admin", "devlead", "devmember"].includes(role);
 const canDbChief = () => canPick("Database Management");
 const canDbWork = () => canWork() && ["admin", "dbchief", "dblead", "dbmember"].includes(role);
 // Tickets Development is working on or has finished: the ones a request can be raised for.
-const requestTickets = () => [...db.actions, ...db.unplanned].filter((t) => (t.assign || []).some((a) => a.team === "Development" && ["In Progress", "In Review", "Done"].includes(a.status)));
+// Tickets Development can raise a request on: its team, or one of its project cards, in progress, in review or done.
+const REQUEST_FROM = ["In Progress", "In Review", "Done"];
+const requestTickets = () => [...db.actions, ...db.unplanned].filter((t) => (t.assign || []).some((a) => a.team === "Development" && (REQUEST_FROM.includes(a.status) || (a.crews || []).some((c) => REQUEST_FROM.includes(c.status)))));
 function nextFormId(code, list) {
   const n = Math.max(0, ...list.map((r) => Number((r.id.match(/-(\d+)$/) || [])[1]) || 0)) + 1;
   return `${code}-${today().slice(0, 4)}-${String(n).padStart(3, "0")}`;
@@ -160,9 +183,11 @@ function saveReqSign(f, id) {
     toastText = `${r.id} ${verb}: returned to Development to revise and resubmit.`;
   } else {
     const next = chain[chain.findIndex((x) => x.key === s.key) + 1];
+    if (qa && s.key === "pm") qaArrives(r);
+    if (qa && s.key === "recv") syncQaTasks(r); // the items under test become the QA team's tasks
     if (next) { r.at = next.key; if (qa) r.step = "confirm"; else r.status = signWait(next); }
     else { r.at = ""; if (qa) r.step = "forwarded"; else Object.assign(r, { status: "Assigned", officer: f.officer.value, due: f.due.value, assignedOn: today() }); }
-    const done = next ? `Next: ${next.label}` : qa ? "QA assigns the testers" : `Assigned to ${r.officer}, due ${shortDate(r.due)}`;
+    const done = next ? `Next: ${next.label}${qa && s.key === "pm" ? `; the ticket is now on the QA board` : ""}` : qa ? `${r.items.filter((i) => i.inScope).length} QA tasks created; QA assigns the testers` : `Assigned to ${r.officer}, due ${shortDate(r.due)}`;
     reqLog(r, `${r.id}: ${who} ${outcome.toLowerCase()}`, [rec.priority && `Priority ${rec.priority}`, comment, done].filter(Boolean).join(". "));
     toastText = `${r.id}: ${outcome.toLowerCase()}. ${done}.`;
   }
@@ -179,12 +204,12 @@ function reqReturn(f, id) {
   const r = anyRequest(id), s = stepOf(r), reason = f.reason.value.trim();
   if (!reason) return alert("Say why it is returned.");
   Object.assign(r, { at: "", reason, returnedOn: today(), returnedBy: s?.label || ROLES[role] });
-  if (isQaForm(r)) r.step = "returned"; else r.status = "Returned";
+  if (isQaForm(r)) { r.step = "returned"; syncQaTasks(r); } else r.status = "Returned";
   reqLog(r, `${r.id} returned by the ${r.returnedBy}`, reason);
   document.getElementById("dialog").close();
   logAdmin(`Returned ${r.id}: ${reason}`, currentPage);
 }
-const signLinks = (r) => (canSignStep(stepOf(r)) ? [`<a class="link" onclick="reqSignDialog('${r.id}')">${stepOf(r).key === "recv" ? "Receive" : stepOf(r).agree || stepOf(r).approve ? "Decide" : "Confirm"}</a>`, `<a class="link" onclick="reqReturnDialog('${r.id}')">Return</a>`] : []);
+const signLinks = (r) => (canSignStep(stepOf(r)) ? [`<a class="link" onclick="reqSignDialog('${r.id}')">${stepOf(r).key === "recv" && !stepOf(r).approve ? "Receive" : stepOf(r).agree || stepOf(r).approve ? "Decide" : "Confirm"}</a>`, `<a class="link" onclick="reqReturnDialog('${r.id}')">Return</a>`] : []);
 function dbDoneDialog(id) {
   const r = dbReq(id);
   initDialog(`Record the result of ${r.id}`, `${esc(r.type)} on ${esc(r.env)} · ${esc(r.details)}`,
@@ -297,7 +322,7 @@ function closeQaRequest() {
 function qaRequestsList() {
   const open = db.qaRequests.filter((r) => !["released"].includes(r.step)).length;
   return head("QA Requests", "") + exportPanel("QA requests (FQA03 · FQA04)",
-    `<p class="muted">Sent by Development. The R&D deputy chief and the R&D Chief sign it, the Deputy Director approves it and the PM gives it a final review; the QA Leader receives it, the QA deputy chief agrees or disagrees, and the QA Chief approves it. Then testers are assigned. Closing the testing produces the result report (RQA05). QA prints it for the QA Chief, the Deputy Director and the Director to sign; the PM then records their decision. ${open} not released yet.</p>` +
+    `<p class="muted">Sent by Development. The R&D deputy chief and the R&D Chief sign it, the Deputy Director approves it and the PM gives it a final review; the QA Leader receives it, reviews it, and approves it or rejects it back to Development. Then testers are assigned. Closing the testing produces the result report (RQA05). QA prints it for the QA Chief, the Deputy Director and the Director to sign; the PM then records their decision. ${open} not released yet.</p>` +
     searchBox + qaRequestTable(db.qaRequests, "No QA requests yet."));
 }
 

@@ -27,9 +27,9 @@ Every step where it is the selected role's turn to act (`myTurnItems`, [myturn.j
 | Tab | Examples | Who |
 |---|---|---|
 | Decisions | Record management's decision on an action or request; review and sign a sign-off; record the Deputy Director's or Director's signature on a charter or sign-off | PM (Director and Deputy Director if they use it) |
-| Tickets & teams | Decide when to start waiting teams; pick up and choose the crew (one card per project); start the work; complete the review; overdue tasks | PM, chiefs, leaders, members |
+| Tickets & teams | Decide when to start waiting teams (not QA, which starts with an approved FQA); pick up and choose the crew (one card per project); start the work; complete the review; overdue tasks | PM, chiefs, leaders, members |
 | Initialization & charters | Draft, finalize or revise project initialization (or continue a saved draft); set the version; create the charter or finish a saved charter draft; sign the charter as PM | Dev Leader, PM |
-| Requests | Sign a DBR001, FQA03 or FQA04 at your step of its route (deputy chief, chief, Deputy Director, PM final review; a deputy chief sees only the projects their chief assigned); assign testers; test; verify; fix and retest; record the signed RQA05; attach the approval document; deploy; assign or do a DB request; revise a returned request | PM, Deputy Director, chiefs, deputy chiefs, QA, Dev Leader, Deployment, DB |
+| Requests | Sign a DBR001, FQA03 or FQA04 at your step of its route (deputy chief, chief, Deputy Director, PM final review, QA Leader's review; a deputy chief sees only the projects their chief assigned); assign testers; test; verify; fix and retest; record the signed RQA05; attach the approval document; deploy; assign or do a DB request; revise a returned request | PM, Deputy Director, chiefs, deputy chiefs, QA, Dev Leader, Deployment, DB |
 | Meetings | Meeting with the requester today or tomorrow; record a meeting whose planned date has passed, or set a new date | PM, Coordinator |
 | Timesheets | Review (chief), approve (PM), fix a returned sheet (its officer) | Chiefs, PM, the sheet's officer |
 | Follow-up | Prepare the sign-off; resolve an open High risk; overdue tasks | PM, task owners |

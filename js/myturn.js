@@ -51,7 +51,7 @@ function myTurnItems() {
     const page = ticketPage(t), assign = t.assign || [];
     if (canManage() && isApproved(t) && !["Completed", "On Hold"].includes(t.status)) {
       if (!assign.length) add("Tickets & teams", PM_ROLES, t.id, "Assign SDLC teams", show("status", t.decision || t.status), t.decisionOn || registeredOn(t), "Assign teams", `assignDialog('${t.id}')`);
-      const waiting = assign.filter((a) => a.status === "Waiting");
+      const waiting = assign.filter((a) => a.status === "Waiting" && !byRequest(a.team)); // QA starts with an FQA request, not by the PM
       if (waiting.length) add("Tickets & teams", PM_ROLES, t.id, `Decide when to start ${waiting.map((a) => esc(a.team)).join(", ")}`, `${waiting.length} waiting`, lastEventOf(t, waiting[0].team), "Start teams", `assignDialog('${t.id}')`);
       if (assign.length && assign.every((a) => a.status === "Done") && t.status !== "Completed") add("Tickets & teams", PM_ROLES, t.id, "Every team is done: close the ticket", `${assign.length} of ${assign.length} done`, assign.map((a) => a.doneOn || "").sort().pop(), "Close ticket", `quickSet('${page === "action" ? "actions" : "unplanned"}','${t.id}','status','Completed')`);
     }
@@ -90,7 +90,7 @@ function myTurnItems() {
   // A request being signed: the signer whose turn it is (a deputy chief only for the bureaus they manage).
   const signTurn = (r, what) => {
     const s = stepOf(r);
-    if (s && canSignStep(s)) add("Requests", stepRoles(s), r.id, `${s.key === "recv" ? "Receive" : s.agree ? "Agree or disagree on" : s.key === "pm" ? "Final review (approve or reject) of" : s.approve ? "Approve or reject" : "Confirm"} ${what}`, pill(signWait(s), "amber"), Object.values(r.confirms || {}).map((c) => c.on).sort().at(-1) || r.requestedOn, s.key === "recv" ? "Receive" : s.agree || s.approve ? "Decide" : "Confirm", isQaForm(r) ? `openQaRequest('${r.id}')` : `reqSignDialog('${r.id}')`, r.priority === "Emergency" ? "Critical" : r.priority === "Urgent" ? "High" : "");
+    if (s && canSignStep(s)) add("Requests", stepRoles(s), r.id, `${s.key === "recv" ? (s.approve ? "Review (approve or reject)" : "Receive") : s.agree ? "Agree or disagree on" : s.key === "pm" ? "Final review (approve or reject) of" : s.approve ? "Approve or reject" : "Confirm"} ${what}`, pill(signWait(s), "amber"), Object.values(r.confirms || {}).map((c) => c.on).sort().at(-1) || r.requestedOn, s.key === "recv" ? "Receive" : s.agree || s.approve ? "Decide" : "Confirm", isQaForm(r) ? `openQaRequest('${r.id}')` : `reqSignDialog('${r.id}')`, r.priority === "Emergency" ? "Critical" : r.priority === "Urgent" ? "High" : "");
   };
   for (const r of db.qaRequests) {
     if (r.step === "confirm") { signTurn(r, `${r.form} ${isBeta(r) ? betaName(r) + " " : ""}for ${esc(r.version)}`); continue; }

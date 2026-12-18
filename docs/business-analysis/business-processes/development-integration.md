@@ -8,7 +8,7 @@
 
 ### Development team work
 
-Development is the only team that waits for project initialization (`TEAMS.Development.init`). The wait is per project card: a ticket with several projects has one card per project crew, and each card waits only for the initialization that covers its project (see [backlog-action-plan.md](backlog-action-plan.md#one-card-per-project)). Like the other teams it ends with a review by the Dev Leader or the R&D Chief.
+Development is the only team that waits for project initialization (`TEAMS.Development.init`). The wait is per project card: a ticket with several projects has one card per project crew, and each card waits only for the initialization that covers its project (see [backlog-action-plan.md](backlog-action-plan.md#one-card-per-project)). Like the other teams it ends with a review by the Dev Leader or the R&D Chief. *Break down* and *Add tasks* open only after the finalize, since every task belongs to one of the initialization's features or updates; a task left unpicked is *Other* (decided 18 Dec 2026).
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
     P1{"Finalize?"}
   end
   subgraph TM["Dev Members"]
-    M1["Break down (tasks under a feature),<br/>start work per project card,<br/>update task %"]
+    M1["Break down (each task under a feature<br/>or update, else Other), start work<br/>per project card, update task %"]
     M2["Send for review"]
   end
   C1 --> L1 --> P1

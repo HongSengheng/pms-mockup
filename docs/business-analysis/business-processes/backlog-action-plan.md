@@ -70,6 +70,8 @@ Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. The sta
 
 The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:213-229](../../../js/tickets.js#L213-L229)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment (the same order everywhere: menu, role picker, Trace). An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
 
+**Quality Assurance is the exception** (decided 18 Dec 2026). The PM can tick it, but it has no *Start now* and no *Reopen*: it waits, with the note *Starts with an FQA request*, until the PM approves an FQA03 or FQA04 for the ticket. That approval opens it for the QA Chief ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
+
 ```mermaid
 flowchart TD
   S(["Approved ticket"]) --> P1
@@ -98,8 +100,8 @@ flowchart TD
 Rules from `confirmAssign` ([tickets.js:234-259](../../../js/tickets.js#L234-L259)):
 
 - A team that is Assigned, In Progress or In Review cannot be removed.
-- A Done team can be reopened; it goes back to Open.
-- Teams added later by project initialization join as Waiting, or as Open when the PM ticks *Start now* while finalizing. A team already on the ticket keeps its status; the project is recorded on it and in the history (`approveInit`, [tickets.js:1151](../../../js/tickets.js#L1151); see [project-management.md](project-management.md#project-initialization)).
+- A Done team can be reopened; it goes back to Open. QA is not reopened by hand: the next approved FQA reopens it.
+- Teams added later by project initialization join as Waiting, or as Open when the PM ticks *Start now* while finalizing (never QA). A team already on the ticket keeps its status; the project is recorded on it and in the history (`approveInit`, [tickets.js:1151](../../../js/tickets.js#L1151); see [project-management.md](project-management.md#project-initialization)).
 
 **Status: Implemented.**
 
@@ -198,7 +200,8 @@ A ticket's projects are never typed in. They come from what the teams recorded: 
 Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:861](../../../js/tickets.js#L861)):
 
 - **Tickets**: one card per ticket, or **one card per project crew** when the team picked up several projects (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
-- **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:1041-1073](../../../js/tickets.js#L1041-L1073)). A late task shows *late* on its due date.
+- **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:1041-1073](../../../js/tickets.js#L1041-L1073)). A late task shows *late* on its due date. A Development or QA task shows what it belongs to: its feature or update, the FQA item it tests, or *Other*; the Task List shows the same (`belongChip`, [tickets.js:964](../../../js/tickets.js#L964)).
+- **QA cards** also list the ticket's FQA requests that reached QA, each with its review status, and carry *Issue RQA05 · 〈request〉* when a request's testing is finished ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
 
 Filters: All, Waiting on me, Late, Critical & High. A card shows the priority, Khmer and English titles, due date, crew, tasks done with the average %, documents collected and the latest remark. Cards can be dragged or moved with their button. A drop runs the same rule as the button (`dropCard`, [tickets.js:1117](../../../js/tickets.js#L1117)).
 
@@ -216,14 +219,14 @@ Sample data: AP-033 (HomeTax Web v2.2 in progress, ToI Admin v1.1 assigned) for 
 
 | Step | Actor | Detail | Evidence |
 |---|---|---|---|
-| Break down | Team Leader, Chief (own team); PM, Coordinator | Create the ticket's tasks for this team (or this project card): title, label, owner(s), assign and due dates. For Development, each task can be put under a **feature or update** from the project initialization (only that project's features on a project card). Due dates after the ticket's planned finish are flagged. | `breakdownDialog`, `breakRow`, `confirmBreakdown` [tickets.js:921-997](../../../js/tickets.js#L921-L997) |
-| Edit tasks | Team (own team) | All of the ticket's (or card's) tasks for the team in one window. A member can change only the tasks they own; changing an owner needs the right to assign. Development tasks can be moved to another feature or taken out of one. | `ticketTasksDialog`, `saveTicketTasks` [tickets.js:985-1042](../../../js/tickets.js#L985-L1042) |
+| Break down | Team Leader, Chief (own team); PM, Coordinator | Create the ticket's tasks for this team (or this project card): title, label, owner(s), assign and due dates. For Development, each task goes under a **feature or update** from the project initialization (only that project's features on a project card); left unpicked it is *Other*. For QA, each task goes under an item of an approved FQA, or *Other*. Due dates after the ticket's planned finish are flagged. For Development it opens only once the initialization covering the card's project is finalized (decided 18 Dec 2026). | `canBreakDown`, `breakdownDialog`, `breakRow`, `confirmBreakdown`, `belongOptions` [tickets.js:664](../../../js/tickets.js#L664), [tickets.js:950](../../../js/tickets.js#L950), [tickets.js:990-1060](../../../js/tickets.js#L990-L1060) |
+| Edit tasks | Team (own team) | All of the ticket's (or card's) tasks for the team in one window. A member can change only the tasks they own; changing an owner needs the right to assign. Development tasks can be moved to another feature or to Other; hand-made QA tasks to another requested item or Other. A QA task made from a request item stays with it. | `ticketTasksDialog`, `saveTicketTasks` [tickets.js:985-1042](../../../js/tickets.js#L985-L1042) |
 | Start work | Team (own team) | Assigned → In Progress. Starting the first task also starts the ticket (and its card). | `advance`, `startWork` [tickets.js:611](../../../js/tickets.js#L611), [tickets.js:1091](../../../js/tickets.js#L1091) |
 | Move a task | Task owner, Team Leader, Chief | Drag the task or set its status: Not started → In progress → In review → Done, or Blocked at any point. The owner, the leader or the chief moves In review to Done. | `canMoveTask`, `dropTask`, `taskStatusChanged` [tickets.js:200](../../../js/tickets.js#L200) |
 | Task progress | Task owner, Team Leader, Chief | A task in progress takes a % (0–100). Not started counts 0, Done 100. | `taskPct`, `setTaskPct` [tickets.js:62-71](../../../js/tickets.js#L62-L71) |
 | Send for review | Team (own team) | In Progress → In Review. If tasks are still open, the system lists them and asks to confirm. | `okToFinish` [tickets.js:605](../../../js/tickets.js#L605) |
 | Complete review | The team's leader or its bureau's chief | In Review → Done | `completeReview` [tickets.js:797](../../../js/tickets.js#L797) |
-| Development gate | System | A Development card cannot start until the PM has finalized the initialization that covers its project; paused (On Hold) tickets give no turn | `nextStep`, `coverOf` [tickets.js:840](../../../js/tickets.js#L840), [tickets.js:652](../../../js/tickets.js#L652) |
+| Development gate | System | A Development card cannot start or be broken down until the PM has finalized the initialization that covers its project; paused (On Hold) tickets give no turn | `nextStep`, `coverOf` [tickets.js:840](../../../js/tickets.js#L840), [tickets.js:652](../../../js/tickets.js#L652) |
 | Add remark | Team | A remark without moving the card; every move can also carry one | `addRemark`, `stepDialog` [tickets.js:825-857](../../../js/tickets.js#L825-L857) |
 
 The ticket card's own review stays manual: when the tasks are done, the team still sends the card for review and the leader or chief completes it. Task *In review* is a check inside the team; it does not move the card.
@@ -244,15 +247,15 @@ Team assignment states ([tickets.js:25](../../../js/tickets.js#L25)):
 ```mermaid
 stateDiagram-v2
   [*] --> Waiting: PM assigns, not started
-  [*] --> Open: PM assigns with Start now
-  Waiting --> Open: PM starts the team
+  [*] --> Open: PM assigns with Start now (not QA)
+  Waiting --> Open: PM starts the team (QA - the PM approves an FQA)
   Waiting --> [*]: PM removes the team
   Open --> [*]: PM removes the team
   Open --> Assigned: Chief picks up and chooses the crew
   Assigned --> InProgress: Start work (or the first task starts)
   InProgress --> InReview: Send for review
   InReview --> Done: Leader or chief completes the review
-  Done --> Open: PM reopens
+  Done --> Open: PM reopens (QA - the next approved FQA)
   note right of Assigned
     Development waits here until the PM
     finalizes the initialization covering

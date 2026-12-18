@@ -16,7 +16,7 @@ flowchart TD
   DEC2 -->|"Rejected"| STOP(["Stops"])
   DEC2 -->|"Deferred"| UP
   DEC1 --> ASSIGN
-  DEC2 -->|"Approved"| ASSIGN["PM assigns SDLC teams<br/>(any of 9), start now or later"]
+  DEC2 -->|"Approved"| ASSIGN["PM assigns SDLC teams<br/>(any of 9), start now or later;<br/>QA waits for an approved FQA"]
   ASSIGN --> PICK["Each bureau chief picks up<br/>their team and chooses the crew"]
   PICK --> BA["BA: one card per BA code,<br/>Flow then UI/UX, user demo, printed"]
   PICK --> DEVT["Development picked up<br/>(one card per project)"]
@@ -34,7 +34,7 @@ flowchart TD
   EXEC --> DBR["Dev Leader → DB team: DBR001"]
   EXEC --> JEN["Dev Leader: Jenkins build to DEV<br/>(simulated)"]
   EXEC --> QAR["Dev Leader → QA: FQA03 Beta n / Release,<br/>FQA04 small update"]
-  QAR --> UAT["Signed in the system: R&D deputy chief → R&D Chief<br/>→ Deputy Director → PM → QA Leader → QA deputy chief<br/>→ QA Chief; QA tests → verify → RQA05"]
+  QAR --> UAT["Signed in the system: R&D deputy chief → R&D Chief<br/>→ Deputy Director → PM (ticket reaches the QA board)<br/>→ QA Leader approves (one QA task per item);<br/>QA tests → verify → one RQA05 per FQA"]
   UAT -.->|"RQA05 signed on paper:<br/>QA Chief → DD → Director"| MGMT["PM records the signed RQA05"]
   UAT -->|"Beta not deployed"| KEEP(["Kept as test build"])
   MGMT --> PROD["Deployment team releases<br/>to production"]
@@ -73,16 +73,16 @@ The intended lifecycle is:
 |---|---|
 | Register Action Plan items and Unplanned Requests; reference codes are never reused | `newReference` [pages.js:903-909](../../js/pages.js#L903-L909) |
 | Record management's decision: outcome, who decided, decision date (not in the future), DT / MoM reference; a reason for anything but approval | `decideDialog`, `saveDecision` [pages.js:614-640](../../js/pages.js#L614-L640) |
-| Assign any of the nine SDLC teams; start now or later; reopen a finished team | `assignDialog`, `confirmAssign` [tickets.js:213-259](../../js/tickets.js#L213-L259) |
+| Assign any of the nine SDLC teams; start now or later; reopen a finished team. QA is never started by hand: the PM's approval of an FQA03 or FQA04 opens it | `assignDialog`, `confirmAssign` [tickets.js:217-260](../../js/tickets.js#L217-L260), `qaArrives` [requests.js:48](../../js/requests.js#L48) |
 | Chief picks up their own bureau's team and chooses a crew per project (lead, co-lead, members, P for main focus); the board shows one card per project crew | `pickDialog`, `confirmPick` [tickets.js:349-479](../../js/tickets.js#L349-L479) |
 | Team boards: Tickets and Tasks views, drag or click to move, remarks on every step, review step | `teamBoard`, `taskBoard`, `nextStep` [tickets.js:861-1120](../../js/tickets.js#L861-L1120) |
-| Break a ticket into tasks (leader, chief or PM chooses the owners); tasks move Not started → In progress → In review → Done or Blocked; members change only their own tasks; task progress % rolls up to the card and the version | `breakdownDialog`, `taskPct`, `versionProgress` [tickets.js:921-932](../../js/tickets.js#L921-L932), [pages.js:1005-1011](../../js/pages.js#L1005-L1011) |
+| Break a ticket into tasks (leader, chief or PM chooses the owners); tasks move Not started → In progress → In review → Done or Blocked; members change only their own tasks; task progress % rolls up to the card and the version | `breakdownDialog`, `taskPct`, `versionProgress` [tickets.js:990](../../js/tickets.js#L990), [pages.js:1005-1011](../../js/pages.js#L1005-L1011) |
 | A ticket can be Completed only when every team is Done | `notReadyToComplete` [pages.js:762-768](../../js/pages.js#L762-L768) |
 | BA codes per project, Flow and UI/UX cards, user demo, printed as Done | [tickets.js:80-158](../../js/tickets.js#L80-L158), `nextStep` [tickets.js:840-854](../../js/tickets.js#L840-L854) |
-| Dev Leader drafts project initialization with its features and updates (each with a reference that links commits) and a timeline whose tasks sit under them; PM finalizes (creates project, version, tasks) or returns; Development waits per project | [tickets.js:431-564](../../js/tickets.js#L431-L564), [tickets.js:881-968](../../js/tickets.js#L881-L968) |
+| Dev Leader drafts project initialization with at least one feature or update (each with a reference that links commits) and a timeline whose tasks each sit under one; PM finalizes (creates project, version, tasks) or returns; Development waits per project, and breaks down only after the finalize (a task with no feature is Other) | [tickets.js:431-564](../../js/tickets.js#L431-L564), [tickets.js:881-968](../../js/tickets.js#L881-L968) |
 | Charter with SDLC delivery plan; three signatures; Director's signature freezes the baseline | [signoff.js](../../js/signoff.js), [sdlc.js:84-175](../../js/sdlc.js#L84-L175) |
-| DBR001 DB requests; FQA03 / FQA04 QA requests with numbered betas, features as test items; all signed on the paper route with deputy chiefs per project and the Deputy Director; paper forms printed; RQA05 result report | [requests.js](../../js/requests.js), [workflows.js:43-227](../../js/workflows.js#L43-L227) |
-| Production approval on the paper RQA05 (Deputy Director, then Director), recorded by the PM; deployment team releases, fails, retries | `qaDecide` [workflows.js:194-202](../../js/workflows.js#L194-L202) |
+| DBR001 DB requests; FQA03 / FQA04 QA requests with numbered betas, the version's features as test items; signed on the paper route with deputy chiefs per project and the Deputy Director, the QA side by the QA Leader alone; QA tasks made from the items; paper forms printed; one RQA05 per FQA, filled from the QA tasks and timesheets | [requests.js](../../js/requests.js), [workflows.js:43-227](../../js/workflows.js#L43-L227) |
+| Production approval on the paper RQA05 (Deputy Director, then Director), recorded by the PM; deployment team releases, fails, retries | `qaDecide` [workflows.js:236](../../js/workflows.js#L236) |
 | Sign-off review of everything about the version; three signatures; closes the version | `pages.signoffdetail` [signoff.js:157-197](../../js/signoff.js#L157-L197) |
 | Print a charter or sign-off form with three signature boxes | `printCharter`, `printSignoff` [signoff.js:200-234](../../js/signoff.js#L200-L234) |
 | Meetings with the requester recorded on the ticket by the PM or its SDLC teams; the next-meeting date reminds the PM | `meetingDialog`, `meetingsPanel` [meetings.js:18-60](../../js/meetings.js#L18-L60) |

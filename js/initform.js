@@ -126,7 +126,7 @@ function recalcTimeline(tbody) {
     const fs = q("tl_feature");
     if (fs) {
       const was = String(fs.value || fs.dataset.value || "").replace(/\D/g, "");
-      fs.innerHTML = !hasFeatures ? (was ? `<option value="${esc(was)}" selected>${esc(was)}</option>` : "") : `<option value="">No feature or update</option>` + feats.map((f) => `<option value="${fnum(f)}" ${String(fnum(f)) === was ? "selected" : ""}>${esc(featKey(f))} · ${esc(f.title)}${projects.length > 1 && f.project ? ` (${esc(f.project)})` : ""}</option>`).join("");
+      fs.innerHTML = !hasFeatures ? (was ? `<option value="${esc(was)}" selected>${esc(was)}</option>` : "") : `<option value="" disabled ${was ? "" : "selected"}>Choose the feature or update…</option>` + feats.map((f) => `<option value="${fnum(f)}" ${String(fnum(f)) === was ? "selected" : ""}>${esc(featKey(f))} · ${esc(f.title)}${projects.length > 1 && f.project ? ` (${esc(f.project)})` : ""}</option>`).join("");
       fs.hidden = !hasFeatures;
     }
     const pred = Number(q("tl_pred").value), days = Number(q("tl_days").value), start = q("tl_start");
@@ -300,9 +300,12 @@ function initFormProblem(form, data, finalize) {
   if (!data.shared.scope) return [2, "Write the scope: the modules and features this project changes."];
   if (!data.shared.deliverable) return [2, "Write the deliverables."];
   if (data.shared.expStart && data.shared.expEnd && data.shared.expEnd < data.shared.expStart) return [6, "The expected completion date cannot be before the starting date."];
+  // Every task belongs to a feature or update, so the initialization lists at least one.
+  if (!(data.features || []).length) return [7, "Add at least one feature or update: every task belongs to one."];
   const rows = [...form.querySelectorAll(".tltable tbody tr")];
   for (const [i, tr] of rows.entries()) {
-    const has = (n) => tr.querySelector(`[name=${n}]`).value.trim(), title = has("tl_title");
+    const has = (n) => (tr.querySelector(`[name=${n}]`)?.value || "").trim(), title = has("tl_title");
+    if (title && !has("tl_feature")) return [8, `Choose the feature or update of task No ${i + 1}.`];
     if (!title && (has("tl_owner") || has("tl_days") || has("tl_pred"))) return [8, `Describe task No ${i + 1}, or remove the line.`];
     if (title && Number(has("tl_pred")) >= i + 1) return [8, `Task No ${i + 1}: its predecessor must be a task above it.`];
     if (title && !has("tl_days")) return [8, `Give the days of task No ${i + 1}.`];

@@ -388,6 +388,23 @@ summary{cursor:pointer}
 /* Project names are long ("GDT HomeTax / Cambodia Tax Administration System (Web)"): let them wrap instead of widening the table */
 .pn{display:inline-block;min-width:160px;max-width:260px;white-space:normal;line-height:1.4}
 .bcmeta .code{white-space:normal}
+/* What a task belongs to: a Development feature or update, or the QA request item it tests */
+.belong{display:block;margin:4px 0 2px;padding:2px 6px;border-left:3px solid var(--line);background:var(--paper);font-size:11px;line-height:1.35;color:var(--ink2);white-space:normal}
+.belong b{color:var(--ink);font-weight:600;margin-right:3px}
+.belong.feat{border-left-color:#2e7d32}
+.belong.upd{border-left-color:var(--wait)}
+.belong.test{border-left-color:#1f6feb}
+.belong.none{font-style:italic}
+/* QA card: the FQA requests it came with, each with its review status */
+.bcmeta li.fqalist{display:flex;flex-direction:column;gap:4px;padding:2px 0}
+.fqarow{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:5px 7px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:2px;background:var(--paper);cursor:pointer;color:var(--ink);text-decoration:none}
+.fqarow:hover{border-color:var(--ink2)}
+.fqarow.amber{border-left-color:var(--wait)}
+.fqarow.red{border-left-color:#b3261e}
+.fqarow.green{border-left-color:#2e7d32}
+.fqaid{font-size:11.5px;font-weight:600}
+.fqaid small{font-weight:500;color:var(--ink2)}
+.fqarow .pill{white-space:normal;font-size:11px}
 /* Ticket summary inside the pick-up form */
 .tsum{border:1px solid var(--line2);border-left:3px solid var(--manila);background:var(--paper);border-radius:2px;padding:10px 12px}
 .tsum dl{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;margin:0 0 8px;font-size:13px}

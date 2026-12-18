@@ -70,7 +70,10 @@ flowchart TD
 - Each line gets a **reference**: the project code, F (feature) or U (update), and a number that runs per project across all its tickets and versions, e.g. `DICT-WEB-TCM-F1`, `DICT-WEB-TCM-U3`. A new project has no code until it is created, so its draft shows only `F1`.
 - Developers start each commit message with the reference; the PMS finds the commit history by it (`gitCommits`, `commitHistory`). GitLab is not connected: the sample commits are for TCMS v1.8.
 - A saved line keeps its number when others are removed or its type changes, so its tasks and commits follow it.
-- Each feature is the parent of tasks: the timeline, the Development breakdown and the task edit dialog each have a *Feature or update* picker. The QA request lists the features to test with their tasks below ([qa-uat.md](qa-uat.md#raise-a-qa-request)).
+- **At least one feature or update is required** to submit or finalize (decided 18 Dec 2026): every task belongs to one (`initFormProblem` [initform.js:297](../../../js/initform.js#L297)).
+- Each feature is the parent of tasks: the timeline, the Development breakdown and the task edit dialog each have a *Feature or update* picker. **Every timeline task must have one**; *Other* is not offered there. In the breakdown and *Edit tasks* a Development task left unpicked is **Other (not a feature or update)**, for support work such as set-up or code review.
+- The features belong to the version. Each FQA on the version tests some of them: a beta the ones ready so far, the final release all of them, an FQA04 the updates it changes. The QA request lists the features to test with their tasks below ([qa-uat.md](qa-uat.md#raise-a-qa-request)).
+- The Development task board and the Task List show each task's feature or update as a chip with its reference, or *Other* (`belongChip` [tickets.js:964](../../../js/tickets.js#L964)).
 - *View* shows each feature with its reference, type, commits and the tasks under it (the live tasks with their status once created), then the tasks under none (`featureTree` [initform.js:404](../../../js/initform.js#L404)).
 
 **The timeline.** It replaces the old *size* and *effort* fields (`timelineEditor`, `recalcTimeline` [initform.js:176](../../../js/initform.js#L176), [initform.js:117](../../../js/initform.js#L117)).
@@ -87,7 +90,7 @@ flowchart TD
 | Step | Evidence | Status |
 |---|---|---|
 | Draft (several projects per ticket, shared problem, scope, risks, needs, features and timeline); a later draft adds initializations and replaces only the returned ones | `draftDialog`, `confirmDraft` [initform.js:356](../../../js/initform.js#L356), [initform.js:363](../../../js/initform.js#L363) | Implemented |
-| Development blocked until finalized, **per project** (see below) | `coverOf`, `projectInitReady`, `projectNeedsDraft`, `nextStep` [tickets.js:652-654](../../../js/tickets.js#L652-L654), [tickets.js:653](../../../js/tickets.js#L653) | Implemented |
+| Development blocked until finalized, **per project** (see below); *Break down* and *Add tasks* also open only after the finalize, because every task belongs to a feature of the initialization | `canBreakDown` [tickets.js:664](../../../js/tickets.js#L664), `coverOf`, `projectInitReady`, `projectNeedsDraft`, `nextStep` [tickets.js:652-654](../../../js/tickets.js#L652-L654), [tickets.js:653](../../../js/tickets.js#L653) | Implemented |
 | Features and updates with a reference per project; tasks under them; commit history by reference | `featuresEditor`, `featRef`, `commitHistory`, `featureOfTask` [initform.js:237-303](../../../js/initform.js#L237-L303) | Implemented (commits are sample data) |
 | Each step checked on submit; the form opens the step to fix | `initFormProblem`, `initProblem` [initform.js:297](../../../js/initform.js#L297), [tickets.js:777](../../../js/tickets.js#L777) | Implemented |
 | Finalize (with edits, PM decides charter and teams) | `finalizeDialog`, `confirmFinalize`, `approveInit`, `ensureProject` [initform.js:384-411](../../../js/initform.js#L384-L411), [tickets.js:1151](../../../js/tickets.js#L1151) | Implemented |

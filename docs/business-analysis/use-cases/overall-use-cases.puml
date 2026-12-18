@@ -62,7 +62,7 @@ rectangle "DICT-PMS" {
     usecase "Build and deploy to DEV" as UC_JEN <<simulated>>
     usecase "Raise QA request\n(FQA03 Beta / Release, FQA04;\nfeatures as test items)" as UC_QAR
     usecase "Sign a request (DBR001, FQA03, FQA04)\non the paper route" as UC_RSIGN
-    usecase "Test, verify, issue RQA05" as UC_UAT
+    usecase "Test, verify, issue RQA05\n(QA tasks per item)" as UC_UAT
   }
 
   package "Release & Handover" {

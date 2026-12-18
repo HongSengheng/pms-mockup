@@ -21,9 +21,9 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 | Deputy Director | Approves or rejects DBR001, FQA03 and FQA04 in the system for the teams they lead; signs charters, sign-offs and the RQA05 on paper (the PM records it) | Implemented |
 | Project Manager | Register tickets, record decisions, assign teams, finalize initialization, plan the SDLC, sign charters and sign-offs first and record management's signatures, give every request its final review, record the signed RQA05, set the Deputy Directors' bureaus, approve timesheets | Implemented |
 | Project Coordinator | Register and assign tickets, manage projects, versions, documents and risks, plan the SDLC | Implemented |
-| Chief | Pick up their bureau's tickets and choose the crew per project, complete reviews, update and staff SDLC activities, review timesheets, assign their deputy chiefs to projects; R&D Chief confirms requests; QA and DB Chiefs approve them (DB Chief also assigns); QA Chief verifies results | Implemented |
+| Chief | Pick up their bureau's tickets and choose the crew per project, complete reviews, update and staff SDLC activities, review timesheets, assign their deputy chiefs to projects; R&D Chief confirms requests; DB Chief approves and assigns DBR001; QA Chief picks up the ticket once an FQA arrives, can verify results and issue the RQA05 | Implemented |
 | Deputy Chief | Signs requests for the projects their chief assigned (R&D deputy confirms; DB and QA deputies agree or disagree); most also lead projects with their team's leader role | Implemented |
-| Team Leader | Work and review their team's tickets; Dev Leader drafts initialization with its features and updates, raises DBR001 / FQA03 / FQA04, retests, runs Jenkins; DB and QA Leaders receive requests; QA Leader assigns testers and verifies | Implemented |
+| Team Leader | Work and review their team's tickets; Dev Leader drafts initialization with its features and updates, raises DBR001 / FQA03 / FQA04, retests, runs Jenkins; DB Leader receives DBR001; QA Leader alone receives, reviews and approves or rejects FQA03 / FQA04 (creating a QA task per item), assigns testers, verifies and issues the RQA05 | Implemented |
 | Team Member | Work the tasks they own and record %; record meetings on their team's tickets; QA testers record Pass/Fail; Deployment members release to production; fill in timesheets | Implemented |
 | PMS Administrator | Officers, bureaus, deputies, permissions, menus, settings, audit, plus everything above | Implemented |
 
@@ -37,7 +37,7 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 | [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, pause, versions, documents, risks | UC-25 to UC-31 |
 | [sdlc-workflow.puml](use-cases/module-use-cases/sdlc-workflow.puml) | SDLC plan and progress, SDLC Overview, sign-off and its paper form | UC-32 to UC-38, UC-73 |
 | [development-jenkins.puml](use-cases/module-use-cases/development-jenkins.puml) | DB requests and their signing, Jenkins, GitLab, feature commits | UC-39 to UC-42, UC-80, UC-81 |
-| [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA requests and their signing, betas, UAT, RQA05, production | UC-43 to UC-51 |
+| [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA requests and their signing, the ticket on the QA board, QA tasks, betas, UAT, RQA05, production | UC-43 to UC-51, UC-82, UC-83 |
 | [reporting-timesheet.puml](use-cases/module-use-cases/reporting-timesheet.puml) | Dashboard, reports, weekly timesheets, export | UC-52 to UC-58 |
 | [administration.puml](use-cases/module-use-cases/administration.puml) | Officers & Roles, Bureaus & Deputies, permissions, menus, settings, public holidays, audit, style | UC-59 to UC-65, UC-72, UC-76, UC-77 |
 

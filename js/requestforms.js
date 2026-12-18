@@ -96,15 +96,16 @@ function systemFacts(version) {
 }
 
 // One dialog for the three forms; id revises a returned request. Changing the ticket redraws it.
-function requestDialog(form, id = "", ticketId = "") {
+// From a Development card the ticket and the card's project version come chosen.
+function requestDialog(form, id = "", ticketId = "", pickVersion = "") {
   const r = (id && anyRequest(id)) || {};
   const tickets = requestTickets();
   if (!tickets.length) return alert("No ticket has Development in progress yet.");
   const t = findTicket(ticketId || r.ticket) || tickets[0];
-  const versions = t.projects || [], version = r.version || versions[0] || "";
+  const versions = t.projects || [], version = r.version || (pickVersion && (versions.find((x) => x === pickVersion) || versions.find((x) => (projectRecordOf(x)?.name || "") === pickVersion))) || versions[0] || "";
   const paper = { ...paperDefaults(form, t, version), ...(r.paper || {}) };
   const common = pField("Ticket", `<select name="ticket" onchange="requestDialog('${form}','${id}',this.value)">${tickets.map((x) => `<option value="${x.id}" ${x === t ? "selected" : ""}>${x.id} · ${esc(x.titleEn || x.title)}</option>`).join("")}</select>`) +
-    pField("Project / Version", versions.length ? `<select name="version">${options(versions, r.version)}</select>` : `<input name="version" value="${esc(r.version || "")}" placeholder="Project and version">`);
+    pField("Project / Version", versions.length ? `<select name="version">${options(versions, version)}</select>` : `<input name="version" value="${esc(r.version || "")}" placeholder="Project and version">`);
   let steps;
   if (form === "DBR001") {
     const type = DB_REQUEST_TYPES.includes(r.type) ? r.type : "Update structure";
@@ -309,7 +310,7 @@ function printFqa03(r) {
     <h2>VII. អនុប្រធានការិយាល័យ / Deputy chief of the bureau</h2>${psDecision("អនុប្រធានការិយាល័យ", "Deputy Chief", c.rdeputy, { outcomes: ["Confirmed"] })}
     <h2>VIII. ប្រធានការិយាល័យ / Chief of the bureau</h2>${psDecision("ប្រធានការិយាល័យ", "Chief", c.rchief ? { ...c.rchief, outcome: "Approved" } : null, { priority: true })}
     <h2>VIIII. អនុប្រធាននាយកដ្ឋាន / Deputy Director of the Department</h2>${psDecision("អនុប្រធាននាយកដ្ឋាន", "Deputy Director", c.dd, { priority: true })}` +
-    psSystemSigns(r, ["recv", "tdeputy", "tchief"]));
+    psSystemSigns(r, ["recv"]));
 }
 function printFqa04(r) {
   const p = r.paper || paperDefaults("FQA04", findTicket(r.ticket), r.version), c = confirmsOf(r), d = r.decision || {};
@@ -334,7 +335,7 @@ function printFqa04(r) {
     <h2>VI. ការពិនិត្យសម្រេច និងការផ្តល់អនុសាសន៍ណែនាំរបស់ប្រធាននាយកដ្ឋាន / Director's review and decision</h2>
       ${psDecision("ប្រធាននាយកដ្ឋាន", "Director", d.dir ? { ...d.dir, by: "Director", outcome: d.dir.outcome === "Approved" ? "Approved" : "Rejected" } : null)}
     <p class="ps-note">* FQA04 is used only for simple fixes on the screen, such as spelling, wording or numbers, that do not touch a formula.</p>` +
-    psSystemSigns(r, ["rdeputy", "pm", "recv", "tdeputy", "tchief"]));
+    psSystemSigns(r, ["rdeputy", "pm", "recv"]));
 }
 
 /* ---------- Saved and sample requests from before the paper route ---------- */
@@ -347,7 +348,7 @@ function fillConfirms(r, uptoKey) {
   chain.slice(0, upto < 0 ? 0 : upto).forEach((s) => {
     const was = { rchief: old.chief || old.rchief, pm: old.pm }[s.key] || old[s.key];
     r.confirms[s.key] = was?.outcome ? was : { by: s.who ? s.who : was?.by && s.key !== "pm" ? was.by : s.label, on: was?.on || r.requestedOn || today(),
-      outcome: s.key === "recv" ? "Received" : s.agree ? "Agree" : s.approve ? "Approved" : "Confirmed", comment: "", ...(s.priority && r.priority ? { priority: r.priority } : {}) };
+      outcome: s.key === "recv" && !s.approve ? "Received" : s.agree ? "Agree" : s.approve ? "Approved" : "Confirmed", comment: "", ...(s.priority && r.priority ? { priority: r.priority } : {}) };
   });
 }
 // A sample written as the steps it has passed: fill signs every step before r.fill (all of them when empty), fillWith
@@ -385,6 +386,16 @@ function upgradeRequests() {
     }
     r.paper ||= { ...paperDefaults(r.form, findTicket(r.ticket), r.version), reason: r.form === "FQA04" ? "Wrong wording on the report screens" : "None", envs: r.form === "FQA04" ? ["EWP"] : [],
       ...(r.form === "FQA04" ? { changes: [{ from: "ការិយាល័យពន្ធ", to: "ការិយាល័យពន្ធដារ" }, { from: "Exprot to Excel", to: "Export to Excel" }] } : { assess: ["Business Analyst", "Software Engineering"] }) };
+  }
+  // FQA03 and FQA04: the QA Leader alone reviews and approves on the QA side (18 Dec 2026). A request waiting for the QA deputy chief
+  // or the QA Chief goes back to the QA Leader; a decision the QA Chief already made becomes the QA Leader's step.
+  for (const r of db.qaRequests) {
+    const c = r.confirms;
+    if (!c) continue;
+    if (["tdeputy", "tchief"].includes(r.at)) { r.at = "recv"; delete c.recv; }
+    else if (c.recv?.outcome === "Received" && r.at !== "recv") c.recv.outcome = "Approved"; // the QA Leader's step is now a decision
+    if (c.tchief && !/Approved|Rejected/.test(c.recv?.outcome || "")) c.recv = { ...(c.recv || { by: "QA Leader", comment: "" }), on: c.tchief.on, outcome: c.tchief.outcome === "Rejected" ? "Rejected" : "Approved" };
+    delete c.tdeputy; delete c.tchief;
   }
   // The Deputy Director now approves in the system (step dd) instead of the PM recording it on the PM step.
   for (const r of [...db.dbRequests, ...db.qaRequests]) {

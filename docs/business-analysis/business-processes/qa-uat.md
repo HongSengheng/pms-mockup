@@ -1,7 +1,7 @@
 # QA / UAT and production deployment
 
 **Menu:** Execution → Quality Assurance (`qa`), tab *QA Requests & UAT* (`qarequest`); Development → *Requests*
-**Files:** [js/requests.js](../../../js/requests.js) (signing chain, betas, RQA05 list), [js/requestforms.js](../../../js/requestforms.js) (request dialog, paper forms and their print), [js/rqa05.js](../../../js/rqa05.js) (RQA05 result report and print), [js/workflows.js](../../../js/workflows.js) (`qa` flow, `qaActions`, `qaPage`), [js/sdlc.js](../../../js/sdlc.js) (`fromQaRequest`)
+**Files:** [js/requests.js](../../../js/requests.js) (signing chain, the ticket's arrival at QA, betas, RQA05 list), [js/requestforms.js](../../../js/requestforms.js) (request dialog, paper forms and their print), [js/rqa05.js](../../../js/rqa05.js) (RQA05 result report and print), [js/workflows.js](../../../js/workflows.js) (`qa` flow, QA tasks, `qaActions`, `qaPage`), [js/tickets.js](../../../js/tickets.js) (the QA card, what a task belongs to), [js/sdlc.js](../../../js/sdlc.js) (`fromQaRequest`)
 **API:** none (client-side only)
 
 ## Current implementation
@@ -14,36 +14,67 @@ QA requests follow DICT's paper forms, which the system fills in and prints ([re
 | **FQA04** (V1.1.2) | QA request for a small update: only spelling, wording or numbers that do not touch a formula. Sections System, Technical, the tasks and a *change from → to* table. |
 | **RQA05** (V1.1.1) | QA result report, completed by QA when the testing closes, printed and signed on paper |
 
-Each request belongs to a ticket and a version. The list under *QA Requests & UAT* shows every request with its build, stage and result report (`qaRequestsList`, [requests.js:297](../../../js/requests.js#L297)).
+Each request belongs to a ticket and a version. A version can have several FQA requests: its betas, its one final release and the FQA04 small updates. Each gets its own RQA05. The list under *QA Requests & UAT* shows every request with its build, stage and result report (`qaRequestsList`, [requests.js:320](../../../js/requests.js#L320)).
 
 ### Who signs a request
 
-Decided on 17 Dec 2026: the route follows the paper forms. DBR001, FQA03 and FQA04 share one chain (`chainOf`, [requests.js:30-46](../../../js/requests.js#L30-L46)):
+Decided on 17 Dec 2026, with the QA side changed on 18 Dec 2026: the route follows the paper forms. DBR001, FQA03 and FQA04 share the requesting side; the receiving side differs (`chainOf`, [requests.js:31-44](../../../js/requests.js#L31-L44)):
 
 | # | Side | Signer | Does | Notes |
 |---|---|---|---|---|
 | 1 | Requesting (R&DB) | **R&D deputy chief** of the project | Confirm | The deputy chief the R&D Chief assigned to the project. A project with none skips the step. |
 | 2 | Requesting | **R&D Chief** | Confirm; sets the priority on QA forms | |
 | 3 | Requesting | **Deputy Director** covering Development | Approve or reject, in the system; priority on QA forms | Set in Bureaus & Deputies → Deputy Directors |
-| 4 | Requesting | **PM** | Final review: approve to send it to the receiving bureau, or reject | Every cross-bureau request passes the PM, although the DBR001 paper has no PM box |
-| 5 | Receiving (QAB, or DMB for DBR001) | **QA Leader** (DB Leader) | Receive | |
-| 6 | Receiving | **QA deputy chief** (DB deputy chief) of the project | Agree or disagree | A disagreement needs a comment and **goes on** to the chief, who sees it and decides. Skipped when the project has none. |
-| 7 | Receiving | **QA Chief** (DB Chief) | Approve or reject | The DB Chief also sets the priority and assigns the officer and due date |
+| 4 | Requesting | **PM** | Final review: approve to send it to the receiving bureau, or reject | Every cross-bureau request passes the PM, although the DBR001 paper has no PM box. For FQA03 and FQA04 this approval also sends the ticket to the QA board (see below). |
+| 5 | Receiving, FQA03 and FQA04 (QAB) | **QA Leader** alone | Receive and review: approve or reject | The approval creates the QA tasks. There is no QA deputy chief or QA Chief step. |
+| 5 | Receiving, DBR001 (DMB) | **DB Leader** | Receive | |
+| 6 | Receiving, DBR001 | **DB deputy chief** of the project | Agree or disagree | A disagreement needs a comment and **goes on** to the chief, who sees it and decides. Skipped when the project has none. |
+| 7 | Receiving, DBR001 | **DB Chief** | Approve or reject | Also sets the priority and assigns the officer and due date |
 
-- A step that names an officer (a deputy chief, the Deputy Director) is signed only by that officer, chosen with *Acting as*. A deputy chief who also leads projects signs with their leader role (`canSignStep`, [requests.js:48](../../../js/requests.js#L48)).
-- A **reject** (Deputy Director, PM, chief) needs a comment and returns the request to Development to revise and resubmit. Nothing is closed for good.
-- Anyone in the chain can also **return** it with a reason (`reqReturn`, [requests.js:178](../../../js/requests.js#L178)).
-- A resubmitted request starts the chain again, with nothing signed (`startChain`, [requests.js:52](../../../js/requests.js#L52)).
-- Each signature records who, when, the outcome, the comment and the priority (`saveReqSign`, [requests.js:142-172](../../../js/requests.js#L142-L172)); the list shows the chain as "R&D Deputy ✓ 12 Dec · R&D Chief … → QA Leader …".
+- A step that names an officer (a deputy chief, the Deputy Director) is signed only by that officer, chosen with *Acting as*. A deputy chief who also leads projects signs with their leader role (`canSignStep`, [requests.js:69](../../../js/requests.js#L69)).
+- A **reject** (Deputy Director, PM, QA Leader, DB Chief) needs a comment and returns the request to Development to revise and resubmit. Nothing is closed for good.
+- Anyone in the chain can also **return** it with a reason (`reqReturn`, [requests.js:201](../../../js/requests.js#L201)).
+- A resubmitted request starts the chain again, with nothing signed (`startChain`, [requests.js:73](../../../js/requests.js#L73)).
+- Each signature records who, when, the outcome, the comment and the priority (`saveReqSign`, [requests.js:163](../../../js/requests.js#L163)); the list shows the chain as "R&D Deputy ✓ 12 Dec · R&D Chief … → QA Leader …".
+- The printed FQA03 and FQA04 carry the QA Leader on the receiving side; FQA03 also carries the R&D deputy chief and the PM (`printRequest`, [requestforms.js](../../../js/requestforms.js)).
+- Saved data is moved to the new route when it loads: a QA request waiting at the QA deputy chief or the QA Chief goes back to the QA Leader, and a QA Chief's decision counts as the QA Leader's (`upgradeRequests`, [requestforms.js](../../../js/requestforms.js)).
+
+### The ticket on the QA board
+
+QA has nothing to do on a ticket until Development sends it an FQA. Decided on 18 Dec 2026:
+
+- **The PM can tick QA in *Assign teams*, but cannot start it.** QA joins as *Waiting* with the note *Starts with an FQA request*. There is no *Start now* and no *Reopen* for QA, in *Assign teams* or in the related teams of *Finalize project initialization* (`assignDialog`, `confirmAssign`, `involveRows`, [tickets.js:217-260](../../../js/tickets.js#L217-L260), [tickets.js:741](../../../js/tickets.js#L741)).
+- **The PM's approval of an FQA03 or FQA04 puts the ticket on the QA board.** A Waiting or Done QA team becomes *Open*, and a ticket without QA gets it. The history says which request arrived (`qaArrives`, [requests.js:48](../../../js/requests.js#L48)). The QA Chief then picks it up as on any board.
+- **The QA card lists its FQA requests** that the PM approved, for the card's version, each with its review status: *FQA in review · waiting for QA Leader* (amber), *Returned to Development* (red), *FQA approved · waiting for testers* (green), then the testing stage. A request opens from its row (`cardRequests`, `fqaReview`, [tickets.js:872-900](../../../js/tickets.js#L872-L900)).
+- **Teams after QA only see requests that reached QA.** The QA team's version and projects come from the arrived requests (`qaArrived`, `definedProjects`, [requests.js:46](../../../js/requests.js#L46), [tickets.js:310](../../../js/tickets.js#L310)).
+- Saved data where QA was started without an arrived request goes back to Waiting when it loads.
+
+### QA tasks
+
+Decided on 18 Dec 2026: the QA Leader's approval turns the request's items into QA tasks (`syncQaTasks`, [workflows.js:157](../../../js/workflows.js#L157)).
+
+| When | What happens to the task |
+|---|---|
+| The QA Leader approves the request | One task per item under test, label UAT, titled *Test 〈item〉 · 〈reference〉 · 〈request〉*, due by the request's needed-by date |
+| A tester is chosen for the item | The tester becomes the owner |
+| A result is recorded (Pass, Fail, Retest Required) | In Progress |
+| QA verifies the item as Pass | Done, on the day the RQA05 is issued |
+| The request is returned to Development | Tasks nobody started are removed; started ones stay |
+
+- *Start UAT* needs a tester on every item (`qaStartTesting`, [workflows.js:190](../../../js/workflows.js#L190)).
+- The task made from an item stays with it: its *Tests* picker is locked.
+- **QA can still add tasks by hand** in *Break down* and *Edit tasks*. Each can be put under one item of an approved request, or left as *Other (not a requested item)*, e.g. test data or a regression run (`belongOptions`, `setBelong`, [tickets.js:950-960](../../../js/tickets.js#L950-L960)).
+- The request page shows each item's QA tasks with their status and owner (`qaTasksLine`, [workflows.js:156](../../../js/workflows.js#L156)). The task board and the Task List show on each QA task the request and item it tests, or *Other* (`belongChip`, [tickets.js:964](../../../js/tickets.js#L964)).
 
 ### Actors
 
 | Step | Business actor | PMS role |
 |---|---|---|
 | Raise, revise and resubmit | Team Leader or Team Member (Development) | `devlead`, `devmember` |
-| Sign the request | See *Who signs a request* | R&D deputy chief, `rdchief`, `deputy`, `pm`, `qalead`, QA deputy chief, `qachief` |
+| Sign the request | See *Who signs a request* | R&D deputy chief, `rdchief`, `deputy`, `pm`, `qalead` |
+| Pick up the ticket on the QA board | QA Chief | `qachief` |
 | Record a fix and request a retest | Team Leader (Development) | `devlead` |
-| Assign testers; verify results; complete the RQA05 | QA Leader, QA Chief | `qalead`, `qachief` |
+| Assign testers; add QA tasks; verify results; complete the RQA05 | QA Leader, QA Chief | `qalead`, `qachief` |
 | Record Pass / Fail; send for verification | QA Member (tester), QA Leader | `tester`, `qalead` |
 | Approve the production release | QA Chief, then the Deputy Director covering QA, then the Director, on the paper RQA05 | outside the system; the PM records it |
 | Record the signed RQA05; keep a beta as a test build | Project Manager | `pm` (permission `decide`) |
@@ -76,13 +107,13 @@ The Dev Leader or a Dev Member opens *QA request (FQA03)* or *Small update (FQA0
 
 | Rule | Evidence |
 |---|---|
-| Betas are numbered per version in the order they are requested: Beta 1, Beta 2 … | `nextBetaNo` [requests.js:250](../../../js/requests.js#L250) |
+| Betas are numbered per version in the order they are requested: Beta 1, Beta 2 … | `nextBetaNo` [requests.js:273](../../../js/requests.js#L273) |
 | A beta cannot be raised once the version's final release request has been sent | `saveRequest` [requestforms.js:162](../../../js/requestforms.js#L162) |
 | A version has one final FQA03 release request | `saveRequest` |
 | A release request is refused while Development still has open tasks on the ticket; the leader can send it as a beta instead | `saveRequest` |
-| Build chips show every build of a version (Projects list, Project Detail, Version Detail) | `buildChips` [requests.js:258](../../../js/requests.js#L258) |
+| Build chips show every build of a version (Projects list, Project Detail, Version Detail) | `buildChips` [requests.js:281](../../../js/requests.js#L281) |
 | A tested beta shows the QA / UAT activity *In Progress* but never completes it or leads to production | `fromQaRequest` [sdlc.js](../../../js/sdlc.js) |
-| After a beta's RQA05 the PM either records the signed RQA05 (deployed through the normal flow) or keeps it as a test build (no deployment) | `qaKeepBeta` [workflows.js:184](../../../js/workflows.js#L184) |
+| After a beta's RQA05 the PM either records the signed RQA05 (deployed through the normal flow) or keeps it as a test build (no deployment) | `qaKeepBeta` [workflows.js:226](../../../js/workflows.js#L226) |
 
 ### End-to-end flow
 
@@ -101,15 +132,15 @@ flowchart TD
     C4{"PM final review"}
   end
   subgraph RC["Receiving side (QA)"]
-    R1["QA Leader receives"]
-    R2["QA deputy chief agrees or disagrees<br/>(a disagreement goes on to the chief)"]
-    R3{"QA Chief approves?"}
+    B1["Ticket on the QA board:<br/>card shows the FQA and its review status"]
+    R3{"QA Leader receives,<br/>reviews and approves?"}
+    B2["One QA task per item"]
   end
   subgraph QAT["QA Leader / QA Chief and testers"]
-    Q1["Assign a tester per item; start UAT"]
-    T1["Record Pass or Fail per item"]
+    Q1["Assign a tester per item<br/>(task owner); start UAT"]
+    T1["Record Pass or Fail per item<br/>(task In Progress)"]
     Q2{"Verify results"}
-    R5["Complete and issue the RQA05"]
+    R5["Complete and issue the RQA05<br/>(from the request or the QA card);<br/>tasks Done"]
   end
   subgraph MG["On paper"]
     M1["RQA05 signed: QA Chief →<br/>Deputy Director covering QA → Director"]
@@ -125,8 +156,8 @@ flowchart TD
   end
   L1 --> C1 --> C2 --> C3
   C3 -->|"Approve"| C4
-  C4 -->|"Approve"| R1 --> R2 --> R3
-  R3 -->|"Approve"| Q1 --> T1 --> Q2
+  C4 -->|"Approve"| B1 --> R3
+  R3 -->|"Approve"| B2 --> Q1 --> T1 --> Q2
   C3 -->|"Reject"| L3
   C4 -->|"Reject"| L3
   R3 -->|"Reject"| L3
@@ -143,7 +174,7 @@ flowchart TD
 
 ### Request states
 
-`step` values (`QA_STAGE`, [requests.js:240-243](../../../js/requests.js#L240-L243)), with the transitions in `qaActions` ([workflows.js:223](../../../js/workflows.js#L223)) and `saveReqSign`:
+`step` values (`QA_STAGE`, [requests.js](../../../js/requests.js)), with the transitions in `qaActions` ([workflows.js:265](../../../js/workflows.js#L265)) and `saveReqSign`:
 
 ```mermaid
 stateDiagram-v2
@@ -151,7 +182,7 @@ stateDiagram-v2
   confirm --> confirm: next signer in the chain
   confirm --> returned: returned, or rejected (comment)
   returned --> confirm: Development resubmits (chain starts again)
-  confirm --> forwarded: QA Chief approves
+  confirm --> forwarded: QA Leader approves (QA tasks created)
   forwarded --> testing: QA Leader assigns testers
   testing --> verify: Tester sends results
   verify --> fix: QA Leader verifies, some Fail
@@ -170,24 +201,43 @@ While a request is in `confirm`, its status reads *Waiting for* the current sign
 
 ### The RQA05 result report
 
-When every item passes verification, QA completes the RQA05 in a dialog and issuing it closes UAT (`rqa05Dialog`, `saveRqa05`, [rqa05.js:34-104](../../../js/rqa05.js#L34-L104)). It follows the paper V1.1.1: the reference letter (the FQA03 number, date and requester), test lead, priority, request type, tested from–to, testing hours, the overall result and grade, the parts deployed, the functions tested; technical and legal risk; 12 documents (adds the Testing Report); transactions total and pass, bugs by Low / Minor / Major / Critical with a pie chart; and each function's tester, result, grade and comment. *Print RQA05* prints it with the signature boxes of the QA Bureau Chief, the Deputy Director in charge and the Director (`printRqa05`, [rqa05.js:105](../../../js/rqa05.js#L105)).
+**One RQA05 per FQA.** Each FQA03 or FQA04 has its own report, numbered from the request (FQA03-2026-029 → RQA05-2026-029); a version with betas has one RQA05 per beta and one for the final release.
+
+When every item passes, QA completes the RQA05 in a dialog and issuing it closes UAT (`rqa05Dialog`, `saveRqa05`, [rqa05.js:51-121](../../../js/rqa05.js#L51-L121)). The QA Leader or QA Chief issues it from the request page or, decided on 18 Dec 2026, with *Issue RQA05 · 〈request〉* on the ticket's QA card in any column, Done included. Issued from the card, it returns to the board (`rqa05Ready`, `rqa05Buttons`, `issueRqa05From`, [tickets.js:881-893](../../../js/tickets.js#L881-L893)).
+
+It follows the paper V1.1.1: the reference letter (the FQA03 number, date and requester), test lead, priority, request type, tested from–to, testing hours, the overall result and grade, the parts deployed, the functions tested; technical and legal risk; 12 documents (adds the Testing Report); transactions total and pass, bugs by Low / Minor / Major / Critical with a pie chart; and each function's tester, result, grade and comment. *Print RQA05* prints it with the signature boxes of the QA Bureau Chief, the Deputy Director in charge and the Director (`printRqa05`, [rqa05.js:122](../../../js/rqa05.js#L122)).
+
+**What the system fills in** (`rqa05Work`, `rqa05Testers`, `rqa05Defaults`, [rqa05.js:24-50](../../../js/rqa05.js#L24-L50)); QA can change any of it:
+
+| Field | Comes from |
+|---|---|
+| Tested from – to | The first start and the last finish of the request's QA tasks; before any, the QA Leader's approval date |
+| Testing hours | Hours logged on those tasks in submitted timesheets |
+| Test lead | The first item's tester |
+| Transactions and bugs | One transaction per attempt; each failed attempt a Minor bug |
+| Grade | Good; Fair when an item needed a retest |
+| Functions (IV.2) | Each item with its tester; the print has one block per tester with that tester's dates |
 
 ### Business rules shown in the code
 
 | Rule | Evidence | Status |
 |---|---|---|
 | A request needs at least one item, a UAT deployment reference, a part to deploy and a reason | `saveRequest` [requestforms.js:162-216](../../../js/requestforms.js#L162-L216) | Implemented |
-| The chain follows the paper signers; a project's deputy chiefs come from Bureaus & Deputies; a bureau or project without one skips the step | `chainOf`, `deputyOf` [requests.js:30](../../../js/requests.js#L30), [admin.js:71](../../../js/admin.js#L71) | Implemented |
+| The chain follows the paper signers; the QA side is the QA Leader alone; a project's deputy chiefs come from Bureaus & Deputies; a bureau or project without one skips the step | `chainOf`, `deputyOf` [requests.js:31](../../../js/requests.js#L31), [admin.js:71](../../../js/admin.js#L71) | Implemented |
+| QA starts only from an FQA the PM approved; the PM cannot start QA by hand | `qaArrives`, `confirmAssign` [requests.js:48](../../../js/requests.js#L48), [tickets.js:241](../../../js/tickets.js#L241) | Implemented |
+| The QA Leader's approval makes one QA task per item; the task follows the item's tester, result and verification | `syncQaTasks` [workflows.js:157](../../../js/workflows.js#L157) | Implemented |
+| A hand-made QA task is put under a requested item or is Other | `belongOptions`, `setBelong` [tickets.js:950](../../../js/tickets.js#L950) | Implemented |
+| UAT starts only when every item has a tester | `qaStartTesting` [workflows.js:190](../../../js/workflows.js#L190) | Implemented |
 | Disagree and reject need a comment; a deputy chief's disagreement goes on to the chief, whose dialog shows it | `reqSignDialog`, `saveReqSign` [requests.js:128-172](../../../js/requests.js#L128-L172) | Implemented |
 | A rejection returns the request to Development; resubmitting starts the chain again | `saveReqSign`, `startChain` | Implemented |
-| Testers come from the QA team's active leaders and members | `qaActions` [workflows.js:223](../../../js/workflows.js#L223) | Implemented |
-| A failed item needs a remark or defect reference | `qaResult` [workflows.js:154](../../../js/workflows.js#L154) | Implemented |
-| Results go for verification only when every item has Pass or Fail | `qaSendForVerification` [workflows.js:162](../../../js/workflows.js#L162) | Implemented |
-| Verified Pass items are not retested; each verification adds an attempt (#1 Fail, #2 Pass …) | `qaVerify` [workflows.js:166](../../../js/workflows.js#L166) | Implemented |
-| A retest needs a new UAT rollout reference; failed items become *Retest Required* | `qaRetest` [workflows.js:176](../../../js/workflows.js#L176) | Implemented |
-| Unverified results are visible only to QA roles; others see *Pending Verification* | `qaPage` [workflows.js:268](../../../js/workflows.js#L268) | Implemented |
-| Production approval for FQA03 and FQA04 is the paper RQA05. The PM records the Deputy Director's and the Director's decisions with the dates they signed (not in the future, not before the RQA05 was issued, Director not before the Deputy Director) and a reference. A Deputy Director who does not approve stops it before the Director; *Not approved* needs the reason written on the RQA05. | `qaDecide` [workflows.js:194-214](../../../js/workflows.js#L194-L214) | Implemented |
-| A failed deployment needs a reason | `qaDeployFail` [workflows.js:216](../../../js/workflows.js#L216) | Implemented |
+| Testers come from the QA team's active leaders and members | `qaActions` [workflows.js:265](../../../js/workflows.js#L265) | Implemented |
+| A failed item needs a remark or defect reference | `qaResult` [workflows.js:195](../../../js/workflows.js#L195) | Implemented |
+| Results go for verification only when every item has Pass or Fail | `qaSendForVerification` [workflows.js:203](../../../js/workflows.js#L203) | Implemented |
+| Verified Pass items are not retested; each verification adds an attempt (#1 Fail, #2 Pass …) | `qaVerify` [workflows.js:207](../../../js/workflows.js#L207) | Implemented |
+| A retest needs a new UAT rollout reference; failed items become *Retest Required* | `qaRetest` [workflows.js:218](../../../js/workflows.js#L218) | Implemented |
+| Unverified results are visible only to QA roles; others see *Pending Verification* | `qaPage` [workflows.js:310](../../../js/workflows.js#L310) | Implemented |
+| Production approval for FQA03 and FQA04 is the paper RQA05. The PM records the Deputy Director's and the Director's decisions with the dates they signed (not in the future, not before the RQA05 was issued, Director not before the Deputy Director) and a reference. A Deputy Director who does not approve stops it before the Director; *Not approved* needs the reason written on the RQA05. | `qaDecide` [workflows.js:236](../../../js/workflows.js#L236) | Implemented |
+| A failed deployment needs a reason | `qaDeployFail` [workflows.js:258](../../../js/workflows.js#L258) | Implemented |
 | Every step goes to the request's log and the ticket's history | `qaMove`, `reqLog` | Implemented |
 | The request drives the version's QA / UAT and Production Deployment activities | `fromQaRequest` [sdlc.js](../../../js/sdlc.js) | Implemented |
 | The current step shows in the Work Package of the signer (the named officer for deputy steps) | [myturn.js](../../../js/myturn.js) | Implemented |
@@ -217,7 +267,8 @@ There is no separate business-user acceptance step. UAT closes when the QA Leade
 
 ## Observations
 
-- **Signing happens in the system up to the receiving chief; production approval stays on paper** and is recorded by the PM.
+- **Signing happens in the system up to the QA Leader (the DB Chief for DBR001); production approval stays on paper** and is recorded by the PM.
+- **The QA Chief no longer signs FQA03 or FQA04 in the system.** The QA Chief picks up the ticket on the QA board, can assign testers and issue the RQA05, and signs the RQA05 on paper.
 - **The approval document is optional and can be attached after deployment has started.**
 - **Production deployment runs inside the QA request**; the Deployment menu is the Deployment team's own board (N2).
 - **Commit history is sample data.** The references link features to commits, but GitLab is not connected.

@@ -53,11 +53,22 @@ Business process flows use Mermaid, and use case diagrams use PlantUML. Each pro
 1. **The ticket path runs end to end for every SDLC team.** The PM registers work and records management's decision. The PM assigns any of the nine SDLC teams. Each bureau chief picks up their own team's work and chooses a crew for each project; the board shows one card per project crew. Leaders and chiefs break the work into tasks and choose the owners; each member moves their own tasks, and the team moves cards on a board. Meetings with the requester are recorded on the ticket. The ticket can be completed only when every team is Done.
 2. **Roles follow the organisation.** There are 31 roles: the PMS Administrator, four management roles, a deputy chief role, a chief per bureau, and a leader and a member for each of the nine teams. Deputy chiefs cover the projects their chief assigns; most also lead projects. Deputy Directors lead bureaus or teams. The administrator can change permissions and menus per role.
 3. **Management decisions are recorded, not clicked by management.** Action approval, unplanned-request decisions, production approval and project suspension are recorded by the PM with who decided, the decision date and a DT or MoM reference. Charters and sign-offs need three signatures in order: PM, then Deputy Director, then Director.
-4. **Requests follow the paper forms.** Development raises DBR001, FQA03 (release or numbered beta) and FQA04 (small update). Each is signed in the system by the project's deputy chiefs, the chiefs, the Deputy Director and the PM. The features and updates from the project initialization, with their tasks and commits, are what QA tests. QA issues the RQA05; production approval is signed on paper and recorded by the PM.
+4. **Requests follow the paper forms.** Development raises DBR001, FQA03 (release or numbered beta) and FQA04 (small update). Each is signed in the system by the project's deputy chiefs, the chiefs, the Deputy Director and the PM; on the QA side the QA Leader alone approves, which turns each item into a QA task. QA gets a ticket only from an FQA the PM approved. The features and updates from the project initialization, with their tasks and commits, are what QA tests. QA issues the RQA05; production approval is signed on paper and recorded by the PM.
 5. **Progress is calculated.** Task progress (0–100 %) rolls up to the version unless the PM overrides it with a reason. Management reports are built from the live records, except GitLab activity, which is still sample data.
 6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are tracked as share-drive paths, not uploaded. Officers and bureaus cannot be edited or deleted. Two business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
 
 See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-comparison) for the full comparison.
+
+## What changed on 18 Dec 2026
+
+| Area | Change |
+|---|---|
+| QA route | The QA Leader alone receives, reviews and approves or rejects FQA03 and FQA04; the QA deputy chief and QA Chief steps are gone. DBR001 keeps the DB Leader, DB deputy chief and DB Chief ([qa-uat.md](business-processes/qa-uat.md#who-signs-a-request)) |
+| QA board | QA starts only from an FQA03 or FQA04 the PM approved: the PM can tick QA but has no *Start now* or *Reopen* for it. The QA card lists its FQAs with their review status ([qa-uat.md](business-processes/qa-uat.md#the-ticket-on-the-qa-board)) |
+| QA tasks | The QA Leader's approval makes one QA task per item; it follows the item's tester, result and verification. Hand-made QA tasks go under a requested item or *Other* ([qa-uat.md](business-processes/qa-uat.md#qa-tasks)) |
+| RQA05 | One per FQA. Dates and hours come from the QA tasks and submitted timesheets; the print has one IV.2 block per tester. *Issue RQA05* is also on the QA card ([qa-uat.md](business-processes/qa-uat.md#the-rqa05-result-report)) |
+| Features | An initialization needs at least one feature or update, and every timeline task one of them. *Break down* opens only after the finalize; a Development task left unpicked is *Other*. Task cards and the Task List show what each task belongs to ([project-management.md](business-processes/project-management.md#project-initialization)) |
+| Sample data | Every FQA is on a ticket and tests features of its version: betas a part, the final release all, FQA04 the updates. New tickets AP-038 to AP-042; AP-035 has its initialization; TSK-004 is on AP-031 |
 
 ## What changed since 16 Dec 2026
 

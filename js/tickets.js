@@ -210,12 +210,19 @@ const ticketExtra = (r) =>
   `<a class="link" onclick="traceReference('${r.id}')">Trace</a> ·` + (canManage() && isApproved(r) ? ` <a class="link" onclick="assignDialog('${r.id}')">Assign teams</a> ·` : "");
 
 /* ---------- Step 2: the PM assigns teams ---------- */
+// QA is never started by hand: the PM can put QA on a ticket (it waits), but the ticket reaches QA only when Development raises
+// an FQA03 or FQA04 and the PM approves it in the final review (qaArrives, requests.js). The QA card then lists the requests it tests.
+const QA_TEAM = "Quality Assurance";
+const byRequest = (team) => team === QA_TEAM;
 function assignDialog(id) {
   const t = findTicket(id);
   const rows = Object.entries(TEAMS).map(([team, cfg]) => {
     const a = (t.assign || []).find((x) => x.team === team);
-    const locked = a && !["Waiting", "Open"].includes(a.status);
+    // QA: the PM can put it on the ticket (it waits), but it starts only with an FQA request, so no Start now or Reopen.
+    const qa = byRequest(team), locked = a && !(qa ? ["Waiting"] : ["Waiting", "Open"]).includes(a.status);
     let right = "";
+    if (qa) right = `<small class="muted ddnote" title="QA starts when Development raises an FQA03 or FQA04 and you approve it in the final review">Starts with an FQA request</small>`;
+    else
     if (locked && a.status === "Done") right = `<label class="pbtn wide" title="Send it back to the team's chief"><input type="checkbox" name="reopen" value="${esc(team)}"><span>Reopen</span></label>`;
     else if (!locked) right = `<label class="pbtn wide"><input type="checkbox" name="start" value="${esc(team)}" ${a && a.status === "Open" ? "checked disabled" : ""}><span>Start now</span></label>`;
     return `<div class="ddrow"><label class="ddname"><input type="checkbox" name="team" value="${esc(team)}" ${a ? "checked" : ""} ${locked ? "disabled" : ""} onchange="syncSdlc(this)"><span>${esc(team)}</span><small class="muted">${cfg.bureau}</small></label>${a ? teamTag(a) : ""}${right}</div>`;
@@ -229,7 +236,7 @@ function assignDialog(id) {
 // Keep the SDLC box ticked only while every team is ticked.
 function syncSdlc(box) {
   const dd = box.closest(".dd");
-  dd.querySelector(".sdlc").checked = [...dd.querySelectorAll("input[name=team]")].every((c) => c.checked);
+  dd.querySelector(".sdlc").checked = [...dd.querySelectorAll("input[name=team]:not(:disabled)")].every((c) => c.checked);
 }
 function confirmAssign(event, id) {
   event.preventDefault();
@@ -239,9 +246,9 @@ function confirmAssign(event, id) {
   for (const team of Object.keys(TEAMS)) {
     const a = t.assign.find((x) => x.team === team);
     if (!a && picked.includes(team)) {
-      const now_ = starts.includes(team);
+      const now_ = starts.includes(team) && !byRequest(team);
       t.assign.push({ team, status: now_ ? "Open" : "Waiting", leader: "", members: [] });
-      addHistory(id, `Assigned to ${team}`, now_ ? "Starts now — waiting for chief pick-up" : "Waits until the PM starts it");
+      addHistory(id, `Assigned to ${team}`, now_ ? "Starts now — waiting for chief pick-up" : byRequest(team) ? "Waits for an FQA03 or FQA04 the PM approves" : "Waits until the PM starts it");
     } else if (a && a.status === "Waiting" && picked.includes(team) && starts.includes(team)) {
       a.status = "Open";
       addHistory(id, `${team} started`, "Waiting for chief pick-up");
@@ -310,7 +317,7 @@ function definedProjects(id, team) {
   if (!dev) (t.assign || []).filter((a) => a.team === "Development").flatMap((a) => a.crews || []).forEach((c) => add(c.project, "", "its pick-up"));
   (t.assign || []).flatMap((a) => a.codes || []).forEach((c) => add(c.project, "", `BA code ${c.code}`));
   const src = REQUEST_SOURCE[team];
-  if (src && !dev) src().filter((r) => r.ticket === id).forEach((r) => { const v = db.versions.find((x) => vName(x) === r.version); add(v ? v.project : r.version, v?.version, `request ${r.id}`); });
+  if (src && !dev) src().filter((r) => r.ticket === id && (!byRequest(team) || qaArrived(r))).forEach((r) => { const v = db.versions.find((x) => vName(x) === r.version); add(v ? v.project : r.version, v?.version, `request ${r.id}`); });
   const keys = {};
   for (const f of found) {
     if (!f.version && found.some((o) => o.project === f.project && o.version)) continue; // a named version covers the bare project
@@ -652,6 +659,9 @@ const initReady = (t, team) => teamInits(t, team).length > 0 && teamInits(t, tea
 const coverOf = (t, team, project) => { const all = teamInits(t, team), own = all.filter((x) => x.project === project), related = all.filter((x) => (x.projects || []).includes(project)); return own.length ? own : related.length ? related : all; };
 const projectInitReady = (t, team, project) => { const c = coverOf(t, team, project); return c.length > 0 && c.every((x) => x.status === "Approved"); };
 const projectNeedsDraft = (t, team, project) => { const c = coverOf(t, team, project); return !c.length || c.some((x) => x.status === "Returned"); };
+// Development breaks down only a project whose initialization the PM has finalized: every task belongs to one of its
+// features or updates. A project card waits for its own project's initialization only.
+const canBreakDown = (t, unit, c) => !TEAMS[unit].init || (c && c.project && !c.codes ? projectInitReady(t, unit, c.project) : initReady(t, unit));
 const needsDraft = (t, team) => !teamInits(t, team).length || teamInits(t, team).some((x) => x.status === "Returned");
 // One task line in the draft: which team does it, what, and optionally which member and by when.
 // Members already picked for that team on this ticket are listed first, then the rest of its bureau.
@@ -730,8 +740,8 @@ const newProjectFields = (ini, isNew) => {
 // Finalize adds the PM's part: verify the list, and start the teams still waiting.
 function involveRows(t, ini, finalize) {
   const rows = Object.keys(TEAMS).filter((team) => team !== "Development").map((team) => {
-    const a = (t.assign || []).find((x) => x.team === team), on = ini.teams ? ini.teams.includes(team) : !!a, canStart = finalize && (!a || a.status === "Waiting");
-    return `<div class="involverow"><label class="chip"><input type="checkbox" name="related" value="${esc(team)}" ${on ? "checked" : ""} onchange="involveToggle(this)"><span>${esc(team)}</span></label><small class="muted">${a ? "Already on this ticket · " + esc(a.status) : "Not on this ticket yet"}</small>${canStart ? `<label class="startnow" ${on ? "" : "hidden"}><input type="checkbox" name="relstart" value="${esc(team)}" ${(ini.startTeams || []).includes(team) ? "checked" : ""}> Start now</label>` : ""}</div>`;
+    const a = (t.assign || []).find((x) => x.team === team), on = ini.teams ? ini.teams.includes(team) : !!a, canStart = finalize && !byRequest(team) && (!a || a.status === "Waiting");
+    return `<div class="involverow"><label class="chip"><input type="checkbox" name="related" value="${esc(team)}" ${on ? "checked" : ""} onchange="involveToggle(this)"><span>${esc(team)}</span></label><small class="muted">${a ? "Already on this ticket · " + esc(a.status) : "Not on this ticket yet"}${finalize && byRequest(team) ? " · starts with an FQA request" : ""}</small>${canStart ? `<label class="startnow" ${on ? "" : "hidden"}><input type="checkbox" name="relstart" value="${esc(team)}" ${(ini.startTeams || []).includes(team) ? "checked" : ""}> Start now</label>` : ""}</div>`;
   });
   const hint = finalize ? "Tick the teams this project needs. A team not yet on the ticket joins as Waiting, or starts straight away with Start now. A team already on the ticket gets this project recorded on it." : "Tick the teams this project needs. Teams already on the ticket are ticked. The PM checks the list and starts the new ones.";
   return `<div class="involve"><p class="hint">${hint}</p>${rows.join("")}</div>`;
@@ -858,6 +868,47 @@ const BOARD_FILTERS = ["All", "Waiting on me", "Late", "Critical & High"];
 const isLate = (t, a) => a.status !== "Done" && !!t.target && t.target < today();
 // Two views of one board: Tickets (the pipeline) and Tasks (the work each ticket was broken into).
 const boardViews = () => `<div class="seg views" role="group" aria-label="Board view">${["Tickets", "Tasks"].map((v) => `<button type="button" aria-pressed="${(ui.boardView || "Tickets") === v}" onclick="ui.boardView='${v}';go(currentPage)">${v}</button>`).join("")}</div>`;
+// Where a request that reached QA stands, for its QA card: first the QA Leader's review, then testing.
+function fqaReview(r) {
+  const s = stepOf(r);
+  if (r.step === "confirm" && s?.side === "receive") return { text: `FQA in review · waiting for ${s.short}${s.who ? ` (${s.who})` : ""}`, tone: "amber" };
+  if (["returned", "rejected"].includes(r.step)) return { text: `Returned to Development${r.returnedBy ? ` by the ${r.returnedBy}` : ""}`, tone: "red" };
+  if (r.step === "forwarded") return { text: "FQA approved · UAT started · waiting for testers", tone: "green" };
+  return { text: qaStage(r), tone: "gray" };
+}
+// A request whose testing is finished: every item under test passed, and no RQA05 yet. The QA Leader or Chief issues the
+// RQA05 from the QA card, in any column, as well as from the request. Done on the QA board means testing is finished, so a
+// Done card also opens each RQA05 already issued.
+const rqa05Ready = (r) => r.step === "verify" && !r.report && r.items.filter((i) => i.inScope).every((i) => i.result === "Pass");
+function rqa05Buttons(t, c, w) {
+  const mine = db.qaRequests.filter((r) => r.ticket === t.id && qaArrived(r) && (!c || c.codes || (c.version ? r.version === crewName(c) : projectRecordOf(r.version)?.name === c.project)));
+  const issue = canIssueRqa05() ? mine.filter(rqa05Ready).map((r) => `<button type="button" class="btn small" onclick="issueRqa05From('${r.id}')" title="Every item of ${esc(r.id)} passed: verify and issue the result report">Issue RQA05 · ${esc(r.id)}</button>`) : [];
+  const issued = w?.status === "Done" ? mine.filter((r) => r.report).map((r) => `<button type="button" class="btn small ghost" onclick="printRqa05('${r.id}')" title="Open the RQA05 issued for ${esc(r.id)}">${esc(r.report.id)}</button>`) : [];
+  return [...issue, ...issued].join("");
+}
+// A Development card in progress, in review or done: ask QA to test it (FQA03, a beta or the release) or a small
+// update (FQA04), for the card's project version. Development leaders and members, as on the Requests tab.
+function qaRequestButtons(t, c, w) {
+  if (!REQUEST_FROM.includes(w.status) || !canRequest() || !isRequester()) return "";
+  const v = c && !c.codes ? crewName(c) : "", arg = esc(JSON.stringify(t.id) + "," + JSON.stringify(v));
+  return `<button type="button" class="btn small ghost" onclick="requestDialog('FQA03','',${arg})" title="QA request: a beta or the release${v ? " of " + esc(v) : ""}">＋ FQA03</button><button type="button" class="btn small ghost" onclick="requestDialog('FQA04','',${arg})" title="Small update: spelling, wording or numbers">＋ FQA04</button>`;
+}
+// From the board: verify the results and open the RQA05 dialog; once issued, back to the board.
+function issueRqa05From(id) {
+  qa = db.qaRequests.find((r) => r.id === id);
+  ui.backTo = currentPage;
+  document.getElementById("dialog").addEventListener("close", () => setTimeout(() => (ui.backTo = ""), 0), { once: true });
+  qaVerify();
+}
+// A QA card: the FQA requests it tests (only those the PM approved), for the card's version when it is one project's card,
+// each with its review status so the team sees the ticket arrived with an FQA still under review.
+function cardRequests(t, c) {
+  const list = db.qaRequests.filter((r) => r.ticket === t.id && qaArrived(r) && (!c || c.codes || (c.version ? r.version === crewName(c) : projectRecordOf(r.version)?.name === c.project)));
+  return list.length ? `<li class="fqalist">${list.map((r) => { const v = fqaReview(r); return `<a class="fqarow ${v.tone}" onclick="openQaRequest('${r.id}')" title="Open ${esc(r.id)}"><span class="fqaid">${esc(r.id)} <small>${esc(buildName(r))}</small></span>${pill(esc(v.text), v.tone)}</a>`; }).join("")}</li>` : "";
+}
+// What Done means on a team's board, under its Done column.
+const DONE_MEANS = { "Business Analyst": "Done means the document is printed.", Development: "Done means the project is ready to request QA. UAT opens when the QA Leader receives and approves the request.", "Database Management": "Done means the ERD is finalized and handed to the Development team.",
+  Training: "Done means the training was given to the users.", Media: "Done means the video is finalized with Training and management.", Instruction: "Done means the instruction is finalized with management.", Deployment: "Done means it is rolled out to production.", [QA_TEAM]: "Done means testing is finished: the RQA05 is ready to issue. UAT closes once the RQA05 is issued." };
 function teamBoard(unit) {
   if (ui.boardView === "Tasks") return taskBoard(unit);
   const filter = BOARD_FILTERS.includes(ui.boardFilter) ? ui.boardFilter : "All";
@@ -884,9 +935,9 @@ function teamBoard(unit) {
     return `<article class="bcard${isLate(t, w) ? " late" : ""}${c ? " percode" : ""}" ${step.to ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}|${code || ""}')"` : ""}>
       <div class="bctop"><a class="link" onclick="traceReference('${t.id}')" title="Open Trace">${t.id}</a>${c && c.part ? `<small class="part p${c.part === "Flow" ? "flow" : "ui"}">${c.part}${c.codes.length > 1 ? " · shared" : ""}</small>` : ""}${t.id.startsWith("UP") ? '<small class="kind">Unplanned</small>' : ""}${prioChip(t.priority)}<details class="rowmenu cardmenu" ontoggle="placeMenu(this)"><summary aria-label="More actions for ${t.id}" title="More actions">⋯</summary><div class="menu" role="menu"><a class="link" role="menuitem" onclick="traceReference('${t.id}')">View</a>${canWork() ? `<a class="link" role="menuitem" onclick="stepDialog(${esc(JSON.stringify(`addRemark('${t.id}','${unit}'${codeArg(code)})`))},'Add team remark','${esc(t.id + (c ? " · " + cardName(c) : "") + " · " + unit)}')">Add team remark</a>` : ""}${canManage() ? `<a class="link" role="menuitem" onclick="openForm('${t.id.startsWith("UP") ? "unplanned" : "actions"}','${t.id}')">Edit ticket</a>` : ""}</div></details></div>
       ${c && streamsOf(a).length > 1 ? `<b class="kh" title="${esc(t.titleEn || "")}">${esc(t.title)}</b>` : `<b class="kh">${esc(t.title)}</b>${t.titleEn ? `<small class="en">${esc(t.titleEn)}</small>` : ""}`}
-      <ul class="bcmeta"><li>${due}${c && c.codes && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${c && !c.codes ? `<li class="codes"><span class="code" title="This card is the work on one project">${esc(crewName(c))} <small>${a.crews.length} projects on this ticket</small></span></li>` : ""}${(a.codes || []).length ? `<li class="codes">${c && c.own ? `<span class="code own" title="BA code of the shared Flow">${esc(c.own)} <small>${c.codes.length > 1 ? `Flow for ${c.codes.length} projects` : `Flow for ${esc(c.codes[0])}`}</small></span>` : ""}${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a> · ${avgPct(tasks)}% ${pctBar(avgPct(tasks))}</li>` : ""}${docs.length ? `<li>Documents ${signed}/${docs.length} collected</li>` : ""}</ul>
+      <ul class="bcmeta">${byRequest(unit) ? cardRequests(t, c) : ""}<li>${due}${c && c.codes && a.codes.length > 1 ? ` <span class="muted" title="BA work on the whole ticket, weighted by BA code">· ticket ${codeProgress(t, a)}% done</span>` : ""}</li>${c && !c.codes ? `<li class="codes"><span class="code" title="This card is the work on one project">${esc(crewName(c))} <small>${a.crews.length} projects on this ticket</small></span></li>` : ""}${(a.codes || []).length ? `<li class="codes">${c && c.own ? `<span class="code own" title="BA code of the shared Flow">${esc(c.own)} <small>${c.codes.length > 1 ? `Flow for ${c.codes.length} projects` : `Flow for ${esc(c.codes[0])}`}</small></span>` : ""}${(c ? a.codes.filter((x) => c.codes.includes(x.code)) : a.codes).map(codeChip).join("")}</li>` : ""}${people ? `<li>${esc(people)}</li>` : ""}${tasks.length ? `<li><a class="link" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})" title="View and edit these tasks">Tasks ${tasksDone}/${tasks.length} done</a> · ${avgPct(tasks)}% ${pctBar(avgPct(tasks))}</li>` : ""}${docs.length ? `<li>Documents ${signed}/${docs.length} collected</li>` : ""}</ul>
       ${latestRemark(t, unit, c)}
-      <div class="bcactions">${step.fn ? `<button type="button" class="btn small" onclick="stepDialog(${esc(JSON.stringify(step.fn))},'${esc(step.label)}','${esc(t.id + (c ? " · " + cardName(c) : "") + " · " + unit)}')">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}${["Assigned", "In Progress", DEMO].includes(w.status) && canAssignTasks(unit) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">${tasks.length ? "Add tasks" : "Break down"}</button>` : ""}${canEditPick(a, unit) && (!c || c === (c.codes ? streamsOf(a)[0] : a.crews[0])) ? `<button type="button" class="btn small ghost" onclick="pickDialog('${t.id}','${unit}',true)">Edit pick-up</button>` : ""}</div>
+      <div class="bcactions">${byRequest(unit) ? rqa05Buttons(t, c, w) : ""}${step.fn ? `<button type="button" class="btn small" onclick="stepDialog(${esc(JSON.stringify(step.fn))},'${esc(step.label)}','${esc(t.id + (c ? " · " + cardName(c) : "") + " · " + unit)}')">${step.label}</button>` : step.note ? `<small class="muted bcnote">${esc(step.note)}</small>` : ""}${["Assigned", "In Progress", DEMO].includes(w.status) && canAssignTasks(unit) && canBreakDown(t, unit, c) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">${tasks.length ? "Add tasks" : "Break down"}</button>` : ""}${canEditPick(a, unit) && (!c || c === (c.codes ? streamsOf(a)[0] : a.crews[0])) ? `<button type="button" class="btn small ghost" onclick="pickDialog('${t.id}','${unit}',true)">Edit pick-up</button>` : ""}${unit === "Development" ? qaRequestButtons(t, c, w) : ""}</div>
       ${c && w.status !== "Done" && flowPending(a, c) ? `<small class="waits" title="Flow comes first. This is a reminder: the card can still move.">Flow for ${esc(c.codes.join(", "))} not done yet</small>` : ""}
       ${tasks.length && tasksDone === tasks.length && w.status === "In Progress" ? '<small class="bcnote ok">All tasks done. Mark the ticket done when ready.</small>' : ""}
     </article>`;
@@ -895,17 +946,47 @@ function teamBoard(unit) {
   const board = cols.map(([state, label]) => {
     const list = shown.filter((x) => x.w.status === state);
     return `<section class="bcol" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropCard(event,'${unit}','${state}')" aria-label="${label}">
-      <h4>${label} <span class="count">${list.length}</span></h4>${state === "Done" && TEAMS[unit].demo ? '<p class="muted colhint">Done means the document is printed.</p>' : ""}${list.map(card).join("") || '<p class="muted bcempty">Nothing here</p>'}</section>`;
+      <h4>${label} <span class="count">${list.length}</span></h4>${state === "Done" && DONE_MEANS[unit] ? `<p class="muted colhint">${DONE_MEANS[unit]}</p>` : ""}${list.map(card).join("") || '<p class="muted bcempty">Nothing here</p>'}</section>`;
   }).join("");
   const filters = `<div class="seg" role="group" aria-label="Show">${BOARD_FILTERS.map((f) => `<button type="button" aria-pressed="${f === filter}" onclick="ui.boardFilter='${f}';go(currentPage)">${f}</button>`).join("")}</div>`;
-  const note = canManage() && waiting.length ? `<p class="muted">Not started yet: ${waiting.join(", ")}. Start ${waiting.length > 1 ? "them" : "it"} from Assign teams on the Action Plan or Unplanned Requests.</p>` : "";
+  const note = canManage() && waiting.length ? `<p class="muted">Not started yet: ${waiting.join(", ")}. ${byRequest(unit) ? `${waiting.length > 1 ? "They arrive" : "It arrives"} here when Development raises an FQA03 or FQA04 and the PM approves it.` : `Start ${waiting.length > 1 ? "them" : "it"} from Assign teams on the Action Plan or Unplanned Requests.`}</p>` : "";
   const hint = items.length ? '<p class="muted boardhint">Drag a card to the next column, or use its button. Cards move one step at a time.</p>' : "";
-  return `<section class="panel"><div class="panelhead"><h3>${unit} board</h3>${boardViews()}${filters}</div>${items.length ? `<div class="board" style="--cols:${cols.length}">${board}</div>` : `<p class="muted">No tickets for ${unit} yet. The PM assigns tickets from the Action Plan or Unplanned Requests.</p>`}${hint}${note}</section>`;
+  return `<section class="panel"><div class="panelhead"><h3>${unit} board</h3>${boardViews()}${filters}</div>${items.length ? `<div class="board" style="--cols:${cols.length}">${board}</div>` : `<p class="muted">No tickets for ${unit} yet. ${byRequest(unit) ? "A ticket arrives here when Development raises an FQA03 or FQA04 and the PM approves it in the final review." : "The PM assigns tickets from the Action Plan or Unplanned Requests."}</p>`}${hint}${note}</section>`;
 }
 /* ---------- Break a ticket down into the team's tasks ---------- */
 // Labels come from the team's own Label List, e.g. BA's "Signed Covers (DICT only)".
 // Development tasks can go under a feature or update from the project initialization, so the QA request lists them with it.
-const breakRow = (unit, people, title = "", on = true, codes = null, picked = [], feats = []) => `<div class="taskline"><input type="checkbox" name="tkeep" ${on ? "checked" : ""} aria-label="Include this task">${feats.length ? `<div class="tfpair"><input name="ttitle" value="${esc(title)}" placeholder="Task" aria-label="Task"><select name="tfeature" aria-label="Feature or update" title="Feature or update it belongs to"><option value="">No feature or update</option>${feats.map((f) => `<option value="${esc(f.init + "|" + fnum(f))}">${esc(featKey(f))} · ${esc(f.title)}</option>`).join("")}</select></div>` : `<input name="ttitle" value="${esc(title)}" placeholder="Task" aria-label="Task">`}${codes ? codesPop(codes, picked) : ""}
+// What a task can belong to. Development: a feature or update of the project initialization, or Other when none is chosen
+// (support work such as environment set-up or code review). QA: an item under test of an
+// FQA request the QA Leader approved, or Other (work that is not one requested item, such as test data or a regression run).
+function belongOptions(t, unit, project) {
+  if (unit === "Development") return { none: "Other (not a feature or update)", title: "Feature or update it belongs to; left empty, the task is Other", opts: ticketFeatures(t, project).map((f) => ({ v: f.init + "|" + fnum(f), l: `${featKey(f)} · ${f.title}` })) };
+  if (unit === QA_TEAM) return { none: "Other (not a requested item)", title: "Requested feature or item it tests", opts: db.qaRequests.filter((r) => r.ticket === t.id && qaApproved(r) && (!project || projectRecordOf(r.version)?.name === project))
+    .flatMap((r) => r.items.filter((i) => i.inScope).map((i) => ({ v: `${r.id}|${i.id}`, l: `${r.id} · ${i.id} ${i.name}` }))) };
+  return { opts: [] };
+}
+const belongOf = (k) => (k.unit === QA_TEAM ? k.testFor || (k.qaRequest ? `${k.qaRequest}|${k.qaItem}` : "") : k.feature ? `${k.featureInit || k.init}|${String(k.feature).replace(/\D/g, "")}` : "");
+function setBelong(k, v) {
+  if (k.unit === QA_TEAM) { if (k.qaRequest) return; if (v) k.testFor = v; else delete k.testFor; return; } // a task made from a request item stays with it
+  if (v) Object.assign(k, { featureInit: v.split("|")[0], feature: Number(v.split("|")[1]) }); else { delete k.feature; delete k.featureInit; }
+}
+const belongSelect = (b, name, cur = "", fixed = false) => (b.opts.length ? `<select name="${name}" aria-label="${esc(b.title)}" title="${esc(fixed ? "Made from this request item" : b.title)}" ${fixed ? "disabled" : ""} ${b.required ? "required" : ""}><option value="" ${b.required ? "disabled" : ""} ${cur ? "" : "selected"}>${esc(b.none)}</option>${b.opts.map((o) => `<option value="${esc(o.v)}" ${o.v === cur ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select>` : "");
+// What a task belongs to, as a chip: Development, its feature or update (the reference commits use); QA, the request item it
+// tests, or Other. Shown on the task board and in the Task List.
+function belongChip(k) {
+  if (k.unit === "Development") {
+    const f = featureOfTask(k);
+    return f ? `<small class="belong ${f.type === "Update" ? "upd" : "feat"}" title="${esc(f.type)} ${esc(featRef(f))}: ${esc(f.title)}"><b>${esc(featRef(f))}</b> ${esc(f.title)}</small>` : '<small class="belong none" title="Not one feature or update: support work such as set-up or review">Other (not a feature or update)</small>';
+  }
+  if (k.unit === QA_TEAM) {
+    const x = testItemOf(k);
+    return x?.i ? `<small class="belong test" title="Tests ${esc(x.i.id)} of ${esc(x.r.id)}: ${esc(x.i.name)}"><b>${esc(x.r.id)} · ${esc(x.i.id)}</b> ${esc(x.i.name)}</small>` : '<small class="belong none">Other (not a requested item)</small>';
+  }
+  return "";
+}
+// The QA request item a QA task tests, made from it or picked by hand.
+const testItemOf = (k) => { const [rid, iid] = belongOf(k).split("|"), r = rid && db.qaRequests.find((x) => x.id === rid); return r ? { r, i: r.items.find((x) => x.id === iid) } : null; };
+const breakRow = (unit, people, title = "", on = true, codes = null, picked = [], b = { opts: [] }) => `<div class="taskline"><input type="checkbox" name="tkeep" ${on ? "checked" : ""} aria-label="Include this task">${b.opts.length ? `<div class="tfpair"><input name="ttitle" value="${esc(title)}" placeholder="Task" aria-label="Task">${belongSelect(b, "tfeature")}</div>` : `<input name="ttitle" value="${esc(title)}" placeholder="Task" aria-label="Task">`}${codes ? codesPop(codes, picked) : ""}
   <details class="lpop" ontoggle="placePop(this)"><summary>No label</summary><div class="lpicks">${labelBoxes(unit, "tlabel") || '<span class="muted">No labels yet</span>'}</div></details>
   ${ownerPop("towner", people)}<input type="date" name="tassigned" value="${today()}" aria-label="Assign date" title="Assign date"><input type="date" name="tdue" aria-label="Due date" title="Due date"></div>`;
 // The label list floats above the dialog so its scroll area cannot cut it off; one open at a time.
@@ -927,7 +1008,8 @@ function breakdownDialog(id, unit, code) {
   const multi = c && c.codes && !c.part && a.codes.length > 1 ? a.codes.map(({ code, project }) => ({ code, project })) : null;
   const people = crew ? [crew.leader, crew.colead, ...(crew.members || [])].filter(Boolean) : c ? [...new Set([...crewCodes.flatMap((x) => [x.leader, x.colead, ...(x.members || [])]), ...(multi ? crewOf(a) : [])])].filter(Boolean) : crewOf(a);
   const existing = tasksOf(id, unit, code);
-  const feats = unit === "Development" ? ticketFeatures(t, crew ? crew.project : "") : [];
+  if (!canBreakDown(t, unit, crew)) return alert("Break down opens after the PM finalizes the project initialization: every task belongs to one of its features or updates.");
+  const feats = belongOptions(t, unit, crew ? crew.project : "");
   const row = (title, on) => breakRow(unit, people, title, on, multi, c ? (multi ? c.codes : []) : [], feats);
   const rows = row("", true); // start with one empty task; "＋ Add another task" adds more
   const kind = t.id.startsWith("AP") ? "Planned" : "Unplanned";
@@ -975,7 +1057,7 @@ function confirmBreakdown(event, id, unit, code) {
   if (t.target && lines.some((x) => x.due && x.due > t.target) && !confirm(`Some due dates are after the ticket's planned finish (${shortDate(t.target)}). Create the tasks anyway?`)) return;
   const project = crew ? crew.project : (a.codes || [])[0]?.project || ((t.projects || [])[0] || "").replace(/ v[\d.]+$/, "");
   const projectOf = (x) => (x.codes.length ? [...new Set(x.codes.map((k) => (a.codes || []).find((y) => y.code === k)?.project).filter(Boolean))].join(", ") : project);
-  for (const x of lines) db.tasks.push({ id: newReference("tasks"), unit, ticket: id, ...(x.codes.length ? { code: x.codes.join(", ") } : {}), ...(c && c.part ? { stream: c.key } : {}), project: projectOf(x), version: "", ...(x.feature ? { featureInit: x.feature.split("|")[0], feature: Number(x.feature.split("|")[1]) } : {}), title: x.title, owner: x.owner, assignedOn: x.assignedOn, start: "", due: x.due, status: "Not Started", label: x.label });
+  for (const x of lines) db.tasks.push({ id: newReference("tasks"), unit, ticket: id, ...(x.codes.length ? { code: x.codes.join(", ") } : {}), ...(c && c.part ? { stream: c.key } : {}), project: projectOf(x), version: "", title: x.title, owner: x.owner, assignedOn: x.assignedOn, start: "", due: x.due, status: "Not Started", label: x.label }) && setBelong(db.tasks.at(-1), x.feature);
   addHistory(id, `${unit}${c ? " " + cardName(c) : ""}: broke down into ${lines.length} task${lines.length > 1 ? "s" : ""}`, lines.map((x) => x.title).join(", "));
   ui.boardView = "Tasks";
   finish(`${unit} broke down ${id}`);
@@ -986,8 +1068,7 @@ function ticketTasksDialog(id, unit, code) {
   const t = findTicket(id), a = (t.assign || []).find((x) => x.team === unit) || {}, w = (code && workOf(a, code)) || a;
   const tasks = tasksOf(id, unit, code), edit = tasks.some(canEditTask) || canAssignTasks(unit), assign = canAssignTasks(unit);
   const people = [...new Set([...crewOf(a), ...staffOf(unit).map((o) => o.name)])];
-  const featPick = (k) => { const feats = unit === "Development" ? ticketFeatures(t, k.project) : [], cur = k.feature ? `${k.featureInit || k.init}|${String(k.feature).replace(/\D/g, "")}` : "";
-    return feats.length ? `<select name="efeature" aria-label="Feature or update" title="Feature or update it belongs to"><option value="">No feature or update</option>${feats.map((f) => { const v = f.init + "|" + fnum(f); return `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(featKey(f))} · ${esc(f.title)}</option>`; }).join("")}</select>` : ""; };
+  const featPick = (k) => belongSelect(belongOptions(t, unit, k.project), "efeature", belongOf(k), !!k.qaRequest);
   const pop = (k) => { const picked = String(k.label || "").split(", ").filter(Boolean);
     return `<details class="lpop" ontoggle="placePop(this)"><summary>${esc(picked.join(", ")) || "No label"}</summary><div class="lpicks">${labelBoxes(unit, "elabel", picked)}</div></details>`; };
   const row = (k) => canEditTask(k)
@@ -996,7 +1077,7 @@ function ticketTasksDialog(id, unit, code) {
       <input type="date" name="eassigned" value="${k.assignedOn || ""}" aria-label="Assign date"><input type="date" name="edue" value="${k.due || ""}" aria-label="Due date">
       <select name="estatus" aria-label="Status">${TASK_STATUS.map((x) => `<option ${x === k.status ? "selected" : ""}>${x}</option>`).join("")}</select></div>`
     : `<div class="taskline edit ro"><span>${k.id.replace("TSK-", "")}</span><span>${esc(k.title)}</span><span>${labelChips(k.label, unit)}</span><span>${esc(k.owner || "—")}</span><span>${k.assignedOn ? shortDate(k.assignedOn) : "—"}</span><span>${k.due ? show("due", k.due, k) : "—"}</span><span>${show("status", k.status)}</span></div>`;
-  const canAdd = assign && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a));
+  const canAdd = assign && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a)) && canBreakDown(t, unit, w);
   const dialog = document.getElementById("dialog");
   dialog.innerHTML = `<form class="recform breakdown" onsubmit="saveTicketTasks(event,'${id}','${esc(unit)}'${codeArg(code)})"><header><div><h3>Tasks for ${esc(id)} · ${esc(code && w !== a ? cardName(w) : code || unit)}</h3><small>${esc(t.title)}</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="trace">
     ${tasks.length ? `<div class="tasklines"><div class="taskline edit headrow" aria-hidden="true"><span>No.</span><span>Task</span><span>Label</span><span>Owner</span><span>Assign date</span><span>Due date</span><span>Status</span></div>${tasks.map(row).join("")}</div>` : '<p class="muted">No tasks yet.</p>'}
@@ -1018,9 +1099,9 @@ function saveTicketTasks(event, id, unit, code) {
   const changed = [];
   for (const { k, pick, ...v } of rows) {
     const diff = Object.keys(v).filter((key) => (k[key] || "") !== v[key]);
-    if (pick !== undefined && pick !== (k.feature ? `${k.featureInit || k.init}|${String(k.feature).replace(/\D/g, "")}` : "")) {
-      if (pick) Object.assign(k, { featureInit: pick.split("|")[0], feature: Number(pick.split("|")[1]) }); else { delete k.feature; delete k.featureInit; }
-      diff.push("feature");
+    if (pick !== undefined && pick !== belongOf(k)) {
+      setBelong(k, pick);
+      diff.push(k.unit === QA_TEAM ? "test item" : "feature");
     }
     if (!diff.length) continue;
     Object.assign(k, v);
@@ -1051,7 +1132,7 @@ function taskBoard(unit) {
   const lanes = [...new Set(shown.map(laneOf))].sort((x, y) => rank(x.split("|")[0]) - rank(y.split("|")[0]) || x.localeCompare(y));
   const card = (k) => `<article class="tcard${isOverdue(k) ? " late" : ""}${canMoveTask(k) ? "" : " locked"}" ${canMoveTask(k) ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${k.id}')"` : `title="${esc(TASK_LOCKED)}"`}>
       <div class="bctop"><a class="link" onclick="taskForm('${unit}','${k.id}')" title="Edit task">${k.id}</a></div>
-      <b>${esc(k.title)}</b>${k.label ? `<div class="tlabels">${labelChips(k.label, unit)}</div>` : ""}${waitNote(k)}<ul class="bcmeta">${k.owner ? `<li>${esc(k.owner)}</li>` : '<li class="muted">No owner</li>'}${k.assignedOn ? `<li>Assigned ${shortDate(k.assignedOn)}</li>` : ""}${k.due ? `<li>Due ${show("due", k.due, k)}</li>` : ""}</ul>
+      <b>${esc(k.title)}</b>${belongChip(k)}${k.label ? `<div class="tlabels">${labelChips(k.label, unit)}</div>` : ""}${waitNote(k)}<ul class="bcmeta">${k.owner ? `<li>${esc(k.owner)}</li>` : '<li class="muted">No owner</li>'}${k.assignedOn ? `<li>Assigned ${shortDate(k.assignedOn)}</li>` : ""}${k.due ? `<li>Due ${show("due", k.due, k)}</li>` : ""}</ul>
       <div class="tpct">${pctBar(taskPct(k))}${canMoveTask(k) && !["Not Started", "Done"].includes(k.status) ? `<input type="number" min="0" max="100" step="10" value="${taskPct(k)}" aria-label="Progress of ${esc(k.id)} in %" onclick="event.stopPropagation()" onchange="setTaskPct('${k.id}',this.value)">%` : `<small>${taskPct(k)}%</small>`}</div></article>`;
   const lane = (key) => {
     const [ticket, code] = key.split("|"), t = ticket && findTicket(ticket), list = shown.filter((k) => laneOf(k) === key);
@@ -1059,7 +1140,7 @@ function taskBoard(unit) {
     const done = list.filter((k) => k.status === "Done").length;
     const head = t ? `<a class="link" onclick="traceReference('${t.id}')">${t.id}</a> ${code && w.codes ? `${w.own ? `<span class="code own" title="BA code of the shared Flow">${esc(w.own)}</span> <small class="muted">for</small> ` : ""}${w.codes.map((x) => `<span class="code">${esc(x)}</span>`).join(" + ")} ${w.part ? `<small class="part p${w.part === "Flow" ? "flow" : "ui"}">${w.part}${w.codes.length > 1 ? " · shared" : ""}</small> ` : ""}` : ""}<span class="kh">${esc(t.title)}</span>${t.titleEn ? ` <small class="en">${esc(t.titleEn)}</small>` : ""}` : "Tasks without a ticket";
     const folded = !lateOnly && list.length && done === list.length;
-    return `<${folded ? "details" : "div"} class="lane${folded ? " folded" : ""}"><${folded ? "summary" : "div"} class="lanehead">${head}<small class="count">${done}/${list.length} done · ${avgPct(list)}%</small>${t ? `<button type="button" class="btn small ghost" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})">Edit tasks</button>` : ""}${t && canAssignTasks(unit) && w && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a)) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">Add tasks</button>` : ""}</${folded ? "summary" : "div"}>
+    return `<${folded ? "details" : "div"} class="lane${folded ? " folded" : ""}"><${folded ? "summary" : "div"} class="lanehead">${head}<small class="count">${done}/${list.length} done · ${avgPct(list)}%</small>${t ? `<button type="button" class="btn small ghost" onclick="ticketTasksDialog('${t.id}','${unit}'${codeArg(code)})">Edit tasks</button>` : ""}${t && canAssignTasks(unit) && w && ["Assigned", "In Progress", DEMO].includes(w.status) && (code || !codeCrews(a)) && canBreakDown(t, unit, w) ? `<button type="button" class="btn small ghost" onclick="breakdownDialog('${t.id}','${unit}'${codeArg(code)})">Add tasks</button>` : ""}</${folded ? "summary" : "div"}>
       <div class="board" style="--cols:${TASK_COLS.length}">${TASK_COLS.map(([status, label]) => {
         const cards = list.filter((k) => taskCol(k.status) === status);
         return `<section class="bcol slim" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropTask(event,'${status}')" aria-label="${label}"><h4>${label} <span class="count">${cards.length}</span></h4>${cards.map(card).join("")}</section>`;
@@ -1157,10 +1238,10 @@ function approveInit(id, iniId) {
   addHistory(id, "PM finalized project initialization", label);
   // Related teams: new ones join as Waiting, or start now when the PM ticked it. A team already on the ticket keeps its place and gets this project recorded on it.
   for (const team of ini.teams || []) {
-    const start = (ini.startTeams || []).includes(team), a = t.assign.find((x) => x.team === team), from = `From project initialization ${ini.id} (${label})`;
+    const start = (ini.startTeams || []).includes(team) && !byRequest(team), a = t.assign.find((x) => x.team === team), from = `From project initialization ${ini.id} (${label})`;
     if (!a) {
       t.assign.push({ team, status: start ? "Open" : "Waiting", leader: "", members: [], forInits: [{ init: ini.id, project: label }] });
-      addHistory(id, `Assigned to ${team}`, `${from} — ${start ? "starts now, waiting for chief pick-up" : "waits until the PM starts it"}`);
+      addHistory(id, `Assigned to ${team}`, `${from} — ${start ? "starts now, waiting for chief pick-up" : byRequest(team) ? "waits for an FQA03 or FQA04 the PM approves" : "waits until the PM starts it"}`);
     } else {
       (a.forInits ||= []).push({ init: ini.id, project: label });
       if (a.status === "Waiting" && start) { a.status = "Open"; addHistory(id, `${team} started`, `${from} — waiting for chief pick-up`); }

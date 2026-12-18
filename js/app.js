@@ -155,9 +155,12 @@ roleSelect.addEventListener("change", () => {
 const CASE_SAMPLES = Object.fromEntries(Object.entries({
   dbRequests: DB_SAMPLES.map((r) => r.id), qaRequests: QA_SAMPLES.map((r) => r.id), versions: ["VER-015"],
   actions: ["AP-034", "AP-035", "AP-036", "AP-037"], unplanned: ["UP-014", "UP-015", "UP-016"], charters: ["CH-016", "CH-017"],
-  risks: ["RSK-003", "RSK-004"], tasks: ["TSK-038", "TSK-039"], documents: ["DOC-126", "DOC-127"], timesheets: ["TS-019"],
+  risks: ["RSK-003", "RSK-004"], tasks: ["TSK-039"], documents: ["DOC-126", "DOC-127"], timesheets: ["TS-019"],
 }).map(([k, ids]) => [k, db[k].filter((r) => ids.includes(r.id))]));
 const CASE_PROJECT = { ...db.projects.find((p) => p.id === "SYS-010") };
+// QA samples made logical on 18 Dec 2026: every FQA request on a ticket, one final release per version, dates in order.
+const QA_LOGIC_REQS = ["FQA03-2026-024", "FQA03-2026-035", "FQA03-2026-036", "FQA04-2026-038", "FQA04-2026-039", "FQA03-2026-041", "FQA04-2026-042", "FQA04-2026-044", "FQA03-2026-046", "FQA03-2026-043", "FQA04-2026-047", "FQA04-2026-048", "FQA03-2026-049", "FQA04-2026-050"];
+const QA_LOGIC = { reqs: structuredClone(db.qaRequests.filter((r) => QA_LOGIC_REQS.includes(r.id))), tickets: structuredClone(db.actions.filter((t) => ["AP-026", "AP-035", "AP-038", "AP-039", "AP-040", "AP-041", "AP-042"].includes(t.id))), up012: structuredClone(db.unplanned.find((t) => t.id === "UP-012")) };
 const FEATURE_SAMPLE = { ini: db.actions.find((t) => t.id === "AP-037")?.inits?.[0], tasks: db.tasks.filter((k) => ["TSK-040", "TSK-041", "TSK-042", "TSK-043", "TSK-044"].includes(k.id)) };
 load();
 if (!db.samplesReviewAll) {
@@ -168,6 +171,82 @@ if (!db.samplesReviewAll) {
   for (const [k, rows] of Object.entries(CASE_SAMPLES)) for (const r of rows) if (!db[k].some((x) => x.id === r.id)) db[k].push(r);
   const hometaxApp = db.projects.find((p) => p.id === "SYS-010");
   if (hometaxApp && !hometaxApp.restarted && !hometaxApp.pause) Object.assign(hometaxApp, { health: CASE_PROJECT.health, healthReason: CASE_PROJECT.healthReason, restarted: CASE_PROJECT.restarted });
+}
+if (!db.qaLogicSamples) {
+  db.qaLogicSamples = true;
+  db.qaRequests = db.qaRequests.filter((r) => r.id !== "FQA03-2026-038" && !QA_LOGIC_REQS.includes(r.id)).concat(structuredClone(QA_LOGIC.reqs)); // FQA03-2026-038 is now FQA04-2026-038
+  for (const t of QA_LOGIC.tickets) {
+    const i = db.actions.findIndex((x) => x.id === t.id);
+    if (i < 0) db.actions.push(structuredClone(t));
+    else if (["AP-035"].includes(t.id)) db.actions[i] = structuredClone(t);
+    else if (t.id === "AP-026") { const a = db.actions[i].assign?.find((x) => x.team === QA_TEAM), b = t.assign.find((x) => x.team === QA_TEAM); if (a) Object.assign(a, { status: a.status === "Assigned" ? "In Progress" : a.status, crews: (a.crews || []).filter((c) => c.version), requests: b.requests }); }
+  }
+  const i = db.unplanned.findIndex((x) => x.id === "UP-012");
+  if (i >= 0) db.unplanned[i] = structuredClone(QA_LOGIC.up012);
+}
+// Every Development task belongs to a feature or update of its finalized project initialization (18 Dec 2026): the sample
+// initializations get their features, AP-026's tasks get F1, and AP-028's task made before finalization goes.
+if (!db.devTaskFeatures) {
+  db.devTaskFeatures = true;
+  const FEATS = {"AP-026-1": [{"num": 1, "type": "Feature", "title": "Monthly report totals and filters by tax office"}, {"num": 2, "type": "Feature", "title": "Export to Excel"}, {"num": 3, "type": "Feature", "title": "Admin report screens"}], "UP-012-1": [{"num": 4, "type": "Update", "title": "Fix the session timeout that blocks sign-in"}], "AP-042-1": [{"num": 5, "type": "Feature", "title": "Arrears screens for Phnom Penh"}, {"num": 6, "type": "Feature", "title": "Arrears notices by letter and email"}, {"num": 7, "type": "Update", "title": "Menu names"}], "AP-033-3": [{"num": 8, "type": "Feature", "title": "Sign in with the shared HomeTax account"}], "AP-038-1": [{"num": 1, "type": "Feature", "title": "Taxpayer sign-in"}, {"num": 2, "type": "Feature", "title": "File a monthly return"}, {"num": 3, "type": "Feature", "title": "Profile screen"}, {"num": 4, "type": "Feature", "title": "Payment history screen"}, {"num": 5, "type": "Update", "title": "Footer links"}], "AP-033-1": [{"num": 6, "type": "Feature", "title": "Shared sign-in for HomeTax and ToI Admin"}], "AP-027-1": [{"num": 7, "type": "Update", "title": "Redesigned tax service workflow screens"}], "AP-039-1": [{"num": 4, "type": "Feature", "title": "Certificate PDF with a QR code"}, {"num": 5, "type": "Update", "title": "Button captions"}, {"num": 6, "type": "Update", "title": "Certificate title wording"}], "AP-040-1": [{"num": 1, "type": "Feature", "title": "Receipt layout"}, {"num": 2, "type": "Feature", "title": "Bank reconciliation report"}, {"num": 3, "type": "Update", "title": "Receipt wording"}], "AP-028-1": [{"num": 4, "type": "Feature", "title": "Pay by KHQR at the counter"}, {"num": 5, "type": "Feature", "title": "Pay by KHQR online"}], "AP-028-2": [{"num": 1, "type": "Feature", "title": "Shared KHQR payment API"}], "AP-031-1": [{"num": 1, "type": "Feature", "title": "Staff records"}, {"num": 2, "type": "Feature", "title": "Leave requests and balance"}, {"num": 3, "type": "Feature", "title": "Payroll inputs"}], "AP-036-1": [{"num": 1, "type": "Feature", "title": "Officer sign-in"}, {"num": 2, "type": "Feature", "title": "Certificate approval"}, {"num": 3, "type": "Feature", "title": "Certificate printing"}], "AP-041-1": [{"num": 1, "type": "Feature", "title": "Admin user list"}, {"num": 2, "type": "Feature", "title": "Admin audit log"}], "AP-033-2": [{"num": 3, "type": "Feature", "title": "Sign in with the shared HomeTax account"}]};
+  for (const t of [...db.actions, ...db.unplanned]) for (const ini of t.inits || []) if (FEATS[ini.id] && !(ini.features || []).length) ini.features = FEATS[ini.id];
+  const kh = db.actions.find((t) => t.id === "AP-028")?.inits?.find((x) => x.id === "AP-028-1");
+  (kh?.tasks || []).forEach((k) => (k.feature ||= 4));
+  db.tasks.filter((k) => ["TSK-001", "TSK-002"].includes(k.id) && k.ticket === "AP-026" && !k.feature).forEach((k) => Object.assign(k, { featureInit: "AP-026-1", feature: 1 }));
+  db.tasks = db.tasks.filter((k) => k.id !== "TSK-038");
+  db.timesheets.forEach((s) => s.rows.forEach((r) => { if (r.task === "TSK-038") Object.assign(r, { task: "TSK-044", hours: [0, 3, 0, 0, 0] }); }));
+}
+// QA test items are the features and updates of the version (18 Dec 2026). Each version's features are set once in its
+// project initialization; each FQA on the version tests some of them: a beta the part that is ready (a later beta may test a
+// feature again as a regression), the final release all of them, an FQA04 the updates it changes. The items, their QA tasks
+// and their RQA05 rows move to the feature references.
+// Done on the QA board means testing is finished and the RQA05 is ready to issue (18 Dec 2026): AP-039's QA finished
+// testing FQA04-2026-044 (every item passed), so its card is Done with the RQA05 to issue.
+if (!db.qaDoneMeansTested) {
+  db.qaDoneMeansTested = true;
+  const t = [...db.actions, ...db.unplanned].find((x) => x.id === "AP-039"), a = t?.assign?.find((x) => x.team === "Quality Assurance");
+  if (a && a.status !== "Done") Object.assign(a, { status: "Done", doneOn: "2026-12-11" });
+  if (a && !(t.history || []).some((h) => /Quality Assurance: testing finished/.test(h.event))) (t.history ||= []).push({ at: "11 Dec 2026, 16:30", by: "QA Leader", event: "Quality Assurance: testing finished", detail: "FQA04-2026-044: every item passed. The RQA05 is ready to issue." });
+}
+if (!db.featureItemSamples) {
+  db.featureItemSamples = true;
+  const FI = {"feats": {"AP-026-1": [{"num": 1, "type": "Feature", "title": "Monthly report totals"}, {"num": 2, "type": "Feature", "title": "Report filters by tax office"}, {"num": 3, "type": "Feature", "title": "Export to Excel"}, {"num": 4, "type": "Feature", "title": "Admin report screens"}, {"num": 5, "type": "Update", "title": "Spelling of the report filter labels (KH)"}, {"num": 6, "type": "Update", "title": "Export button caption"}], "UP-012-1": [{"num": 7, "type": "Update", "title": "Officer sign-in"}, {"num": 8, "type": "Update", "title": "Session timeout after 30 minutes"}, {"num": 9, "type": "Update", "title": "Sign-in error message (KH and EN)"}], "AP-042-1": [{"num": 10, "type": "Feature", "title": "Arrears screens for Phnom Penh"}, {"num": 11, "type": "Feature", "title": "Phnom Penh office on the notice letters"}, {"num": 12, "type": "Feature", "title": "Email to the taxpayer on receipt of the notice"}, {"num": 13, "type": "Feature", "title": "Index on the arrears table"}, {"num": 14, "type": "Update", "title": "Menu names (KH)"}], "AP-033-3": [{"num": 15, "type": "Feature", "title": "Sign in with the shared HomeTax account"}], "AP-035-1": [{"num": 1, "type": "Feature", "title": "Online filing"}, {"num": 2, "type": "Feature", "title": "Payment"}, {"num": 3, "type": "Update", "title": "Wording of the payment history labels (KH)"}], "AP-038-1": [{"num": 4, "type": "Feature", "title": "Taxpayer sign-in"}, {"num": 5, "type": "Feature", "title": "File a monthly return"}, {"num": 6, "type": "Feature", "title": "Profile screen"}, {"num": 7, "type": "Feature", "title": "Payment history screen"}, {"num": 8, "type": "Update", "title": "Footer link captions"}], "AP-033-1": [{"num": 9, "type": "Feature", "title": "Shared sign-in for HomeTax and ToI Admin"}], "AP-027-1": [{"num": 10, "type": "Update", "title": "Redesigned tax service workflow screens"}], "AP-039-1": [{"num": 4, "type": "Feature", "title": "Certificate request form"}, {"num": 5, "type": "Feature", "title": "Certificate PDF with a QR code"}, {"num": 6, "type": "Update", "title": "Print button caption"}, {"num": 7, "type": "Update", "title": "Cancel button caption"}, {"num": 8, "type": "Update", "title": "Certificate title (KH)"}], "AP-040-1": [{"num": 1, "type": "Feature", "title": "Printed receipt layout"}, {"num": 2, "type": "Feature", "title": "Bank reconciliation report"}, {"num": 3, "type": "Update", "title": "Card payment receipt wording (KH)"}, {"num": 4, "type": "Update", "title": "Receipt footer (KH)"}], "AP-028-1": [{"num": 5, "type": "Feature", "title": "Pay by KHQR at the counter"}, {"num": 6, "type": "Feature", "title": "Pay by KHQR online"}], "AP-028-2": [{"num": 1, "type": "Feature", "title": "Shared KHQR payment API"}], "AP-031-1": [{"num": 1, "type": "Feature", "title": "Staff records: add and edit"}, {"num": 2, "type": "Feature", "title": "Leave requests and balance"}, {"num": 3, "type": "Feature", "title": "Payroll inputs"}, {"num": 4, "type": "Update", "title": "Leave type names (KH)"}], "AP-041-1": [{"num": 1, "type": "Feature", "title": "Admin user list"}, {"num": 2, "type": "Feature", "title": "Admin audit log"}], "AP-033-2": [{"num": 3, "type": "Feature", "title": "Sign in with the shared HomeTax account"}], "AP-036-1": [{"num": 1, "type": "Feature", "title": "Officer sign-in"}, {"num": 2, "type": "Feature", "title": "Certificate approval"}, {"num": 3, "type": "Feature", "title": "Certificate printing"}]}, "items": {"FQA03-2026-029": ["AP-026-1", [1, 2], {}], "FQA03-2026-030": ["AP-026-1", [3, 1], {"1": "Regression check after Beta 1"}], "FQA04-2026-033": ["AP-026-1", [5, 6], {}], "FQA03-2026-034": ["AP-026-1", [4], {}], "FQA03-2026-027": ["UP-012-1", [7, 8], {}], "FQA04-2026-037": ["UP-012-1", [9], {}], "FQA03-2026-046": ["AP-042-1", [10, 11, 12, 13], {}], "FQA04-2026-048": ["AP-042-1", [14], {}], "FQA03-2026-049": ["AP-035-1", [1, 2], {}], "FQA04-2026-050": ["AP-035-1", [3], {}], "FQA04-2026-047": ["AP-038-1", [8], {}], "FQA03-2026-041": ["AP-038-1", [4, 5], {}], "FQA03-2026-036": ["AP-038-1", [6, 7], {}], "FQA04-2026-039": ["AP-039-1", [8], {}], "FQA04-2026-044": ["AP-039-1", [6, 7], {}], "FQA03-2026-035": ["AP-039-1", [4, 5], {}], "FQA03-2026-024": ["AP-040-1", [1, 2], {}], "FQA04-2026-038": ["AP-040-1", [3], {}], "FQA04-2026-042": ["AP-040-1", [4], {}], "FQA03-2026-045": ["AP-031-1", [1], {}], "FQA03-2026-031": ["AP-031-1", [1, 2, 3], {}], "FQA04-2026-040": ["AP-031-1", [4], {}], "FQA03-2026-043": ["AP-041-1", [1, 2], {}]}, "ap035": {"id": "AP-035-1", "team": "Development", "project": "GDT HomeTax / Cambodia Tax Administration System (Web)", "version": "v2.0", "scope": "Online filing and payment for taxpayers", "size": "Large", "effort": "5", "effortUnit": "months", "deliverable": "HomeTax (Web) v2.0 on production", "charter": "Not required", "status": "Approved", "by": "Developer Leader", "submittedOn": "2026-03-03", "finalizedOn": "2026-03-05", "finalizedBy": "Project Manager", "features": [{"num": 1, "type": "Feature", "title": "Online filing"}, {"num": 2, "type": "Feature", "title": "Payment"}, {"num": 3, "type": "Update", "title": "Wording of the payment history labels (KH)"}]}};
+  const tickets = [...db.actions, ...db.unplanned];
+  const ap035 = tickets.find((t) => t.id === "AP-035");
+  if (ap035 && !(ap035.inits || []).length) ap035.inits = [structuredClone(FI.ap035)];
+  for (const t of tickets) for (const ini of t.inits || []) if (FI.feats[ini.id]) ini.features = structuredClone(FI.feats[ini.id]);
+  tickets.find((t) => t.id === "AP-028")?.inits?.find((x) => x.id === "AP-028-1")?.tasks?.forEach((k) => { if (Number(k.feature) === 4) k.feature = 5; });
+  for (const [rid, [iniId, nums, descs]] of Object.entries(FI.items)) {
+    const r = db.qaRequests.find((x) => x.id === rid), t = r && findTicket(r.ticket), ini = t?.inits?.find((x) => x.id === iniId);
+    if (!r || !ini) continue;
+    const moved = {};
+    r.items.forEach((i, n) => {
+      const f = ini.features.find((x) => x.num === nums[n]);
+      if (!f || i.feature) return;
+      const ref = featRef({ ...f, project: ini.project }), old = i.id;
+      const tasks = db.tasks.filter((k) => k.ticket === t.id && k.unit === "Development" && (k.featureInit || k.init) === ini.id && Number(k.feature) === f.num).map((k) => k.id);
+      Object.assign(i, { id: ref, name: f.title, desc: descs[n] || i.desc || "", feature: { ref, num: f.num, init: ini.id, type: f.type }, tasks });
+      moved[old] = ref;
+    });
+    const to = (id) => moved[id] || id;
+    (r.report?.items || []).forEach((x) => { const i = r.items.find((y) => y.id === to(x.id)); x.id = to(x.id); if (i) Object.assign(x, { name: i.name, feature: i.feature, tasks: i.tasks }); });
+    (r.report?.paper?.items || []).forEach((x) => (x.id = to(x.id)));
+    for (const k of db.tasks) {
+      if (k.qaRequest === rid && moved[k.qaItem]) { const i = r.items.find((y) => y.id === moved[k.qaItem]); Object.assign(k, { qaItem: i.id, title: `Test ${i.name} · ${i.id} · ${rid}` }); }
+      if (k.testFor && k.testFor.startsWith(rid + "|") && moved[k.testFor.split("|")[1]]) k.testFor = `${rid}|${moved[k.testFor.split("|")[1]]}`;
+    }
+  }
+  const t031 = tickets.find((t) => t.id === "AP-031"), k004 = db.tasks.find((k) => k.id === "TSK-004");
+  if (k004 && !k004.ticket) k004.ticket = "AP-031";
+  if (t031 && !(t031.assign || []).some((a) => a.team === "Business Analyst")) t031.assign.unshift({ team: "Business Analyst", status: "Done", leader: "Officer B", members: [], main: "", doneOn: "2026-11-28" });
+}
+// QA starts only with an FQA request the PM approved: a QA assignment open for pick-up with no such request goes back to Waiting.
+if (!db.qaWaitsForRequest) {
+  db.qaWaitsForRequest = true;
+  for (const t of [...db.actions, ...db.unplanned]) {
+    const a = (t.assign || []).find((x) => x.team === QA_TEAM);
+    if (a && a.status === "Open" && !db.qaRequests.some((r) => r.ticket === t.id && qaArrived(r))) a.status = "Waiting";
+  }
 }
 // Features and updates in the project initialization: the TCMS v1.8 sample (AP-037) gets its features, timeline and tasks.
 if (!db.featureSamples) {
@@ -302,6 +381,8 @@ if (!db.samplesAllCases) { db.samplesAllCases = true; }
 // The "no R&D deputy chief" case lives on an active project (Receiving Payment System), not a paused one.
 if (!db.deputySamplesActive) { db.deputySamplesActive = true; const rd = db.deputyProjects?.["R&DB"]; if (rd) Object.assign(rd, { "Receiving Payment System": "", "GDT HomeTax / Cambodia Tax Administration System (Web)": "Deputy Chief D", "Tax Certificate Management System for Officer": "Deputy Chief A" }); }
 upgradeRequests();
+// Every request the QA Leader already approved gets its QA tasks, one per item under test (syncQaTasks, workflows.js).
+if (!db.qaItemTasks) { db.qaItemTasks = true; db.qaRequests.forEach(syncQaTasks); }
 qa = db.qaRequests[0]; // the saved requests replace the samples
 seedMeetings();
 // Each ticket lists its teams in the SDLC team order.

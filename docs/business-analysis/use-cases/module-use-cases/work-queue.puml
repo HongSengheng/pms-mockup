@@ -26,11 +26,11 @@ rectangle "Work Queue and team boards" {
   usecase "UC-02 Record approval of an action" as UC02
   usecase "UC-03 Register Unplanned Request" as UC03
   usecase "UC-04 Record decision on a request\n(Approved / Rejected / Deferred)" as UC04
-  usecase "UC-05 Assign SDLC teams\n(9 teams, start now or later)" as UC05
+  usecase "UC-05 Assign SDLC teams\n(9 teams, start now or later;\nQA waits for an approved FQA)" as UC05
   usecase "Reopen a Done team" as REOPEN
   usecase "UC-06 Pick up and choose crew\n(leader, members, P)" as UC06
   usecase "UC-74 Edit pick-up\n(change crew, add project or BA code)" as UC74
-  usecase "UC-07 Break down into tasks" as UC07
+  usecase "UC-07 Break down into tasks\n(Development after the finalize;\neach under a feature or Other)" as UC07
   usecase "UC-08 Work the ticket on the board\n(start, send for review, remark)" as UC08
   usecase "UC-09 Update task status and %\n(members: own tasks only)" as UC09
   usecase "UC-10 Complete team review" as UC10
