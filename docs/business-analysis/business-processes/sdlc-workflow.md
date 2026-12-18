@@ -72,15 +72,15 @@ flowchart TD
 
 | Rule | Evidence | Status |
 |---|---|---|
-| Plan editor: templates, required tick, due date, starts after | `planEditor`, `applyTemplate`, `setSetup`, `toggleDependency` [sdlc.js:110-174](../../../js/sdlc.js#L110-L174) | Implemented |
-| PM signs the charter only when the plan has no gaps | `planGaps` [sdlc.js:93-99](../../../js/sdlc.js#L93-L99) | Implemented |
-| Plan locked while the charter is waiting for signatures | `awaitingApproval`, `planEditor` [sdlc.js:89](../../../js/sdlc.js#L89), [sdlc.js:143-150](../../../js/sdlc.js#L143-L150) | Implemented |
-| Approval freezes each required activity's due date and the target | `captureBaseline` [sdlc.js:100-105](../../../js/sdlc.js#L100-L105) | Implemented |
-| Every change is written to the audit log | `changed` [sdlc.js:74-76](../../../js/sdlc.js#L74-L76) | Implemented |
+| Plan editor: templates, required tick, due date, starts after | `planEditor`, `applyTemplate`, `setSetup`, `toggleDependency` [sdlc.js:176-240](../../../js/sdlc.js#L176-L240) | Implemented |
+| PM signs the charter only when the plan has no gaps | `planGaps` [sdlc.js:97-103](../../../js/sdlc.js#L97-L103) | Implemented |
+| Plan locked while the charter is waiting for signatures | `awaitingApproval`, `planEditor` [sdlc.js:92](../../../js/sdlc.js#L92), [sdlc.js:176-183](../../../js/sdlc.js#L176-L183) | Implemented |
+| Approval freezes each required activity's due date and the target | `captureBaseline` [sdlc.js:104-109](../../../js/sdlc.js#L104-L109) | Implemented |
+| Every change is written to the audit log | `changed` [sdlc.js:75-77](../../../js/sdlc.js#L75-L77) | Implemented |
 
 ### Track and staff activities
 
-Progress is on Version Detail → Delivery (`progressTab`, `activityCard`, [sdlc.js:175-212](../../../js/sdlc.js#L175-L212)).
+Progress is on Version Detail → Delivery (`progressTab`, `activityCard`, [sdlc.js:234-271](../../../js/sdlc.js#L234-L271)).
 
 ```mermaid
 flowchart TD
@@ -107,10 +107,10 @@ flowchart TD
 
 | Rule | Evidence | Status |
 |---|---|---|
-| Locked while a required dependency is not Completed; a not-required dependency passes on its own dependencies | `waitingFor` [sdlc.js:66-73](../../../js/sdlc.js#L66-L73) | Implemented |
-| Status update: permission `sdlcUpdate` (PM, Coordinator, chiefs, leaders) | `canUpdate` [sdlc.js:50](../../../js/sdlc.js#L50) | Implemented |
-| Members: PM or Coordinator for any activity; a chief for their own bureau's activities | `canAssign` [sdlc.js:52](../../../js/sdlc.js#L52) | Implemented |
-| QA / UAT follows the version's QA requests: a tested beta shows *In Progress*; the final release request's UAT closing completes it. Production follows deployment (Released = Completed, Failed = Blocked). | `fromQaRequest` [sdlc.js:55-63](../../../js/sdlc.js#L55-L63) | Implemented |
+| Locked while a required dependency is not Completed; a not-required dependency passes on its own dependencies | `waitingFor` [sdlc.js:67-74](../../../js/sdlc.js#L67-L74) | Implemented |
+| Status update: permission `sdlcUpdate` (PM, Coordinator, chiefs, leaders) | `canUpdate` [sdlc.js:51](../../../js/sdlc.js#L51) | Implemented |
+| Members: PM or Coordinator for any activity; a chief for their own bureau's activities | `canAssign` [sdlc.js:53](../../../js/sdlc.js#L53) | Implemented |
+| QA / UAT follows the version's QA requests: a tested beta shows *In Progress*; the final release request's UAT closing completes it. Production follows deployment (Released = Completed, Failed = Blocked). | `fromQaRequest` [sdlc.js:56-64](../../../js/sdlc.js#L56-L64) | Implemented |
 
 Activity statuses: `Not Started`, `In Progress`, `Completed`, `Delayed`, `Blocked`.
 
@@ -120,7 +120,7 @@ One row per running version: its charter and status, stage, SDLC progress with o
 
 ### Team pages
 
-Business Analyst, Development, Database, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment use the same team page (`workPage`, [pages.js:965-990](../../../js/pages.js#L965-L990)):
+Business Analyst, Development, Database, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment use the same team page (`workPage`, [pages.js:1134-1159](../../../js/pages.js#L1134-L1159)):
 
 - **Board** (Tickets and Tasks views), **Task List**, **Documents**, **Project List**, **Label List**, **Timesheet**.
 - **Extra tabs:** Development has *Requests* and *Build & Deploy*; Database has *DB Requests*; Quality Assurance has *QA Requests & UAT*.
@@ -178,7 +178,7 @@ flowchart TD
 | Only a ticket that is not Completed blocks the PM's signature; other open items are listed as notes: no production release, SDLC activities not completed, open QA or DB requests, open tasks, open risks, missing documents | `signoffCheck` [signoff.js:45-70](../../../js/signoff.js#L45-L70) | Implemented |
 | Signatures in order; each date not before the previous one; return needs a reason | `signDialog`, `saveSign` [signoff.js:72-111](../../../js/signoff.js#L72-L111) | Implemented |
 | The Director's signature closes the version | `SIGN_KINDS.signoffs` [signoff.js:14-20](../../../js/signoff.js#L14-L20) | Implemented |
-| One sign-off per version | `problem` [pages.js:805](../../../js/pages.js#L805) | Implemented |
+| One sign-off per version | `problem` [pages.js:865](../../../js/pages.js#L865) | Implemented |
 | Review page with nine tabs (Summary, Sign-off form, Tickets & teams, Delivery, QA & release, Documents, Tasks & risks, Timesheets, History); signed copy path | `pages.signoffdetail` [signoff.js:214](../../../js/signoff.js#L214) | Implemented |
 | *Print for signature* prints the paper sign-off | `printSignoff` [signoffform.js:211](../../../js/signoffform.js#L211) | Implemented |
 
@@ -196,7 +196,7 @@ A sign-off is a signed paper, so the list has no record form and no *Edit*. It i
 | Add Sign-off | A picker of the versions that have no sign-off and are ready to close: a production release (not a beta) is recorded, or every ticket of the version is Completed. Grouped by project; each row shows its tickets Completed, the release date and the charter. *Prepare sign-off* creates the Draft and opens it. | `signoffReadiness`, `pickSignoffVersion` [signoff.js:165-183](../../../js/signoff.js#L165-L183) |
 | Not ready yet | The administrator also sees the started versions that are not ready, under *Not ready yet*, with *Prepare anyway* | `pickSignoffVersion` |
 | Signed copy | *Record signed copy* (or *Change signed copy*) on the review page, once the sign-off is Signed Off; the administrator can at any time. A share-drive path. | `signedCopyDialog`, `saveSignedCopy` [signoff.js:185-197](../../../js/signoff.js#L185-L197) |
-| Delete | Only a Draft. The administrator can delete any sign-off; the delete is logged. The version goes back to *Add Sign-off*; tickets, tasks and timesheets stay. The confirmation says so, and names the signatures and the signed copy that go with it. | `SIGNOFF_LIST.canDelete`, `deleteMessage` [pages.js:932](../../../js/pages.js#L932) |
+| Delete | Only a Draft. The administrator can delete any sign-off; the delete is logged. The version goes back to *Add Sign-off*; tickets, tasks and timesheets stay. The confirmation says so, and names the signatures and the signed copy that go with it. | `SIGNOFF_LIST.canDelete`, `deleteMessage` [pages.js:1003](../../../js/pages.js#L1003) |
 
 ### The sign-off form (DICT's paper Project Sign-off)
 
@@ -211,7 +211,7 @@ The *Sign-off form* tab and the printout follow DICT's paper *ការស្ន
 | Duration | Working days (no weekends or public holidays) and weeks of 5 working days, for both; the page also says how many days early or late | `soDuration` [signoffform.js:68](../../../js/signoffform.js#L68) |
 | Objective, scope and exclusions, deliverables | The approved charter; the PM can change them when the delivered scope differs | `SO_TEXT` [signoffform.js:9](../../../js/signoffform.js#L9) |
 | Project resource: member, position and role, responsible, SDLC group | The charter's resource, then anyone else who logged time on the version. The PM can add, remove or correct people. Grouped by SDLC group. | `soPullResource` [signoffform.js:72](../../../js/signoffform.js#L72) |
-| SDLC weight | Each person's share of the hours logged on the version's tasks in submitted timesheets (In Review, Reviewed or Approved). Not typed. Frozen when the PM signs. | `soWork`, `soHours`, `SIGN_KINDS.signoffs.onPm` [signoffform.js:39](../../../js/signoffform.js#L39), [signoff.js:18](../../../js/signoff.js#L18) |
+| SDLC weight | Each person's share of the hours logged on the version's tasks in submitted timesheets (In Review, Reviewed or Approved). Not typed. Frozen when the PM signs. | `soWork`, `soHours`, `SIGN_KINDS.signoffs.onPm` [signoffform.js:28](../../../js/signoffform.js#L28), [signoff.js:18](../../../js/signoff.js#L18) |
 | Comments: Document, Scope, Quality, Time | The PM ticks them. Until the PM signs, each shows the system's suggestion: no document missing; every ticket Completed; a production release passed QA; completed on or before the planned date. After the PM signs only the ticks show. | `SO_COMMENTS`, `soComments` [signoffform.js:95](../../../js/signoffform.js#L95) |
 | Approval | Deputy Director ("I confirm the project is completed and request its closure with the related documents") and Director ("Seen and agreed"). The PM's signature stays in DICT-PMS and is not printed. | `SO_SIGNERS` [signoffform.js:11](../../../js/signoffform.js#L11) |
 

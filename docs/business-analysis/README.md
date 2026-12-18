@@ -2,16 +2,16 @@
 
 This folder describes what the DICT-PMS frontend does today: its business processes, who does what, and where the implementation stops short of the intended project lifecycle. Every statement points to the source file that shows it.
 
-The analysis covers the working tree of this repository as of **16 Dec 2026**. It replaces the 10 Dec 2026 edition. [What changed since 15 Dec](#what-changed-since-15-dec-2026) and [What changed since 10 Dec](#what-changed-since-10-dec-2026) list the main differences.
+The analysis covers the working tree of this repository as of **18 Dec 2026**. [What changed since 16 Dec](#what-changed-since-16-dec-2026), [on 16 Dec](#what-changed-on-16-dec-2026), [since 15 Dec](#what-changed-since-15-dec-2026) and [since 10 Dec](#what-changed-since-10-dec-2026) list the main differences.
 
 ## What the frontend is
 
 The DICT-PMS frontend is a clickable mockup:
 
 - **No backend.** There are no `fetch`, XHR or `/api` calls anywhere. All records are sample data in the JavaScript files and are saved in the browser's localStorage under `dict-pms-mockup-v3` ([js/app.js:20-45](../../js/app.js#L20-L45)). The *API endpoint* column in the traceability matrix therefore reads "None" throughout.
-- **No URL routes.** Screens are keys passed to `go(key)` ([js/app.js:48-62](../../js/app.js#L48-L62)). The traceability matrix uses those keys as routes.
-- **No sign-in.** A "View as role" dropdown in the top bar switches the active role, grouped by bureau ([js/app.js:124-134](../../js/app.js#L124-L134)). The Officer List maps each account to a PMS role, and permissions are configurable in System Settings, but nothing enforces them on a server.
-- **Management does not log in.** The Director and Deputy Director decide on paper or in meetings. The PM records their decisions and signatures with the date they were made. The Director and Deputy Director roles exist so their screens can be shown, and they may record their own signatures if they choose to.
+- **No URL routes.** Screens are keys passed to `go(key)` ([js/app.js:49-63](../../js/app.js#L49-L63)). The traceability matrix uses those keys as routes.
+- **No sign-in.** A "View as role" dropdown in the top bar switches the active role, grouped by bureau, and *Acting as* picks the officer. The Officer List maps each account to a PMS role, and permissions are configurable in Administration, but nothing enforces them on a server.
+- **Management mostly does not log in.** The Director and Deputy Director decide on paper or in meetings. The PM records their decisions and signatures with the date they were made. The one exception: the Deputy Director approves or rejects DBR001, FQA03 and FQA04 requests in the system.
 - **Three visual styles.** A *Style* picker in the top bar switches between *Workspace* (the default, laid out like Jira and OpenProject), *Registry* (the original look) and *Route line* (the Workspace layout with the menu drawn as one coloured line per lifecycle phase). The style changes only the appearance.
 
 Because of this, the documents describe **frontend behaviour only**. Backend business rules are not inferred.
@@ -30,18 +30,18 @@ Because of this, the documents describe **frontend behaviour only**. Backend bus
 
 | File | What it covers |
 |---|---|
-| [actors-and-roles.md](actors-and-roles.md) | Business actors, the 30 PMS roles, how accounts map to roles, permissions and menus |
+| [actors-and-roles.md](actors-and-roles.md) | Business actors, the 31 PMS roles, deputy chiefs and Deputy Directors, how accounts map to roles, permissions and menus |
 | [overall-business-lifecycle.md](overall-business-lifecycle.md) | End-to-end flow, and the comparison with the intended PMS lifecycle (gaps, open questions) |
 | [overall-use-case.md](overall-use-case.md) | Overall use case diagram, explained |
 | [business-processes/backlog-action-plan.md](business-processes/backlog-action-plan.md) | Action Plan, Unplanned Requests, management decisions, team assignment, team boards, Work Package, Trace |
 | [business-processes/business-analysis.md](business-processes/business-analysis.md) | Business Analyst work: BA codes, Flow and UI/UX cards, user demo, printed documents |
-| [business-processes/project-management.md](business-processes/project-management.md) | Project initialization, projects, charters with three signatures, documents, risks, pause and health |
+| [business-processes/project-management.md](business-processes/project-management.md) | Project initialization (features and updates, timeline, per-project gate), projects, charters with three signatures, documents, risks, pause and health |
 | [business-processes/version-management.md](business-processes/version-management.md) | Versions, progress from tasks, version detail, builds |
 | [business-processes/sdlc-workflow.md](business-processes/sdlc-workflow.md) | SDLC delivery plan and baseline, progress, SDLC Overview, release, three-signature sign-off and the paper sign-off form |
-| [business-processes/development-integration.md](business-processes/development-integration.md) | Development team, DB requests (DBR001), Jenkins build and DEV deployment, GitLab |
-| [business-processes/qa-uat.md](business-processes/qa-uat.md) | QA requests (FQA03, FQA04), betas, UAT, RQA05, production approval and deployment |
+| [business-processes/development-integration.md](business-processes/development-integration.md) | Development team, DB requests (DBR001), Jenkins build and DEV deployment, GitLab and feature commit references |
+| [business-processes/qa-uat.md](business-processes/qa-uat.md) | Who signs a request, QA requests (FQA03, FQA04) with features as items, betas, UAT, RQA05, production approval and deployment |
 | [business-processes/reporting.md](business-processes/reporting.md) | Dashboard, Work Package, management and admin reports, weekly timesheets |
-| [business-processes/administration.md](business-processes/administration.md) | Officers, bureaus, roles and permissions, menu access, settings, audit |
+| [business-processes/administration.md](business-processes/administration.md) | Officers & Roles, Bureaus & Deputies (deputy chiefs per project, Deputy Directors per team), System Settings, audit |
 | [use-cases/overall-use-cases.puml](use-cases/overall-use-cases.puml) | Overall PlantUML use case diagram |
 | [use-cases/module-use-cases/](use-cases/module-use-cases/) | One PlantUML use case diagram per module |
 | [traceability-matrix.md](traceability-matrix.md) | Every use case against actor, route, files, actions, API and status |
@@ -50,16 +50,31 @@ Business process flows use Mermaid, and use case diagrams use PlantUML. Each pro
 
 ## Headline findings
 
-1. **The ticket path runs end to end for every SDLC team.** The PM registers work and records management's decision. The PM assigns any of the nine SDLC teams. Each bureau chief picks up their own team's work and chooses a crew for each project. Leaders and chiefs break the work into tasks and choose the owners; each member moves their own tasks, and the team moves cards on a board. Meetings with the requester are recorded on the ticket. The ticket can be completed only when every team is Done.
-2. **Roles follow the organisation.** There are 30 roles: the PMS Administrator, four management roles, a chief per bureau, and a leader and a member for each of the nine teams. Officer accounts map to these roles, and the administrator can change permissions and menus per role.
+1. **The ticket path runs end to end for every SDLC team.** The PM registers work and records management's decision. The PM assigns any of the nine SDLC teams. Each bureau chief picks up their own team's work and chooses a crew for each project; the board shows one card per project crew. Leaders and chiefs break the work into tasks and choose the owners; each member moves their own tasks, and the team moves cards on a board. Meetings with the requester are recorded on the ticket. The ticket can be completed only when every team is Done.
+2. **Roles follow the organisation.** There are 31 roles: the PMS Administrator, four management roles, a deputy chief role, a chief per bureau, and a leader and a member for each of the nine teams. Deputy chiefs cover the projects their chief assigns; most also lead projects. Deputy Directors lead bureaus or teams. The administrator can change permissions and menus per role.
 3. **Management decisions are recorded, not clicked by management.** Action approval, unplanned-request decisions, production approval and project suspension are recorded by the PM with who decided, the decision date and a DT or MoM reference. Charters and sign-offs need three signatures in order: PM, then Deputy Director, then Director.
-4. **QA requests now work for any version.** The Development leader raises FQA03 (release or numbered beta) and FQA04 (small update) requests from the ticket's tasks, and DBR001 requests to the DB team. QA produces the RQA05 result report, and the deployment team releases to production.
+4. **Requests follow the paper forms.** Development raises DBR001, FQA03 (release or numbered beta) and FQA04 (small update). Each is signed in the system by the project's deputy chiefs, the chiefs, the Deputy Director and the PM. The features and updates from the project initialization, with their tasks and commits, are what QA tests. QA issues the RQA05; production approval is signed on paper and recorded by the PM.
 5. **Progress is calculated.** Task progress (0–100 %) rolls up to the version unless the PM overrides it with a reason. Management reports are built from the live records, except GitLab activity, which is still sample data.
-6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are tracked as share-drive paths, not uploaded. Officers and bureaus cannot be edited or deleted. Three business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
+6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are tracked as share-drive paths, not uploaded. Officers and bureaus cannot be edited or deleted. Two business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
 
 See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-comparison) for the full comparison.
 
 ## What changed since 16 Dec 2026
+
+| Area | Change |
+|---|---|
+| Request route | DBR001, FQA03 and FQA04 follow the paper signers: the project's R&D deputy chief, the R&D Chief, the Deputy Director (approves or rejects in the system), the PM's final review, then the receiving leader, deputy chief (agree or disagree) and chief. A rejection returns the request to Development; a disagreement goes on to the chief ([qa-uat.md](business-processes/qa-uat.md#who-signs-a-request)) |
+| Paper forms | The request dialog follows the paper DBR001 V1.9, FQA03 V1.2.1 and FQA04 V1.1.2 sections; each request prints as its paper form with the recorded signatures |
+| RQA05 | QA completes the RQA05 V1.1.1 (transactions, bugs and pie chart, per-function grade) and prints it. Production approval for FQA03 and FQA04 is the paper RQA05, signed by the QA Chief, the Deputy Director covering QA and the Director; the PM records both decisions |
+| Organisation | Deputy chiefs for every bureau. A deputy chief covers the projects their chief assigns; *Also leads projects* gives them their team's leader role. Deputy Directors lead bureaus or some teams. Management, PMs and Coordinators have no bureau ([actors-and-roles.md](actors-and-roles.md#deputy-chiefs-and-deputy-directors)) |
+| Administration | Merged into three menus: Officers & Roles, Bureaus & Deputies, System Settings. *Add officer* is a dialog with checks (unique email and name, bureau, one chief per bureau). The account-role → PMS-role mapping is read-only. Deputy chiefs by project handle hundreds of projects: one bureau at a time, filter, search, bulk assign, 50 per page ([administration.md](business-processes/administration.md)) |
+| Menus | A chief no longer sees the Deputy Directors tab. A deputy chief sees only their own bureau's team menus |
+| Boards | One card per project crew for every team but BA: each card moves on its own; the team rolls up from its cards ([backlog-action-plan.md](business-processes/backlog-action-plan.md#one-card-per-project)) |
+| Initialization gate | Per project: a card waits for the initialization covering its project; a project left out of another initialization of the same ticket needs none of its own ([project-management.md](business-processes/project-management.md#project-initialization)) |
+| Features and updates | New step 8 of project initialization. Each feature or update gets a reference (project code, F or U, a number per project, e.g. `DICT-WEB-TCM-F1`) that developers put in their commit messages; the commits show as its history. Tasks sit under features (timeline, breakdown, task edit), and the QA request lists the features to test with their tasks below |
+| Sample data | Cases for every use case: AP-034 to AP-037, UP-014 to UP-016, CH-016, CH-017, risks, tasks, documents, VER-015, a Critical project, a draft timesheet; every request route case; AP-037 has three features with commits and five tasks |
+
+## What changed on 16 Dec 2026
 
 | Area | Change |
 |---|---|

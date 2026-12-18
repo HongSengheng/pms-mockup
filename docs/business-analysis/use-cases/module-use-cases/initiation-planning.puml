@@ -21,7 +21,9 @@ actor "Deputy Director" as DD
 actor "Director" as DIR
 
 rectangle "Project Initialization and Project Charter" {
-  usecase "UC-16 Draft project initialization\n(8 steps, working-day timeline)" as UC16
+  usecase "UC-16 Draft project initialization\n(9 steps, working-day timeline;\nper project or including others)" as UC16
+  usecase "UC-79 Key in features and updates\n(reference per project for commits)" as UC79
+  usecase "UC-80 Put timeline tasks\nunder a feature" as UC80
   usecase "Save draft, continue later" as DRAFT
   usecase "Revise returned draft" as REV
   usecase "UC-17 Finalize project initialization" as UC17
@@ -38,6 +40,10 @@ rectangle "Project Initialization and Project Charter" {
 }
 
 TL --> UC16
+UC16 .> UC79 : <<include>>
+UC80 .> UC79 : <<extend>>
+TL --> UC80
+PM --> UC79
 TL --> REV
 TL --> DRAFT
 PM --> DRAFT

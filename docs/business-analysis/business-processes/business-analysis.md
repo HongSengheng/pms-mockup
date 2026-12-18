@@ -14,7 +14,7 @@ The Business Analyst team works tickets like every other team, with three differ
 
 ### Pick up a BA ticket
 
-The R&D Chief picks up the Business Analyst team on a ticket (`pickDialog`, `confirmPick`, [tickets.js:330](../../../js/tickets.js#L330), [tickets.js:414](../../../js/tickets.js#L414)):
+The R&D Chief picks up the Business Analyst team on a ticket (`pickDialog`, `confirmPick`, [tickets.js:349](../../../js/tickets.js#L349), [tickets.js:437](../../../js/tickets.js#L437)):
 
 | Field | Rule |
 |---|---|
@@ -23,7 +23,7 @@ The R&D Chief picks up the Business Analyst team on a ticket (`pickDialog`, `con
 | Stage | Flow, UI/UX or both, per code |
 | Weight % | Only when there are two or more codes. Split evenly by default; changing one shares the rest. Each at least 1 %; together 100 %. |
 | Crew per code | One **Project lead** required; an optional **Co-lead**; members; one member can be **P** (main focus). The crew list searches, as at every pick-up ([backlog-action-plan.md](backlog-action-plan.md#4-chief-picks-up-the-team-and-chooses-the-crew-per-project)). |
-| Where a code's crew starts from | In order: the code's own saved team (Project Detail → *Teams on this project*, one row per BA code), else the latest ticket that used the code, else the project's latest BA code. Typing a BA code already in use also sets its project. The chief revises any of it; a crew the chief edited is left alone when the code or project changes (`prefillByCode`, `prefillCode`, [roster.js:144-156](../../../js/roster.js#L144-L156)). |
+| Where a code's crew starts from | In order: the code's own saved team (Project Detail → *Teams on this project*, one row per BA code), else the latest ticket that used the code, else the project's latest BA code. Typing a BA code already in use also sets its project. The chief revises any of it; a crew the chief edited is left alone when the code or project changes (`prefillByCode`, `prefillCode`, [roster.js:162-174](../../../js/roster.js#L162-L174)). |
 | One Flow for all codes | Optional. One shared Flow card covers several codes and needs its own new BA code. |
 | Flow BA code | When a code has both stages, its Flow needs its own BA code, different from every code in use. |
 
@@ -54,22 +54,22 @@ flowchart TD
 
 | Rule | Evidence | Status |
 |---|---|---|
-| A code with Flow and UI/UX has two cards; "One Flow for all codes" makes one Flow card over several codes | `streams`, `ensureStreams` [tickets.js:80-89](../../../js/tickets.js#L80-L89) | Implemented |
-| A UI/UX card shows a reminder while a Flow over one of its codes is unfinished; nothing is blocked | `waitsFor`, `flowPending` [tickets.js:123-149](../../../js/tickets.js#L123-L149) | Implemented |
-| Statuses roll up: a code follows its cards, the team's status on the ticket follows its codes (Done when all are Done; In Review when every open one is in review) | `syncCodes` [tickets.js:91-103](../../../js/tickets.js#L91-L103) | Implemented |
-| BA progress on a ticket with several codes is weighted: a done code counts its full weight, an open one the average % of its tasks | `codeProgress` [tickets.js:72-79](../../../js/tickets.js#L72-L79) | Implemented |
+| A code with Flow and UI/UX has two cards; "One Flow for all codes" makes one Flow card over several codes | `streams`, `ensureStreams` [tickets.js:480-489](../../../js/tickets.js#L480-L489) | Implemented |
+| A UI/UX card shows a reminder while a Flow over one of its codes is unfinished; nothing is blocked | `waitsFor`, `flowPending` [tickets.js:159-185](../../../js/tickets.js#L159-L185) | Implemented |
+| Statuses roll up: a code follows its cards, the team's status on the ticket follows its codes (Done when all are Done; In Review when every open one is in review) | `syncCodes` [tickets.js:108-120](../../../js/tickets.js#L108-L120) | Implemented |
+| BA progress on a ticket with several codes is weighted: a done code counts its full weight, an open one the average % of its tasks | `codeProgress` [tickets.js:75-82](../../../js/tickets.js#L75-L82) | Implemented |
 | A task can serve several BA codes; Break down asks which codes a task is for when the ticket has several | [tickets.js:106-158](../../../js/tickets.js#L106-L158) | Implemented |
-| Once every code is done, the ticket's cards join again into one card | `teamBoard` [tickets.js:635](../../../js/tickets.js#L635) | Implemented |
+| Once every code is done, the ticket's cards join again into one card | `teamBoard` [tickets.js:861](../../../js/tickets.js#L861) | Implemented |
 
-Card states for BA: Assigned → In Progress → In Review (user demo) → Done (printed) (`nextStep`, [tickets.js:614-615](../../../js/tickets.js#L614-L615)).
+Card states for BA: Assigned → In Progress → In Review (user demo) → Done (printed) (`nextStep`, [tickets.js:840-841](../../../js/tickets.js#L840-L841)).
 
 ### BA documents and project list
 
 | Capability | Detail | Status |
 |---|---|---|
 | Document types | BA's own come first: System Requirement Document, Context Diagram, Business Flow Diagram, System Flow Chart, Entity Relationship Diagram, Data Dictionary, System Architecture Diagram, UX/UI Design ([pages.js:333](../../../js/pages.js#L333)) | Implemented |
-| Document form | Ticket → BA code → project and version follow each other (`docCascade`, [pages.js:352-358](../../../js/pages.js#L352-L358)). Status: Collected, Collected (soft copy only), Missing. Location is a share-drive path. | Implemented |
-| Project List tab | One row per BA code with its project, ticket, crew and progress (`baProjects`, [pages.js:922-944](../../../js/pages.js#L922-L944)) | Implemented |
+| Document form | Ticket → BA code → project and version follow each other (`docCascade`, [pages.js:488-494](../../../js/pages.js#L488-L494)). Status: Collected, Collected (soft copy only), Missing. Location is a share-drive path. | Implemented |
+| Project List tab | One row per BA code with its project, ticket, crew and progress (`baProjects`, [pages.js:1091-1113](../../../js/pages.js#L1091-L1113)) | Implemented |
 | SDLC activity "Requirements & Analysis" | The first activity of the version's plan, owned by R&DB | Implemented (not linked to the BA cards) |
 
 ## Intended BA activities compared with the code

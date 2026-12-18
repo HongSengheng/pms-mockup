@@ -158,6 +158,7 @@ const CASE_SAMPLES = Object.fromEntries(Object.entries({
   risks: ["RSK-003", "RSK-004"], tasks: ["TSK-038", "TSK-039"], documents: ["DOC-126", "DOC-127"], timesheets: ["TS-019"],
 }).map(([k, ids]) => [k, db[k].filter((r) => ids.includes(r.id))]));
 const CASE_PROJECT = { ...db.projects.find((p) => p.id === "SYS-010") };
+const FEATURE_SAMPLE = { ini: db.actions.find((t) => t.id === "AP-037")?.inits?.[0], tasks: db.tasks.filter((k) => ["TSK-040", "TSK-041", "TSK-042", "TSK-043", "TSK-044"].includes(k.id)) };
 load();
 if (!db.samplesReviewAll) {
   db.samplesReviewAll = true;
@@ -168,6 +169,17 @@ if (!db.samplesReviewAll) {
   const hometaxApp = db.projects.find((p) => p.id === "SYS-010");
   if (hometaxApp && !hometaxApp.restarted && !hometaxApp.pause) Object.assign(hometaxApp, { health: CASE_PROJECT.health, healthReason: CASE_PROJECT.healthReason, restarted: CASE_PROJECT.restarted });
 }
+// Features and updates in the project initialization: the TCMS v1.8 sample (AP-037) gets its features, timeline and tasks.
+if (!db.featureSamples) {
+  db.featureSamples = true;
+  const ini = db.actions.find((t) => t.id === "AP-037")?.inits?.find((x) => x.id === "AP-037-1");
+  if (ini && !ini.features) Object.assign(ini, { features: FEATURE_SAMPLE.ini.features, tasks: ini.tasks?.length ? ini.tasks : FEATURE_SAMPLE.ini.tasks });
+  for (const k of FEATURE_SAMPLE.tasks) if (!db.tasks.some((x) => x.id === k.id)) db.tasks.push({ ...k });
+}
+// Features first had a key (F1) and a git branch; now a number per project, and the commits are found by its reference.
+for (const t of [...db.actions, ...db.unplanned]) for (const x of t.inits || []) for (const f of x.features || []) { f.num = fnum(f); delete f.key; delete f.git; }
+// The first feature samples were assigned after some were due.
+for (const k of db.tasks) if (k.init === "AP-037-1" && k.assignedOn === "2026-12-12" && /^TSK-04[0-4]$/.test(k.id)) k.assignedOn = "2026-12-09";
 upgradeProjectLeads();
 // Data saved by an older version kept reference documents as text (file names or paths, one per line or comma-separated).
 for (const r of [...db.actions, ...db.unplanned]) {
@@ -213,6 +225,8 @@ if (!db.deputiesPerProject) {
 }
 // Management, PMs and coordinators belong to no bureau.
 if (!db.managementNoBureau) { db.managementNoBureau = true; for (const o of officers) if (NO_BUREAU.includes(o.access)) Object.assign(o, { bureau: "", team: "" }); }
+// UP-016 sample: Development cannot be in progress before its project initialization.
+if (!db.up016Assigned) { db.up016Assigned = true; const d = db.unplanned.find((t) => t.id === "UP-016")?.assign?.find((x) => x.team === "Development"); if (d && d.status === "In Progress" && !(db.unplanned.find((t) => t.id === "UP-016").inits || []).length) d.status = "Assigned"; }
 // The Director sets the Deputy Directors' teams too.
 if (!db.directorSetsDdTeams) {
   db.directorSetsDdTeams = true;

@@ -20,7 +20,8 @@ actor "Director" as DIR
 actor "Deputy Director" as DD
 actor "Project Manager" as PM
 actor "Project Coordinator" as PC
-actor "Chief /\nDeputy Chief" as CH
+actor "Chief" as CH
+actor "Deputy Chief" as DC
 actor "Team Leader" as TL
 actor "Team Member" as TM
 actor "PMS Administrator" as ADM
@@ -30,6 +31,7 @@ DD -|> Officer
 PM -|> Officer
 PC -|> Officer
 CH -|> Officer
+DC -|> Officer
 TL -|> Officer
 TM -|> Officer
 ADM -|> Officer
@@ -41,14 +43,14 @@ rectangle "DICT-PMS" {
     usecase "Record management decision\n(who, date, reference)" as UC_DEC
     usecase "Assign SDLC teams" as UC_ASG
     usecase "Pick up ticket\nand choose crew" as UC_PICK
-    usecase "Work the ticket on the board:\ntasks, %, review" as UC_WORK
+    usecase "Work the ticket on the board:\none card per project, tasks, %, review" as UC_WORK
     usecase "Trace a ticket" as UC_TRACE
     usecase "Act on Work Package" as UC_TURN
   }
 
   package "Initiation & Planning" {
     usecase "Work BA codes:\nFlow, UI/UX, user demo" as UC_BA
-    usecase "Draft project\ninitialization" as UC_DRAFT
+    usecase "Draft project initialization:\nfeatures and updates, timeline" as UC_DRAFT
     usecase "Finalize or return\nproject initialization" as UC_FIN
     usecase "Draft charter and\nplan the SDLC" as UC_CHR
     usecase "Sign charter / sign-off\n(PM, then Deputy Director,\nthen Director)" as UC_SIGN
@@ -58,12 +60,13 @@ rectangle "DICT-PMS" {
     usecase "Raise DB request (DBR001)" as UC_DBR
     usecase "Handle DB request" as UC_DBW
     usecase "Build and deploy to DEV" as UC_JEN <<simulated>>
-    usecase "Raise QA request\n(FQA03 Beta / Release, FQA04)" as UC_QAR
+    usecase "Raise QA request\n(FQA03 Beta / Release, FQA04;\nfeatures as test items)" as UC_QAR
+    usecase "Sign a request (DBR001, FQA03, FQA04)\non the paper route" as UC_RSIGN
     usecase "Test, verify, issue RQA05" as UC_UAT
   }
 
   package "Release & Handover" {
-    usecase "Record production approval" as UC_PAPR
+    usecase "Record the signed RQA05\n(production approval)" as UC_PAPR
     usecase "Deploy to production" as UC_PROD
     usecase "Prepare and review sign-off" as UC_SO
   }
@@ -78,13 +81,14 @@ rectangle "DICT-PMS" {
 
   package "Administration" {
     usecase "Manage officers and bureaus" as UC_OFF
-    usecase "Configure permissions,\nmenus, role mapping" as UC_PERM
+    usecase "Configure permissions\nand menus" as UC_PERM
+    usecase "Assign deputy chiefs to projects;\nset Deputy Directors' bureaus" as UC_DEP
     usecase "Settings and audit" as UC_SET
   }
 
   package "Not implemented" {
     usecase "Manage defects" as UC_DEF <<not implemented>>
-    usecase "Link GitLab repository\nand branches" as UC_GIT <<not implemented>>
+    usecase "Read commits from GitLab\n(feature references)" as UC_GIT <<not implemented>>
     usecase "Edit SDLC templates\nand teams" as UC_TPL <<not implemented>>
   }
 }
@@ -113,7 +117,16 @@ PC --> UC_CHR
 DIR ..> UC_DEC : decides;\nrecorded by PM
 DIR ..> UC_SIGN : signs;\nrecorded by PM
 DD ..> UC_SIGN : signs;\nrecorded by PM
-DIR ..> UC_PAPR : approves;\nrecorded by PM
+DD --> UC_RSIGN
+PM --> UC_RSIGN
+CH --> UC_RSIGN
+DC --> UC_RSIGN
+TL --> UC_RSIGN
+CH --> UC_DEP
+PM --> UC_DEP
+DC --> UC_WORK
+DIR ..> UC_PAPR : signs RQA05;\nrecorded by PM
+DD ..> UC_PAPR : signs RQA05;\nrecorded by PM
 
 CH --> UC_PICK
 CH --> UC_WORK
@@ -142,6 +155,7 @@ TM --> UC_TIME
 
 ADM --> UC_OFF
 ADM --> UC_PERM
+ADM --> UC_DEP
 ADM --> UC_SET
 
 UC_ASG .> UC_DEC : <<include>>\nneeds an approved ticket
@@ -149,6 +163,8 @@ UC_FIN .> UC_PV : <<include>>\ncreates project, version, tasks
 UC_CHR .> UC_FIN : <<extend>>\nif charter required
 UC_PROD .> UC_PAPR : <<include>>\nafter RQA05 and approval
 UC_SO .> UC_SIGN : <<include>>
+UC_QAR .> UC_RSIGN : <<include>>
+UC_DBR .> UC_RSIGN : <<include>>
 
 note bottom of UC_SIGN
   Management does not log in.

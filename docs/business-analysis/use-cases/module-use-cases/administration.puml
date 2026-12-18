@@ -1,5 +1,5 @@
 @startuml administration
-' Officers, bureaus, roles and permissions, menus, settings, audit, style.
+' Officers & Roles, Bureaus & Deputies, System Settings: officers, bureaus, deputies, permissions, menus, settings, audit, style.
 ' Evidence: js/admin.js, js/pages.js (PERMISSIONS, settingsForm), js/app.js, js/initform.js (public holidays).
 
 title Administration
@@ -14,12 +14,16 @@ skinparam usecase {
 }
 
 actor "PMS Administrator" as ADM
+actor "Chief\n(own bureau)" as CH
+actor "PM / Director" as PMD
 actor "Any officer" as ANY
 
 rectangle "Administration" {
-  usecase "UC-59 Manage officers\n(bureau, team, account role, active)" as UC59
+  usecase "UC-59 Manage officers\n(Add officer dialog; bureau, team,\naccount role, also leads, active)" as UC59
   usecase "UC-60 Add bureau" as UC60
-  usecase "UC-61 Configure permissions,\nmenus and role mapping" as UC61
+  usecase "UC-61 Configure permissions\nand menus (role mapping read-only)" as UC61
+  usecase "UC-76 Assign deputy chiefs\nto projects" as UC76
+  usecase "UC-77 Set the bureaus and teams\neach Deputy Director leads" as UC77
   usecase "UC-62 Change system settings" as UC62
   usecase "UC-63 View audit history" as UC63
   usecase "UC-64 Reset demo data" as UC64
@@ -35,6 +39,10 @@ ADM --> UC61
 ADM --> UC62
 ADM --> UC64
 ADM --> UC72
+ADM --> UC76
+ADM --> UC77
+CH --> UC76
+PMD --> UC77
 ANY --> UC63
 ANY --> UC65
 

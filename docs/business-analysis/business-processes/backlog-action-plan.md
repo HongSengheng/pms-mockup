@@ -4,7 +4,7 @@
 **Files:** [js/pages.js](../../../js/pages.js) (registers, decisions, history), [js/tickets.js](../../../js/tickets.js) (team assignment, pick-up, boards, tasks, trace), [js/myturn.js](../../../js/myturn.js)
 **API:** none (client-side only)
 
-Every Action Plan item and Unplanned Request is a **ticket**. A ticket carries its team assignments (`assign`), the project initialization drafted for it (`inits`) and a timeline of every step (`history`) ([js/tickets.js:1-5](../../../js/tickets.js#L1-L5)).
+Every Action Plan item and Unplanned Request is a **ticket**. A ticket carries its team assignments (`assign`), the project initialization drafted for it (`inits`) and a timeline of every step (`history`) ([js/tickets.js:1397-1401](../../../js/tickets.js#L1397-L1401)).
 
 ## Current implementation
 
@@ -13,8 +13,8 @@ Every Action Plan item and Unplanned Request is a **ticket**. A ticket carries i
 | Step | Actor | Detail | Status |
 |---|---|---|---|
 | Open *＋ Add Action* | Project Manager, Project Coordinator | Title (KH and EN), priority (Critical, High, Normal, Low, Lowest), planned start and finish, status, responsible bureau(s), Deputy Director(s) with one marked **P**, expected outcome, reference documents (type, title, share-drive path) ([pages.js:420](../../../js/pages.js#L420)) | Implemented |
-| Generate reference | System | `AP-nnn`, never reused after a delete (`newReference`, [pages.js:757-763](../../../js/pages.js#L757-L763)) | Implemented |
-| Record management's approval | Project Manager | Management approves the Action Plan outside the system. Choosing *Approved* opens *Record decision*: who decided, the decision date (not in the future) and a reference such as "Action Plan 2026 · MoM 12 Jan 2026" (`DECISIONS.actions`, `decideDialog`, [pages.js:464-500](../../../js/pages.js#L464-L500)) | Implemented |
+| Generate reference | System | `AP-nnn`, never reused after a delete (`newReference`, [pages.js:903-909](../../../js/pages.js#L903-L909)) | Implemented |
+| Record management's approval | Project Manager | Management approves the Action Plan outside the system. Choosing *Approved* opens *Record decision*: who decided, the decision date (not in the future) and a reference such as "Action Plan 2026 · MoM 12 Jan 2026" (`DECISIONS.actions`, `decideDialog`, [pages.js:614-650](../../../js/pages.js#L614-L650)) | Implemented |
 | Record history | System | "Registered", "Management decision recorded", "Status changed Old → New" | Implemented |
 
 ```mermaid
@@ -37,7 +37,7 @@ flowchart TD
   A5 --> T(["Team assignment"])
 ```
 
-Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A Draft action shows in the PM's Work Package as a decision to record. A ticket can be assigned when it is not Draft or On Hold (`isApproved`, [tickets.js:33](../../../js/tickets.js#L33)).
+Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A Draft action shows in the PM's Work Package as a decision to record. A ticket can be assigned when it is not Draft or On Hold (`isApproved`, [tickets.js:34](../../../js/tickets.js#L34)).
 
 ### 2. Register an Unplanned Request and record the decision
 
@@ -64,11 +64,11 @@ flowchart TD
   DEC -->|"Deferred"| U2
 ```
 
-Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. The status after approval is `Not started`, `In Progress`, `Completed` or `On Hold`. Its work cannot start or complete until the decision is Approved (`notReadyToComplete`, [pages.js:617-623](../../../js/pages.js#L617-L623)). **Status: Implemented.**
+Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. The status after approval is `Not started`, `In Progress`, `Completed` or `On Hold`. Its work cannot start or complete until the decision is Approved (`notReadyToComplete`, [pages.js:762-768](../../../js/pages.js#L762-L768)). **Status: Implemented.**
 
 ### 3. Assign SDLC teams to a ticket
 
-The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:177-193](../../../js/tickets.js#L177-L193)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment (the same order everywhere: menu, role picker, Trace). An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
+The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:213-229](../../../js/tickets.js#L213-L229)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment (the same order everywhere: menu, role picker, Trace). An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
 
 ```mermaid
 flowchart TD
@@ -95,17 +95,17 @@ flowchart TD
   C -.->|"after Done"| P4 --> S1
 ```
 
-Rules from `confirmAssign` ([tickets.js:198-223](../../../js/tickets.js#L198-L223)):
+Rules from `confirmAssign` ([tickets.js:234-259](../../../js/tickets.js#L234-L259)):
 
 - A team that is Assigned, In Progress or In Review cannot be removed.
 - A Done team can be reopened; it goes back to Open.
-- Teams added later by project initialization join as Waiting, or as Open when the PM ticks *Start now* while finalizing. A team already on the ticket keeps its status; the project is recorded on it and in the history (`approveInit`, [tickets.js:1024](../../../js/tickets.js#L1024); see [project-management.md](project-management.md#project-initialization)).
+- Teams added later by project initialization join as Waiting, or as Open when the PM ticks *Start now* while finalizing. A team already on the ticket keeps its status; the project is recorded on it and in the history (`approveInit`, [tickets.js:1151](../../../js/tickets.js#L1151); see [project-management.md](project-management.md#project-initialization)).
 
 **Status: Implemented.**
 
 ### 4. Chief picks up the team and chooses the crew per project
 
-The chief of the team's bureau opens *Pick up* (`pickDialog`, [tickets.js:331](../../../js/tickets.js#L331)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
+The chief of the team's bureau opens *Pick up* (`pickDialog`, [tickets.js:349](../../../js/tickets.js#L349)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
 
 ```mermaid
 flowchart TD
@@ -125,7 +125,7 @@ flowchart TD
   B1 --> S1 --> S2 --> B2 --> B3 --> B4 --> S3 --> S4
 ```
 
-**Where the blocks start from** (`definedProjects`, [tickets.js:285](../../../js/tickets.js#L285)). A pick-up starts from what the teams before it recorded:
+**Where the blocks start from** (`definedProjects`, [tickets.js:303](../../../js/tickets.js#L303)). A pick-up starts from what the teams before it recorded:
 
 | Team | Projects chosen at the start |
 |---|---|
@@ -138,12 +138,12 @@ flowchart TD
 
 | Rule | Detail | Evidence |
 |---|---|---|
-| Project | A type-to-search box over every project. A name that is not in the list is refused. | `projBlock`, `validProject` [tickets.js:274](../../../js/tickets.js#L274), [roster.js:108](../../../js/roster.js#L108) |
-| Version | Teams after Development see a read-only version, shown only when a team recorded it (initialization, finalized project, request). Otherwise *Version not known yet*; nothing is guessed. | `autoVersion` [tickets.js:282](../../../js/tickets.js#L282) |
-| Roles | Each officer is *Not on it*, *Member*, *Co-lead* or *Project lead*. One project lead is required, there is at most one co-lead, and one member can be marked **P** (main focus). A new lead moves the old lead to Co-lead when that place is free, else to Member. A new co-lead moves the old one to Member. | `crewList`, `crewRole` [tickets.js:245](../../../js/tickets.js#L245), [tickets.js:354](../../../js/tickets.js#L354) |
-| Who is listed | The team's own leader and members first. The bureau's other officers are one click away (*Show n other officers*) and are searched too. Directors and the PM staff are not listed. A search box appears when there are more than four officers; anyone already given a role stays visible. | `crewMore`, `crewFilter` [tickets.js:258](../../../js/tickets.js#L258), [roster.js:182](../../../js/roster.js#L182) |
-| Fill order | The project's saved team (Project Detail → *Teams on this project*), else empty. The saved team is the only place a project's lead is kept. A note says where it came from. A crew the chief has edited is never overwritten when the project changes. | `prefillProject`, `markProjectLead` [roster.js:125](../../../js/roster.js#L125), [roster.js:188](../../../js/roster.js#L188) |
-| Save | One crew per project and version (`crews`). The ticket-level leader, co-lead and members are kept as a summary. The same project and version twice is refused. With several blocks every block needs a project. A single block with no project saves one crew for the whole ticket, for a ticket whose project is not known yet. | `confirmPick` [tickets.js:414](../../../js/tickets.js#L414) |
+| Project | A type-to-search box over every project. A name that is not in the list is refused. | `projBlock`, `validProject` [tickets.js:292](../../../js/tickets.js#L292), [roster.js:115](../../../js/roster.js#L115) |
+| Version | Teams after Development see a read-only version, shown only when a team recorded it (initialization, finalized project, request). Otherwise *Version not known yet*; nothing is guessed. | `autoVersion` [tickets.js:300](../../../js/tickets.js#L300) |
+| Roles | Each officer is *Not on it*, *Member*, *Co-lead* or *Project lead*. One project lead is required, there is at most one co-lead, and one member can be marked **P** (main focus). A new lead moves the old lead to Co-lead when that place is free, else to Member. A new co-lead moves the old one to Member. | `crewList`, `crewRole` [tickets.js:263](../../../js/tickets.js#L263), [tickets.js:377](../../../js/tickets.js#L377) |
+| Who is listed | The team's own leader and members first. The bureau's other officers are one click away (*Show n other officers*) and are searched too. Directors and the PM staff are not listed. A search box appears when there are more than four officers; anyone already given a role stays visible. | `crewMore`, `crewFilter` [tickets.js:276](../../../js/tickets.js#L276), [roster.js:176](../../../js/roster.js#L176) |
+| Fill order | The project's saved team (Project Detail → *Teams on this project*), else empty. The saved team is the only place a project's lead is kept. A note says where it came from. A crew the chief has edited is never overwritten when the project changes. | `prefillProject`, `markProjectLead` [roster.js:132](../../../js/roster.js#L132), [roster.js:182](../../../js/roster.js#L182) |
+| Save | One crew per project and version (`crews`). The ticket-level leader, co-lead and members are kept as a summary. The same project and version twice is refused. With several blocks every block needs a project. A single block with no project saves one crew for the whole ticket, for a ticket whose project is not known yet. | `confirmPick` [tickets.js:437](../../../js/tickets.js#L437) |
 | Project lead is not Team Leader | *Project lead* is a label for one project. It does not change what the person may do; permissions follow the account role. | [actors-and-roles.md](../actors-and-roles.md#project-lead-and-team-leader) |
 
 | Step | Actor | Detail | Evidence |
@@ -151,11 +151,11 @@ flowchart TD
 | Pick up | The chief of the team's bureau | Blocks and crews as above | `pickDialog`, `confirmPick` |
 | Edit pick-up | The chief of the team's bureau (and the administrator) | Change the crew later; see below | `pickDialog(id, team, true)` |
 | BA pick-up | R&D Chief | One block per BA code instead of one per project | [business-analysis.md](business-analysis.md) |
-| Remark | Chief | An optional remark is kept in the ticket history. | `stepRemark` [pages.js:740](../../../js/pages.js#L740) |
+| Remark | Chief | An optional remark is kept in the ticket history. | `stepRemark` [pages.js:886](../../../js/pages.js#L886) |
 
 #### Edit pick-up: change the crew after pick-up
 
-After pick-up the chief can still change who works on the ticket: someone leaves or goes on leave, the work touches another project, or BA needs another code. *Edit pick-up* is on the ticket's card on the team board (the first card only, for BA) and beside the team in Trace ([tickets.js:848](../../../js/tickets.js#L848), [tickets.js:1424](../../../js/tickets.js#L1424)). It opens the same dialog filled with what was saved (`pickDialog(id, team, true)`, `fillPickEdit` [tickets.js:331](../../../js/tickets.js#L331), [tickets.js:507](../../../js/tickets.js#L507)). Team leaders and members do not see it: they ask their chief. For BA that is the R&D Chief.
+After pick-up the chief can still change who works on the ticket: someone leaves or goes on leave, the work touches another project, or BA needs another code. *Edit pick-up* is on the ticket's card on the team board (the first card only, for BA) and beside the team in Trace ([tickets.js:848](../../../js/tickets.js#L848), [tickets.js:1424](../../../js/tickets.js#L1424)). It opens the same dialog filled with what was saved (`pickDialog(id, team, true)`, `fillPickEdit` [tickets.js:349](../../../js/tickets.js#L349), [tickets.js:526](../../../js/tickets.js#L526)). Team leaders and members do not see it: they ask their chief. For BA that is the R&D Chief.
 
 ```mermaid
 flowchart TD
@@ -180,43 +180,55 @@ flowchart TD
 
 | Rule | Detail | Evidence |
 |---|---|---|
-| Who and when | The team's chief, while the team is Assigned, In Progress or In Review. Not after Done. | `canEditPick` [tickets.js:497](../../../js/tickets.js#L497) |
-| Administrator after Done | The administrator can also edit a Done team's pick-up, as a lock override. The dialog warns that the team is Done; the history entry reads *&lt;team&gt;: pick-up changed (admin override, team was Done)*. | `pickOverride` [tickets.js:496](../../../js/tickets.js#L496) |
-| Status stays | The team's status does not go back to Assigned. For BA, a Flow or UI/UX card that exists keeps its progress; a new code's cards start as Assigned. | `confirmPick` [tickets.js:419](../../../js/tickets.js#L419) |
-| BA codes without stages | A BA code saved as one card, before Flow and UI/UX stages existed (for example AP-026), stays one card: the stage boxes are hidden, a note says why, and no Flow code is asked for. | `fillPickEdit` [tickets.js:507](../../../js/tickets.js#L507) |
-| Started BA codes | A BA code whose card has started, or that has tasks, keeps its code, project and stages; its people can change. A shared Flow keeps its code once started. | `fillPickEdit` [tickets.js:507](../../../js/tickets.js#L507) |
-| What cannot be removed | A BA code or card that has started or has tasks; a project with tasks on the ticket; a person who still owns open tasks on it. The message lists the tasks to reassign or cancel first. | `pickEditProblem` [tickets.js:548](../../../js/tickets.js#L548) |
+| Who and when | The team's chief, while the team is Assigned, In Progress or In Review. Not after Done. | `canEditPick` [tickets.js:516](../../../js/tickets.js#L516) |
+| Administrator after Done | The administrator can also edit a Done team's pick-up, as a lock override. The dialog warns that the team is Done; the history entry reads *&lt;team&gt;: pick-up changed (admin override, team was Done)*. | `pickOverride` [tickets.js:515](../../../js/tickets.js#L515) |
+| Status stays | The team's status does not go back to Assigned. For BA, a Flow or UI/UX card that exists keeps its progress; a new code's cards start as Assigned. | `confirmPick` [tickets.js:437](../../../js/tickets.js#L437) |
+| BA codes without stages | A BA code saved as one card, before Flow and UI/UX stages existed (for example AP-026), stays one card: the stage boxes are hidden, a note says why, and no Flow code is asked for. | `fillPickEdit` [tickets.js:526](../../../js/tickets.js#L526) |
+| Started BA codes | A BA code whose card has started, or that has tasks, keeps its code, project and stages; its people can change. A shared Flow keeps its code once started. | `fillPickEdit` [tickets.js:526](../../../js/tickets.js#L526) |
+| What cannot be removed | A BA code or card that has started or has tasks; a project with tasks on the ticket; a person who still owns open tasks on it. The message lists the tasks to reassign or cancel first. | `pickEditProblem` [tickets.js:567](../../../js/tickets.js#L567) |
 | BA codes stay unique | The ticket's own codes and Flow codes are not counted as taken by another ticket. | `confirmPick` |
-| History | One entry, *&lt;team&gt;: pick-up changed*, with what changed, for example "Human Resource System v1.0.0: project lead Officer G → Officer L, Officer G project lead → co-lead". Saving with no change adds nothing. | `pickChanges` [tickets.js:567](../../../js/tickets.js#L567) |
+| History | One entry, *&lt;team&gt;: pick-up changed*, with what changed, for example "Human Resource System v1.0.0: project lead Officer G → Officer L, Officer G project lead → co-lead". Saving with no change adds nothing. | `pickChanges` [tickets.js:586](../../../js/tickets.js#L586) |
 
 **Status: Implemented.**
 
-A ticket's projects are never typed in. They come from what the teams recorded: the finalized project versions, project initializations, BA codes, project crews and tasks (`ticketLinks`, [pages.js:1021](../../../js/pages.js#L1021)). Every team that picked up a sample ticket carries `crews`, one per project and version. Development and Business Analyst are left as they were: Development may pick up before any project exists, and Business Analyst works per BA code.
+A ticket's projects are never typed in. They come from what the teams recorded: the finalized project versions, project initializations, BA codes, project crews and tasks (`ticketLinks`, [pages.js:1167](../../../js/pages.js#L1167)). Every team that picked up a sample ticket carries `crews`, one per project and version. Development and Business Analyst are left as they were: Development may pick up before any project exists, and Business Analyst works per BA code.
 
 ### 5. The team works the ticket on its board
 
-Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:626-667](../../../js/tickets.js#L626-L667)):
+Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:861](../../../js/tickets.js#L861)):
 
-- **Tickets**: one card per ticket (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
-- **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:812-844](../../../js/tickets.js#L812-L844)). A late task shows *late* on its due date.
+- **Tickets**: one card per ticket, or **one card per project crew** when the team picked up several projects (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
+- **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:1041-1073](../../../js/tickets.js#L1041-L1073)). A late task shows *late* on its due date.
 
-Filters: All, Waiting on me, Late, Critical & High. A card shows the priority, Khmer and English titles, due date, crew, tasks done with the average %, documents collected and the latest remark. Cards can be dragged or moved with their button. A drop runs the same rule as the button (`dropCard`, [tickets.js:868-878](../../../js/tickets.js#L868-L878)).
+Filters: All, Waiting on me, Late, Critical & High. A card shows the priority, Khmer and English titles, due date, crew, tasks done with the average %, documents collected and the latest remark. Cards can be dragged or moved with their button. A drop runs the same rule as the button (`dropCard`, [tickets.js:1117](../../../js/tickets.js#L1117)).
+
+#### One card per project
+
+Decided 18 Dec 2026, for every team except Business Analyst (which already has a card per BA code or stream). When the chief picks up a ticket with more than one project, the board shows a card per project crew (`perProject`, `crewKey`, `syncCrews`, `advanceCrew`, [tickets.js:97-109](../../../js/tickets.js#L97-L109), [tickets.js:95](../../../js/tickets.js#L95)):
+
+- The card carries a project chip and shows only that crew's lead, co-lead and members.
+- Each card moves on its own: start work, send for review, complete review, remarks, tasks. The breakdown makes the crew the owners and gives the tasks the crew's project; *Edit tasks* lists only that project's tasks.
+- The team's status rolls up from its cards: Done when every card is Done, otherwise the least advanced (`rollCrews`). *Edit pick-up* keeps each crew's status; a crew added later starts *Assigned*.
+- Work Package gives one turn per card, e.g. "Start the Development work on Tax on Income - ToI e-Filing (Admin)".
+- For Development, each card waits only for the initialization that covers its project ([project-management.md](project-management.md#project-initialization)). A ticket with no initialization yet shows *Draft project initialization* on every card, with one Work Package turn for the ticket.
+
+Sample data: AP-033 (HomeTax Web v2.2 in progress, ToI Admin v1.1 assigned) for Development, and the other teams' samples with two projects each.
 
 | Step | Actor | Detail | Evidence |
 |---|---|---|---|
-| Break down | Team Leader, Chief (own team); PM, Coordinator | Create the ticket's tasks for this team: title, label, owner(s), start and due dates. Due dates after the ticket's planned finish are flagged. | `breakdownDialog`, `confirmBreakdown` [tickets.js:700-762](../../../js/tickets.js#L700-L762) |
-| Edit tasks | Team (own team) | All of the ticket's tasks for the team in one window. A member can change only the tasks they own; changing an owner needs the right to assign. | `ticketTasksDialog` [tickets.js:763-811](../../../js/tickets.js#L763-L811) |
-| Start work | Team (own team) | Assigned → In Progress. Starting the first task also starts the ticket. | `advance`, `startWork` [tickets.js:407-419](../../../js/tickets.js#L407-L419), [tickets.js:843-855](../../../js/tickets.js#L843-L855) |
-| Move a task | Task owner, Team Leader, Chief | Drag the task or set its status: Not started → In progress → In review → Done, or Blocked at any point. The owner, the leader or the chief moves In review to Done. | `canMoveTask`, `dropTask`, `taskStatusChanged` [tickets.js:181](../../../js/tickets.js#L181), [tickets.js:854-886](../../../js/tickets.js#L854-L886) |
+| Break down | Team Leader, Chief (own team); PM, Coordinator | Create the ticket's tasks for this team (or this project card): title, label, owner(s), assign and due dates. For Development, each task can be put under a **feature or update** from the project initialization (only that project's features on a project card). Due dates after the ticket's planned finish are flagged. | `breakdownDialog`, `breakRow`, `confirmBreakdown` [tickets.js:921-997](../../../js/tickets.js#L921-L997) |
+| Edit tasks | Team (own team) | All of the ticket's (or card's) tasks for the team in one window. A member can change only the tasks they own; changing an owner needs the right to assign. Development tasks can be moved to another feature or taken out of one. | `ticketTasksDialog`, `saveTicketTasks` [tickets.js:985-1042](../../../js/tickets.js#L985-L1042) |
+| Start work | Team (own team) | Assigned → In Progress. Starting the first task also starts the ticket (and its card). | `advance`, `startWork` [tickets.js:611](../../../js/tickets.js#L611), [tickets.js:1091](../../../js/tickets.js#L1091) |
+| Move a task | Task owner, Team Leader, Chief | Drag the task or set its status: Not started → In progress → In review → Done, or Blocked at any point. The owner, the leader or the chief moves In review to Done. | `canMoveTask`, `dropTask`, `taskStatusChanged` [tickets.js:200](../../../js/tickets.js#L200) |
 | Task progress | Task owner, Team Leader, Chief | A task in progress takes a % (0–100). Not started counts 0, Done 100. | `taskPct`, `setTaskPct` [tickets.js:62-71](../../../js/tickets.js#L62-L71) |
-| Send for review | Team (own team) | In Progress → In Review. If tasks are still open, the system lists them and asks to confirm. | `okToFinish` [tickets.js:401-406](../../../js/tickets.js#L401-L406) |
-| Complete review | The team's leader or its bureau's chief | In Review → Done | `completeReview` [tickets.js:565-571](../../../js/tickets.js#L565-L571) |
-| Development gate | System | Development cannot start or continue until the PM has finalized project initialization | `nextStep` [tickets.js:607-621](../../../js/tickets.js#L607-L621) |
-| Add remark | Team | A remark without moving the card; every move can also carry one | `addRemark`, `stepDialog` [tickets.js:589-619](../../../js/tickets.js#L589-L619) |
+| Send for review | Team (own team) | In Progress → In Review. If tasks are still open, the system lists them and asks to confirm. | `okToFinish` [tickets.js:605](../../../js/tickets.js#L605) |
+| Complete review | The team's leader or its bureau's chief | In Review → Done | `completeReview` [tickets.js:797](../../../js/tickets.js#L797) |
+| Development gate | System | A Development card cannot start until the PM has finalized the initialization that covers its project; paused (On Hold) tickets give no turn | `nextStep`, `coverOf` [tickets.js:840](../../../js/tickets.js#L840), [tickets.js:652](../../../js/tickets.js#L652) |
+| Add remark | Team | A remark without moving the card; every move can also carry one | `addRemark`, `stepDialog` [tickets.js:825-857](../../../js/tickets.js#L825-L857) |
 
 The ticket card's own review stays manual: when the tasks are done, the team still sends the card for review and the leader or chief completes it. Task *In review* is a check inside the team; it does not move the card.
 
-**Who changes a task** (`canMoveTask`, `canEditTask`, `canAssignTasks`, [tickets.js:172-185](../../../js/tickets.js#L172-L185)):
+**Who changes a task** (`canMoveTask`, `canEditTask`, `canAssignTasks`, [tickets.js:200-203](../../../js/tickets.js#L200-L203)):
 
 | Who | Move and update tasks | Create tasks, choose owners |
 |---|---|---|
@@ -224,7 +236,7 @@ The ticket card's own review stays manual: when the tasks are done, the team sti
 | Team Leader, Chief (own team) | Any task of the team (`taskAny`) | Yes (`taskAssign`) |
 | PM, Coordinator, administrator | Any task | Yes |
 
-A member's role does not say which officer they are, so a member role has an **Acting as** list beside the role picker. It lists the team's members, and the choice is kept per role in the browser (`actingAs`, `syncActAs`, [app.js:129-140](../../../js/app.js#L129-L140)). Tasks the member does not own show *Owner only* and cannot be dragged. `taskAny` and `taskAssign` can be changed on *Roles & Permissions*.
+A member's role does not say which officer they are, so a member role has an **Acting as** list beside the role picker. It lists the team's members, and the choice is kept per role in the browser (`actingAs`, `syncActAs`, [tickets.js:197](../../../js/tickets.js#L197), [app.js:136](../../../js/app.js#L136)). Tasks the member does not own show *Owner only* and cannot be dragged. `taskAny` and `taskAssign` can be changed on *Roles & Permissions*.
 
 
 Team assignment states ([tickets.js:25](../../../js/tickets.js#L25)):
@@ -243,7 +255,10 @@ stateDiagram-v2
   Done --> Open: PM reopens
   note right of Assigned
     Development waits here until the PM
-    finalizes project initialization
+    finalizes the initialization covering
+    the card's project; with several projects
+    each card has these states, and the team
+    rolls up from its cards
   end note
   note left of InProgress
     Edit pick-up changes the crew
@@ -260,19 +275,19 @@ stateDiagram-v2
 
 | Rule | Evidence | Status |
 |---|---|---|
-| A ticket can be set to Completed only when every assigned team is Done; otherwise the system names the teams still open | `notReadyToComplete` [pages.js:617-623](../../../js/pages.js#L617-L623) | Implemented |
-| Actual start fills itself in when the first team starts; actual finish when the ticket is Completed | `stampActuals` [pages.js:751-755](../../../js/pages.js#L751-L755) | Implemented |
-| Status can be changed straight from the table; a decision value opens *Record decision* | `quickSet` [pages.js:624-636](../../../js/pages.js#L624-L636) | Implemented |
+| A ticket can be set to Completed only when every assigned team is Done; otherwise the system names the teams still open | `notReadyToComplete` [pages.js:762-768](../../../js/pages.js#L762-L768) | Implemented |
+| Actual start fills itself in when the first team starts; actual finish when the ticket is Completed | `stampActuals` [pages.js:897-901](../../../js/pages.js#L897-L901) | Implemented |
+| Status can be changed straight from the table; a decision value opens *Record decision* | `quickSet` [pages.js:769-781](../../../js/pages.js#L769-L781) | Implemented |
 
 ### 7. Work Package and Trace
 
 **Work Package** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Meetings, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
 
-**Trace** opens the whole journey of one ticket (`traceReference`, [tickets.js:1086-1120](../../../js/tickets.js#L1086-L1120)):
+**Trace** opens the whole journey of one ticket (`traceReference`, [tickets.js:1452-1486](../../../js/tickets.js#L1452-L1486)):
 
 - **Where it is now**, and plan against reality ("Finished 2 days late", `variance`).
 - **Who it belongs to:** requesting unit, responsible bureaus and Deputy Directors, with the main focus (P) highlighted.
-- **Step strip:** Registered → Approval → Teams (e.g. "2/9 done") → Project initialization → Charter → Completed (`journey`, [tickets.js:1030-1065](../../../js/tickets.js#L1030-L1065)).
+- **Step strip:** Registered → Approval → Teams (e.g. "2/9 done") → Project initialization → Charter → Completed (`journey`, [tickets.js:1396-1431](../../../js/tickets.js#L1396-L1431)).
 - **Details:** meetings with the requester, teams and people, BA codes, project initialization blocks, reference documents (the share-drive path is copied for File Explorer) and a timestamped timeline with remarks.
 
 **Meetings** with the requester are recorded on the ticket and shown in Trace; see section 8.
@@ -294,7 +309,7 @@ DICT meets the requester a few times until a ticket is done. After each meeting,
 | Next meeting | date, not before this meeting | No |
 | Remark | free text | No |
 
-- Trace lists the meetings newest first, each with an *Edit* link, and the ticket summary shows "2 meetings · last 5 Dec · next 18 Dec" (`meetingsPanel`, `meetingLine`, [meetings.js:13-60](../../../js/meetings.js#L13-L60)).
+- Trace lists the meetings newest first, each with an *Edit* link, and the ticket summary shows "2 meetings · last 5 Dec · next 18 Dec" (`meetingsPanel`, `meetingLine`, [meetings.js:53-100](../../../js/meetings.js#L53-L100)).
 - Recording or editing a meeting adds an entry to the ticket timeline.
 - **Work Package**, tab *Meetings*: the PM sees "Meeting with the requester today / tomorrow" from the next-meeting date, and "Record the meeting … or set a new date" once that date has passed with no newer record and the ticket is not Completed ([myturn.js:97-105](../../../js/myturn.js#L97-L105)).
 - To-dos are written in *Result & to-do*; they do not become tasks.
@@ -318,7 +333,7 @@ DICT meets the requester a few times until a ticket is done. After each meeting,
 ## Observations
 
 - **Management never clicks in the system.** The PM records each decision with the date it was made; the record shows who entered it and when.
-- **A ticket can still be deleted while teams are working on it.** `removeRecord` checks links only for projects and versions ([pages.js:858-866](../../../js/pages.js#L858-L866)).
+- **A ticket can still be deleted while teams are working on it.** `removeRecord` checks links only for projects and versions ([pages.js:1026-1034](../../../js/pages.js#L1026-L1034)).
 - **Action Plan approval and Unplanned decisions stay single decisions recorded by the PM** (Q1 decided on 16 Dec 2026, [overall-business-lifecycle.md](../overall-business-lifecycle.md#decided-on-16-dec-2026)).
 
 ## Proposed improvements

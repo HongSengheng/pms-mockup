@@ -13,10 +13,10 @@
 
 ### Dashboard
 
-Top to bottom (`dashboardPage`, [pages.js:1180-1195](../../../js/pages.js#L1180-L1195)):
+Top to bottom (`dashboardPage`, [pages.js:1353-1368](../../../js/pages.js#L1353-L1368)):
 
-1. **Role workspace line.** One sentence for the selected role, with links to its main screens (`FOCUS`, `focusOf`, [workflows.js:291-314](../../../js/workflows.js#L291-L314)).
-2. **Waiting on you.** The first six items of Work Package, with a link to all of them (`waitingOnYou`, [pages.js:1174-1178](../../../js/pages.js#L1174-L1178)).
+1. **Role workspace line.** One sentence for the selected role, with links to its main screens (`FOCUS`, `focusOf`, [workflows.js:363-386](../../../js/workflows.js#L363-L386)).
+2. **Waiting on you.** The first six items of Work Package, with a link to all of them (`waitingOnYou`, [pages.js:1347-1351](../../../js/pages.js#L1347-L1351)).
 3. **Project versions in progress.** For each version not signed off: the stage strip (Planning, Execution, Release, Sign-off), progress, health (or the pause) and target.
 4. **Totals.** Projects, queue items (planned and unplanned), open versions, and projects at risk or critical.
 
@@ -27,14 +27,14 @@ Every step where it is the selected role's turn to act (`myTurnItems`, [myturn.j
 | Tab | Examples | Who |
 |---|---|---|
 | Decisions | Record management's decision on an action or request; review and sign a sign-off; record the Deputy Director's or Director's signature on a charter or sign-off | PM (Director and Deputy Director if they use it) |
-| Tickets & teams | Decide when to start waiting teams; pick up and choose the crew; start the work; complete the review; overdue tasks | PM, chiefs, leaders, members |
+| Tickets & teams | Decide when to start waiting teams; pick up and choose the crew (one card per project); start the work; complete the review; overdue tasks | PM, chiefs, leaders, members |
 | Initialization & charters | Draft, finalize or revise project initialization (or continue a saved draft); set the version; create the charter or finish a saved charter draft; sign the charter as PM | Dev Leader, PM |
-| Requests | Review a QA request; assign testers; test; verify; fix and retest; record production approval; attach the approval document; deploy; assign or do a DB request; revise a returned DB request | PM, QA, Dev Leader, Deployment, DB |
+| Requests | Sign a DBR001, FQA03 or FQA04 at your step of its route (deputy chief, chief, Deputy Director, PM final review; a deputy chief sees only the projects their chief assigned); assign testers; test; verify; fix and retest; record the signed RQA05; attach the approval document; deploy; assign or do a DB request; revise a returned request | PM, Deputy Director, chiefs, deputy chiefs, QA, Dev Leader, Deployment, DB |
 | Meetings | Meeting with the requester today or tomorrow; record a meeting whose planned date has passed, or set a new date | PM, Coordinator |
 | Timesheets | Review (chief), approve (PM), fix a returned sheet (its officer) | Chiefs, PM, the sheet's officer |
 | Follow-up | Prepare the sign-off; resolve an open High risk; overdue tasks | PM, task owners |
 
-The menu shows the count beside *Work Package*, refreshed on every page change (`refreshTurnCount`, [myturn.js:142-148](../../../js/myturn.js#L142-L148)). **Status: Implemented.**
+The menu shows the count beside *Work Package*, refreshed on every page change (`refreshTurnCount`, [myturn.js:165-171](../../../js/myturn.js#L165-L171)). **Status: Implemented.**
 
 ```mermaid
 flowchart TD
@@ -52,7 +52,7 @@ flowchart TD
 
 ### Management report
 
-The page has a live summary and eight report tabs, each with *Export CSV* ([pages.js:1198-1208](../../../js/pages.js#L1198-L1208), `REPORTS` [workflows.js:247-282](../../../js/workflows.js#L247-L282)).
+The page has a live summary and eight report tabs, each with *Export CSV* ([pages.js:1198-1208](../../../js/pages.js#L1198-L1208), `REPORTS` [workflows.js:319-354](../../../js/workflows.js#L319-L354)).
 
 | Part | Data | Status |
 |---|---|---|
@@ -79,7 +79,7 @@ Coverage of the reporting needs in the brief:
 
 ### Admin / data quality report
 
-Live counts (`adminReport`, [pages.js:1210-1216](../../../js/pages.js#L1210-L1216)) of inactive accounts, tasks owned by no active officer, overdue tasks and versions without a charter. **Status: Implemented.** The last check also counts versions whose ticket said no charter is required (W2).
+Live counts (`adminReport`, [pages.js:1383-1389](../../../js/pages.js#L1383-L1389)) of inactive accounts, tasks owned by no active officer, overdue tasks and versions without a charter. **Status: Implemented.** The last check also counts versions whose ticket said no charter is required (W2).
 
 ### Weekly timesheets
 
@@ -115,19 +115,19 @@ flowchart TD
 
 | Step | Evidence | Status |
 |---|---|---|
-| Rows from the officer's tasks active each day; an *Other* row | `sheetRows`, `taskActiveOn` [timesheet.js:36-49](../../../js/timesheet.js#L36-L49) | Implemented |
-| Suggested hours: 8 a day in half hours; days still to come stay empty | `suggestHours` [timesheet.js:50-58](../../../js/timesheet.js#L50-L58) | Implemented |
-| Submit: no day over 24 hours; at least some hours | `saveSheet` [timesheet.js:116-126](../../../js/timesheet.js#L116-L126) | Implemented |
-| Review (chief of the officer's bureau), approve (PM), return with reason (either) | `decideSheet`, `canReviewFor` [timesheet.js:61-63](../../../js/timesheet.js#L61-L63), [timesheet.js:128-136](../../../js/timesheet.js#L128-L136) | Implemented |
-| Week view per team and for all officers, with status counts | `timesheetView`, `timesheetMain` [timesheet.js:145-184](../../../js/timesheet.js#L145-L184) | Implemented |
-| Hours by ticket and BA code (submitted sheets) | `hoursByWork` [timesheet.js:157-171](../../../js/timesheet.js#L157-L171) | Implemented |
-| Hours on a version | `versionHours` [timesheet.js:173-179](../../../js/timesheet.js#L173-L179) | Implemented |
+| Rows from the officer's tasks active each day; an *Other* row | `sheetRows`, `taskActiveOn` [timesheet.js:53-66](../../../js/timesheet.js#L53-L66) | Implemented |
+| Suggested hours: 8 a day in half hours; days still to come stay empty | `suggestHours` [timesheet.js:61-69](../../../js/timesheet.js#L61-L69) | Implemented |
+| Submit: no day over 24 hours; at least some hours | `saveSheet` [timesheet.js:126-136](../../../js/timesheet.js#L126-L136) | Implemented |
+| Review (chief of the officer's bureau), approve (PM), return with reason (either) | `decideSheet`, `canReviewFor` [timesheet.js:138-140](../../../js/timesheet.js#L138-L140), [timesheet.js:71-79](../../../js/timesheet.js#L71-L79) | Implemented |
+| Week view per team and for all officers, with status counts | `timesheetView`, `timesheetMain` [timesheet.js:155-194](../../../js/timesheet.js#L155-L194) | Implemented |
+| Hours by ticket and BA code (submitted sheets) | `hoursByWork` [timesheet.js:167-181](../../../js/timesheet.js#L167-L181) | Implemented |
+| Hours on a version | `versionHours` [timesheet.js:183-189](../../../js/timesheet.js#L183-L189) | Implemented |
 
 Sheet statuses: `Draft`, `In Review`, `Reviewed`, `Approved`, `Returned`.
 
 ### Export
 
-Every register and report panel has *Export CSV*. Only the visible rows are exported, and formula-like cells are escaped (`exportCsv`, [pages.js:641-653](../../../js/pages.js#L641-L653)). **Status: Implemented.**
+Every register and report panel has *Export CSV*. Only the visible rows are exported, and formula-like cells are escaped (`exportCsv`, [pages.js:787-799](../../../js/pages.js#L787-L799)). **Status: Implemented.**
 
 ## Observations
 

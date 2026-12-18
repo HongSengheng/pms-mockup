@@ -1,6 +1,6 @@
 @startuml qa-uat-release
 ' QA requests (FQA03, FQA04), betas, UAT, RQA05 and production deployment.
-' Evidence: js/requests.js (requestDialog, saveRequest, betas, RQA05), js/workflows.js (qa flow, qaActions, qaPage).
+' Evidence: js/requests.js (chainOf, signing, betas), js/requestforms.js (requestDialog, saveRequest, features), js/rqa05.js, js/workflows.js (qa flow, qaActions, qaPage).
 
 title QA / UAT · QA request to production release
 
@@ -14,7 +14,9 @@ skinparam usecase {
 }
 
 actor "Dev Leader /\nDev Member" as TL
-actor "Dev Leader /\nR&D Chief" as CF
+actor "R&D deputy chief /\nR&D Chief" as CF
+actor "Deputy Director" as DD
+actor "QA Leader /\nQA deputy chief" as QR
 actor "Project Manager" as PM
 actor "QA Leader /\nQA Chief" as QAC
 actor "QA Member\n(tester)" as TS
@@ -22,14 +24,14 @@ actor "Deployment Member /\nLeader" as DP
 actor "Management" as MG
 
 rectangle "QA Requests & UAT" {
-  usecase "UC-43 Raise QA request\n(FQA03 Beta n / Release, FQA04;\nscope from tasks)" as UC43
+  usecase "UC-43 Raise QA request\n(FQA03 Beta n / Release, FQA04;\nfeatures with their tasks)" as UC43
   usecase "Resubmit returned request" as RESUB
-  usecase "UC-44 Confirm QA request:\nDev Leader → R&D Chief → PM\n(PM forwards to QA; any can return)" as UC44
+  usecase "UC-44 Sign QA request:\nR&D deputy chief → R&D Chief → DD →\nPM → QA Leader → QA deputy chief →\nQA Chief (reject returns it)" as UC44
   usecase "UC-45 Assign testers" as UC45
   usecase "UC-46 Record Pass / Fail" as UC46
-  usecase "UC-47 Verify results, issue RQA05" as UC47
+  usecase "UC-47 Verify results,\ncomplete and print RQA05" as UC47
   usecase "UC-48 Record fix and request retest" as UC48
-  usecase "UC-49 Record production decision\nor keep beta as test build" as UC49
+  usecase "UC-49 Record the signed RQA05\nor keep beta as test build" as UC49
   usecase "UC-50 Attach approval document" as UC50
   usecase "UC-51 Deploy to production\n(start, released, failed, retry)" as UC51
   usecase "Manage defects" as DEFECT <<not implemented>>
@@ -38,14 +40,17 @@ rectangle "QA Requests & UAT" {
 TL --> UC43
 TL --> UC48
 CF --> UC44
+DD --> UC44
 PM --> UC44
+QR --> UC44
+QAC --> UC44
 PM --> UC49
 PM --> UC50
 QAC --> UC45
 QAC --> UC47
 TS --> UC46
 DP --> UC51
-MG ..> UC49 : approves;\nrecorded by PM
+MG ..> UC49 : signs RQA05 on paper;\nrecorded by PM
 
 RESUB .> UC43 : <<extend>>\nafter return
 UC48 .> UC47 : <<extend>>\nany Fail

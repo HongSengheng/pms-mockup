@@ -59,16 +59,21 @@ function myTurnItems() {
     for (const a of assign) {
       const team = TEAMS[a.team], since = lastEventOf(t, a.team);
       if (a.status === "Open" && canPick(a.team)) add("Tickets & teams", [chiefOf(a.team)], t.id, `Pick up for ${esc(a.team)} and choose the crew`, `<span class="tag st-Open">Open</span>`, since, "Pick up", `pickDialog('${t.id}','${esc(a.team)}')`);
-      if (a.status === "Assigned" && !team.codes && !(team.init && !initReady(t, a.team)) && canWork(a.team))
-        add("Tickets & teams", [leaderOf(a.team), memberOf(a.team)], t.id, `Start the ${esc(a.team)} work`, status("Assigned"), since, "Start work", `advance('${t.id}','${esc(a.team)}','begin')`);
-      if (a.status === "In Review" && team.review && canReview(a.team))
-        add("Tickets & teams", [leaderOf(a.team), chiefOf(a.team)], t.id, `Complete the ${esc(a.team)} review`, status("In Review"), since, "Complete review", `completeReview('${t.id}','${esc(a.team)}')`);
+      // A team picked up for several projects: one turn per project card.
+      if (perProject(a)) syncCrews(a);
+      const cards = perProject(a) && !["Open", "Waiting"].includes(a.status) ? a.crews.map((c) => ({ s: c.status, arg: `,'${esc(c.key)}'`, on: ` on ${esc(crewName(c))}`, ready: !team.init || projectInitReady(t, a.team, c.project) })) : [{ s: a.status, arg: "", on: "", ready: !team.init || initReady(t, a.team) }];
+      for (const { s, arg, on, ready } of cards) {
+        if (s === "Assigned" && !team.codes && ready && canWork(a.team))
+          add("Tickets & teams", [leaderOf(a.team), memberOf(a.team)], t.id, `Start the ${esc(a.team)} work${on}`, status("Assigned"), since, "Start work", `advance('${t.id}','${esc(a.team)}','begin'${arg})`);
+        if (s === "In Review" && team.review && canReview(a.team))
+          add("Tickets & teams", [leaderOf(a.team), chiefOf(a.team)], t.id, `Complete the ${esc(a.team)} review${on}`, status("In Review"), since, "Complete review", `completeReview('${t.id}','${esc(a.team)}'${arg})`);
+      }
       if (a.status === "In Review" && team.demo && canWork(a.team)) add("Tickets & teams", [leaderOf(a.team), memberOf(a.team), chiefOf(a.team)], t.id, "Finish the users' review: revise, print, mark done", status("In Review"), since, "Open", `go('ba')`);
     }
   }
 
   /* Initialization & charters */
-  if (canDraftInit()) for (const { t, a } of awaitingDraft()) add("Initialization & charters", ["devlead"], t.id, savedInitDraft(t, a.team) ? "Finish the project initialization draft" : "Draft project initialization", savedInitDraft(t, a.team) ? pill("Draft saved") : status(a.status), lastEventOf(t, a.team), savedInitDraft(t, a.team) ? "Continue" : "Draft", `draftDialog('${t.id}','${esc(a.team)}')`);
+  if (canDraftInit()) for (const { t, a, project } of awaitingDraft()) add("Initialization & charters", ["devlead"], t.id, savedInitDraft(t, a.team) ? "Finish the project initialization draft" : `Draft project initialization${project ? ` for ${esc(project)}` : ""}`, savedInitDraft(t, a.team) ? pill("Draft saved") : status(a.status), lastEventOf(t, a.team), savedInitDraft(t, a.team) ? "Continue" : "Draft", `draftDialog('${t.id}','${esc(a.team)}'${project ? "," + esc(JSON.stringify(project)) : ""})`);
   for (const { t, ini } of allInits()) {
     const what = `${esc(ini.id)}: ${esc(ini.project)} ${esc(ini.version || "")}`;
     if (ini.status === "Submitted" && allowed("initFinalize")) add("Initialization & charters", ["pm"], t.id, `${ini.finalizeDraft ? "Finish finalizing" : "Finalize"} project initialization ${what}`, ini.finalizeDraft ? pill("Draft saved") : status("Submitted"), ini.submittedOn, ini.finalizeDraft ? "Continue" : "Finalize", `finalizeDialog('${t.id}','${ini.id}')`);

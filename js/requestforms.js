@@ -52,15 +52,36 @@ function partsBlock(list, paper) {
     <td><input name="p_svc_${x.replace(/\W/g, "")}" value="${esc(paper.parts?.[x] || "")}" placeholder="${x === "Mobile" || x === "Desktop" ? "App name" : "Service name Vx.x.x"}" oninput="if(this.value.trim())this.closest('tr').querySelector('[name=p_part]').checked=true"></td></tr>`).join("")}</tbody></table>
     <label class="check"><input type="checkbox" name="p_store" ${paper.store ? "checked" : ""}> Ask ITIB to open internet access so the App Store and Play Store teams can review and approve the app</label>`;
 }
+// The ticket's Development tasks: those planned under a feature or update (project initialization) are tested as that feature, the others one by one.
+function featureGroups(t) {
+  const all = db.tasks.filter((k) => k.ticket === t.id && k.unit === "Development"), groups = [];
+  for (const k of all) {
+    const f = featureOfTask(k);
+    if (!f) continue;
+    let g = groups.find((x) => x.id === featRef(f));
+    if (!g) groups.push((g = { id: featRef(f), init: f.init, f, tasks: [] }));
+    g.tasks.push(k);
+  }
+  return { groups, tasks: all.filter((k) => !featureOfTask(k)) };
+}
+const taskSpan = (list) => { const s = list.map((k) => k.start).filter(Boolean).sort()[0], e = list.map((k) => k.due).filter(Boolean).sort().at(-1); return [s || "", e || ""]; };
+// The tasks of a feature item, as they stand now.
+const itemTasks = (i) => (i.tasks || []).map((id) => db.tasks.find((k) => k.id === id)).filter(Boolean);
+const itemSub = (i) => (i.feature ? `<small class="en">${esc(i.feature.type || "Feature")}${i.feature.ref ? ` · ${esc(i.feature.ref)}` : ""} · tasks: ${itemTasks(i).map((k) => esc(k.title)).join("; ") || "—"}</small>` : "");
 function taskTable(form, t, r) {
-  const tasks = db.tasks.filter((k) => k.ticket === t.id && k.unit === "Development"), saved = (id) => (r.items || []).find((i) => i.id === id);
-  const extra = (r.items || []).filter((i) => !tasks.some((k) => k.id === i.id));
-  return `<p class="muted small">The ticket's Development tasks, with their dates and developer. Tick the ones in this build and say what QA should check. Add anything else below.</p>
-    <table class="scopetable"><thead><tr><th></th><th>${form === "FQA04" ? "Task" : "Function"}</th><th>Start · End</th><th>What QA should check <em>optional</em></th></tr></thead><tbody>
-    ${tasks.length ? tasks.map((k) => `<tr><td><input type="checkbox" name="task" value="${k.id}" aria-label="Include ${esc(k.title)}" ${(r.items ? !!saved(k.id) : k.status === "Done") ? "checked" : ""}></td>
-      <td><b>${esc(k.id)}</b> ${esc(k.title)}<small class="en">${esc(k.owner || "No developer")} · ${esc(k.status)}</small></td><td class="nowrap">${k.start ? shortDate(k.start) : "—"} · ${k.due ? shortDate(k.due) : "—"}</td>
-      <td><textarea name="desc-${k.id}" rows="2" oninput="if(this.value.trim())this.closest('tr').querySelector('[name=task]').checked=true" placeholder="${form === "FQA04" ? "e.g. Check the KH spelling of the filter labels" : "e.g. Add, edit and search staff records"}">${esc(saved(k.id)?.desc || "")}</textarea></td></tr>`).join("")
-      : `<tr><td colspan="4" class="muted">No Development task on this ticket yet. Add the items to test below.</td></tr>`}
+  const { groups, tasks } = featureGroups(t), saved = (id) => (r.items || []).find((i) => i.id === id);
+  const extra = (r.items || []).filter((i) => !tasks.some((k) => k.id === i.id) && !groups.some((g) => g.id === i.id));
+  const ph = form === "FQA04" ? "e.g. Check the KH spelling of the filter labels" : "e.g. Add, edit and search staff records";
+  const desc = (id) => `<textarea name="desc-${esc(id)}" rows="2" oninput="if(this.value.trim())this.closest('tr').querySelector('[name=task],[name=feature]').checked=true" placeholder="${ph}">${esc(saved(id)?.desc || "")}</textarea>`;
+  const span = (list) => taskSpan(list).map((d) => (d ? shortDate(d) : "—")).join(" · ");
+  const featRows = groups.map((g) => `<tr class="ftrow"><td><input type="checkbox" name="feature" value="${esc(g.id)}" aria-label="Include ${esc(g.f.title)}" ${(r.items ? !!saved(g.id) : g.tasks.every((k) => k.status === "Done")) ? "checked" : ""}></td>
+      <td><code>${esc(g.id)}</code> ${pill(g.f.type || "Feature", g.f.type === "Update" ? "amber" : "blue")} ${esc(g.f.title)}${commitHistory(g.id)}<ul class="fttasks">${g.tasks.map((k) => `<li>${esc(k.title)} <small class="muted">${esc(k.id)} · ${esc(k.owner || "No developer")} · ${esc(k.status)}</small></li>`).join("")}</ul></td>
+      <td class="nowrap">${span(g.tasks)}</td><td>${desc(g.id)}</td></tr>`).join("");
+  const taskRows = tasks.map((k) => `<tr><td><input type="checkbox" name="task" value="${k.id}" aria-label="Include ${esc(k.title)}" ${(r.items ? !!saved(k.id) : k.status === "Done") ? "checked" : ""}></td>
+      <td><b>${esc(k.id)}</b> ${esc(k.title)}<small class="en">${esc(k.owner || "No developer")} · ${esc(k.status)}</small></td><td class="nowrap">${span([k])}</td><td>${desc(k.id)}</td></tr>`).join("");
+  return `<p class="muted small">${groups.length ? "The features and updates from the project initialization, each with its git history and its tasks below; then the ticket's other Development tasks." : "The ticket's Development tasks, with their dates and developer."} Tick what is in this build and say what QA should check. Add anything else below.</p>
+    <table class="scopetable fntable"><thead><tr><th></th><th>${form === "FQA04" ? "Update or task" : "Feature or function"}</th><th>Start · End</th><th>What QA should check <em>optional</em></th></tr></thead><tbody>
+    ${featRows + taskRows || `<tr><td colspan="4" class="muted">No Development task on this ticket yet. Add the items to test below.</td></tr>`}
     </tbody><tbody class="extra">${extra.map((i) => `<tr><td><button type="button" class="link danger" aria-label="Remove this item" onclick="this.closest('tr').remove()">✕</button></td><td><input name="xname" value="${esc(i.name)}" aria-label="Item to test"></td><td></td><td><textarea name="xdesc" rows="2" aria-label="What QA should check">${esc(i.desc || "")}</textarea></td></tr>`).join("")}</tbody></table>
     <button type="button" class="btn small scopeadd" onclick="addScopeRow(this)">＋ Add another item</button>`;
 }
@@ -162,7 +183,8 @@ function saveRequest(f, form, id) {
   const picked = [...f.querySelectorAll("input[name=task]:checked")].map((x) => db.tasks.find((k) => k.id === x.value));
   const lines = [...f.querySelectorAll(".scopetable .extra tr")].map((tr) => ({ name: tr.querySelector("[name=xname]").value.trim(), desc: tr.querySelector("[name=xdesc]").value.trim() })).filter((x) => x.name);
   if (!f.ref.value.trim()) return alert("Step 1: enter the UAT deployment reference.");
-  if (!picked.length && !lines.length) return alert(`Step ${form === "FQA04" ? 2 : 3}: list at least one thing to test.`);
+  const { groups } = featureGroups(t), feats = [...f.querySelectorAll("input[name=feature]:checked")].map((x) => groups.find((g) => g.id === x.value)).filter(Boolean);
+  if (!picked.length && !feats.length && !lines.length) return alert(`Step ${form === "FQA04" ? 2 : 3}: list at least one thing to test.`);
   if (!Object.keys(paper.parts).length) return alert("Technical step: tick at least one part to deploy.");
   if (!paper.reason) return alert(`Technical step: give the ${form === "FQA04" ? "reason or reference" : 'reason for the change, or write "None"'}.`);
   if (form === "FQA03" && (!paper.type || !paper.scope || !paper.users)) return alert("Step 2: choose the type and fill in the scope and the user types.");
@@ -175,7 +197,7 @@ function saveRequest(f, form, id) {
     if (form === "FQA03" && build === "Release" && final && final !== old) return alert(`${version} already has its final release request (${final.id}).`);
   }
   if (form === "FQA03" && build === "Release" && open.length) return alert(`A release request covers the whole version, but Development still has ${open.length} open task${open.length > 1 ? "s" : ""} on ${t.id} (${open.map((k) => k.title).join(", ")}). Finish them, or send a Beta build for part of the scope.`);
-  const items = [...picked.map((k) => ({ id: k.id, name: k.title, desc: f["desc-" + k.id].value.trim() })), ...lines.map((x, i) => ({ id: `I-${String(i + 1).padStart(2, "0")}`, ...x }))]
+  const items = [...feats.map((g) => ({ id: g.id, name: g.f.title, desc: f["desc-" + g.id].value.trim(), feature: { ref: g.id, num: fnum(g.f), init: g.init, type: g.f.type || "Feature" }, tasks: g.tasks.map((k) => k.id) })), ...picked.map((k) => ({ id: k.id, name: k.title, desc: f["desc-" + k.id].value.trim() })), ...lines.map((x, i) => ({ id: `I-${String(i + 1).padStart(2, "0")}`, ...x }))]
     .map((x) => ({ ...x, inScope: true, tester: "", result: "Not Tested", remark: "", attempts: [] }));
   const values = { form, ticket: t.id, version, neededBy: f.neededBy.value, note: f.note.value.trim(), build, ref: f.ref.value.trim(), items, paper, ...(build === "Beta" ? { missing: f.missing.value.trim() } : { missing: "" }) };
   let r = old;
@@ -232,7 +254,7 @@ function psSystem(r) {
 }
 function psFunctions(r) {
   return `<table class="ps-table"><thead><tr><th>ល.រ</th><th>មុខងារ / Function</th><th>កាលបរិច្ឆេទចាប់ផ្តើម<br><small>Start</small></th><th>កាលបរិច្ឆេទបញ្ចប់<br><small>End</small></th><th>ឈ្មោះអ្នកអភិវឌ្ឍ<br><small>Developer</small></th></tr></thead><tbody>
-    ${r.items.filter((i) => i.inScope).map((i, n) => { const k = db.tasks.find((x) => x.id === i.id); return `<tr><td>${n + 1}</td><td>${esc(i.name)}${i.desc ? `<br><small>${esc(i.desc)}</small>` : ""}</td><td>${k?.start ? khDate(k.start) : ""}</td><td>${k?.due ? khDate(k.due) : ""}</td><td>${esc(k?.owner || "")}</td></tr>`; }).join("")}</tbody></table>`;
+    ${r.items.filter((i) => i.inScope).map((i, n) => { const k = db.tasks.find((x) => x.id === i.id), list = i.feature ? itemTasks(i) : k ? [k] : [], [s, e] = taskSpan(list); return `<tr><td>${n + 1}</td><td>${esc(i.name)}${i.feature ? `<br><small>${list.map((x) => "- " + esc(x.title)).join("<br>")}</small>` : ""}${i.desc ? `<br><small>${esc(i.desc)}</small>` : ""}</td><td>${s ? khDate(s) : ""}</td><td>${e ? khDate(e) : ""}</td><td>${esc([...new Set(list.map((x) => x.owner).filter(Boolean))].join(", "))}</td></tr>`; }).join("")}</tbody></table>`;
 }
 const psParts = (list, p) => `${tick(p.store)} ស្នើសុំការិយាល័យហេដ្ឋារចនាសម្ព័ន្ធបច្ចេកវិទ្យាព័ត៌មាន បើកបណ្តាញអ៊ីនធឺណិត ឱ្យក្រុមការងារ App Store និង Play Store ត្រួតពិនិត្យ និងអនុម័តកម្មវិធី<br>` +
   list.map((x, i) => `${tick(p.parts?.[x] !== undefined)} ${i + 1}. ${x}${p.parts?.[x] ? `: ${esc(p.parts[x])}` : ""}`).join("<br>");

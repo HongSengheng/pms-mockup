@@ -281,7 +281,7 @@ function qaPage() {
     const visible = qaSide || i.verified || !["testing", "verify"].includes(qa.step);
     const canTest = qa.step === "testing" && ["admin", "tester", "qalead"].includes(role) && !i.verified;
     const i_ = qa.items.indexOf(i);
-    return [i.id, esc(i.name) + (i.desc ? `<small class="en">${esc(i.desc)}</small>` : ""), i.tester, visible ? status(i.result) : status("Pending Verification"), i.attempts.join(", ") || "—",
+    return [i.id, esc(i.name) + itemSub(i) + (i.desc ? `<small class="en">${esc(i.desc)}</small>` : ""), i.tester, visible ? status(i.result) : status("Pending Verification"), i.attempts.join(", ") || "—",
       canTest ? `<input id="remark-${i.id}" placeholder="Remark / defect ref" value="${esc(i.remark)}"> ${button("Pass", `qaResult(${i_},'Pass')`)} ${button("Fail", `qaResult(${i_},'Fail')`)}` : visible ? esc(i.remark) || "—" : "—"];
   });
   const upload = ["approved", "deploying", "released", "failed"].includes(qa.step)

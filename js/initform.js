@@ -86,7 +86,7 @@ function devTeamOf(t, ini) {
 }
 // One timeline line: No, item, team, owner, project, predecessor, days, start, finish.
 const tlRow = (t, k = {}) => `<tr><td class="tlno"></td>
-  <td class="tlitem" data-label="Item"><div class="tlpair"><input name="tl_title" value="${esc(k.title || "")}" placeholder="Short task; split it if longer than 10 days" aria-label="Item"><select name="tl_project" class="tlproject" aria-label="Project" title="Project" data-value="${esc(k.project || "")}"></select></div></td>
+  <td class="tlitem" data-label="Item"><div class="tlpair"><input name="tl_title" value="${esc(k.title || "")}" placeholder="Short task; split it if longer than 10 days" aria-label="Item"><select name="tl_project" class="tlproject" aria-label="Project" title="Project" data-value="${esc(k.project || "")}"></select><select name="tl_feature" class="tlfeature" aria-label="Feature or update" title="Feature or update it belongs to" data-value="${esc(k.feature || "")}" hidden></select></div></td>
   <td class="tlteam" data-label="Team and owner"><div class="tlpair"><select name="tl_unit" aria-label="Team" onchange="this.closest('tr').querySelector('[name=tl_owner]').innerHTML = memberOptions(findTicket('${t.id}'), this.value, '')">${Object.keys(TEAMS).map((x) => `<option ${x === (k.unit || "Development") ? "selected" : ""}>${esc(x)}</option>`).join("")}</select><select name="tl_owner" aria-label="Owner">${memberOptions(t, k.unit || "Development", k.owner || "")}</select></div></td>
   <td class="tlpred" data-label="After No"><input name="tl_pred" type="number" min="1" value="${esc(k.pred || "")}" placeholder="—" aria-label="Predecessor (previous task No)"></td>
   <td class="tldays" data-label="Days"><input name="tl_days" type="number" min="1" value="${esc(k.days || "")}" aria-label="Days"></td>
@@ -116,13 +116,19 @@ function tlRemove(btn) {
 // Number the lines, list the projects, and work out each start and finish from its predecessor and days.
 function recalcTimeline(tbody) {
   const form = tbody.closest("form"), fixed = tbody.closest("table").dataset.projects, projects = fixed ? JSON.parse(fixed).map((p) => [p, p]) : timelineProjects(form);
-  const finish = {}, expStart = form.in_expStart?.value || "";
+  const finish = {}, expStart = form.in_expStart?.value || "", hasFeatures = !!form.querySelector(".fttable"), feats = hasFeatures ? readFeatures(form) : [];
   [...tbody.rows].forEach((tr, i) => {
     const no = i + 1, q = (n) => tr.querySelector(`[name=${n}]`);
     tr.querySelector(".tlno").textContent = no;
     const ps = q("tl_project"), keep = ps.value || ps.dataset.value;
     ps.innerHTML = projects.map(([p, label]) => `<option value="${esc(p)}" ${p === keep ? "selected" : ""}>${esc(label)}</option>`).join("") + (keep && !projects.some(([p]) => p === keep) ? `<option value="${esc(keep)}" selected>${esc(keep)} (no longer ticked)</option>` : "");
     ps.hidden = projects.length < 2;
+    const fs = q("tl_feature");
+    if (fs) {
+      const was = String(fs.value || fs.dataset.value || "").replace(/\D/g, "");
+      fs.innerHTML = !hasFeatures ? (was ? `<option value="${esc(was)}" selected>${esc(was)}</option>` : "") : `<option value="">No feature or update</option>` + feats.map((f) => `<option value="${fnum(f)}" ${String(fnum(f)) === was ? "selected" : ""}>${esc(featKey(f))} · ${esc(f.title)}${projects.length > 1 && f.project ? ` (${esc(f.project)})` : ""}</option>`).join("");
+      fs.hidden = !hasFeatures;
+    }
     const pred = Number(q("tl_pred").value), days = Number(q("tl_days").value), start = q("tl_start");
     const fromPred = pred && pred < no && finish[pred];
     start.readOnly = !!fromPred;
@@ -174,11 +180,80 @@ function readTimeline(form, fallbackProject = "") {
   const v = (el, n) => (el.querySelector(`[name=${n}]`)?.value || "").trim();
   return [...form.querySelectorAll(".tltable tbody tr")].map((tr, i) => {
     const start = v(tr, "tl_start"), days = Number(v(tr, "tl_days")) || 0;
-    return { no: i + 1, title: v(tr, "tl_title"), unit: v(tr, "tl_unit"), owner: v(tr, "tl_owner"), project: v(tr, "tl_project") || fallbackProject, pred: Number(v(tr, "tl_pred")) || "", days: days || "", start, due: start && days ? finishOf(start, days) : "" };
+    return { no: i + 1, title: v(tr, "tl_title"), unit: v(tr, "tl_unit"), owner: v(tr, "tl_owner"), project: v(tr, "tl_project") || fallbackProject, feature: v(tr, "tl_feature"), pred: Number(v(tr, "tl_pred")) || "", days: days || "", start, due: start && days ? finishOf(start, days) : "" };
   }).filter((k) => k.title);
+}
+/* ---------- Features and updates: what the project delivers; the timeline tasks sit under them ---------- */
+// Each one gets a reference from the project code, the type and a number that runs per project (DICT-WEB-TCM-F1, DICT-WEB-TCM-U3).
+// Developers start their commit messages with it, and the PMS finds the commit history by it. Nothing to key in but the title.
+const FEATURE_TYPES = ["Feature", "Update"];
+const fnum = (f) => Number(f.num ?? String(f.key || "").replace(/\D/g, "")) || 0; // older data kept a key like F1
+const featKey = (f) => (f.type === "Update" ? "U" : "F") + fnum(f);
+const featRef = (f) => { const code = knownProject(f.project)?.code; return code ? `${code}-${featKey(f)}` : featKey(f); };
+const sameFeature = (f, link) => !!link && fnum(f) === (Number(String(link).replace(/\D/g, "")) || -1);
+// Every feature recorded on a project, on any ticket.
+const projectFeatures = (project) => [...db.actions, ...db.unplanned].flatMap((t) => (t.inits || []).flatMap((x) => (x.features || []).map((f) => ({ ...f, project: f.project || x.project })))).filter((f) => f.project === project);
+// GitLab is not connected in the mockup: these are the commits it would find for a reference.
+const GIT_COMMITS = [
+  ["a41c9e2", "2026-12-10", "Officer N", "DICT-WEB-TCM-F1: add a selection checkbox to the certificate list"], ["7be0d13", "2026-12-11", "Officer N", "DICT-WEB-TCM-F1: select all on the filtered page"], ["c90f4a8", "2026-12-12", "Officer A", "DICT-WEB-TCM-F1: keep the selection when the page changes"],
+  ["e13b7f0", "2026-12-14", "Officer N", "DICT-WEB-TCM-F2: batch print job and merged PDF"], ["52d8aa1", "2026-12-16", "Officer N", "DICT-WEB-TCM-F2: printer queue status (work in progress)"],
+  ["0f6e2b9", "2026-12-15", "Officer A", "DICT-WEB-TCM-U3: batch number in the print log"],
+];
+const gitCommits = (ref) => GIT_COMMITS.filter((c) => new RegExp(`(^|[^\\w-])${ref.replace(/[-]/g, "\\-")}(?![\\w-])`).test(c[3]));
+// The commits that name a reference, folded: the count and the latest, the rest on open.
+function commitHistory(ref) {
+  const list = gitCommits(ref), last = list.at(-1);
+  if (!list.length) return `<small class="muted">No commit names <code>${esc(ref)}</code> yet</small>`;
+  return `<details class="gitlog"><summary>${plural(list.length, "commit")} · last ${shortDate(last[1])} by ${esc(last[2])}</summary><ul>${[...list].reverse().map(([sha, on, who, msg]) => `<li><code>${sha}</code> ${esc(msg)} <small class="muted">${esc(who)}, ${shortDate(on)}</small></li>`).join("")}</ul></details>`;
+}
+const featureRow = (f = {}) => `<tr data-num="${fnum(f) || ""}" data-proj="${esc(f.project || "")}"><td class="ftkey"></td>
+  <td><select name="ft_type" aria-label="Feature or update">${FEATURE_TYPES.map((x) => `<option ${x === (f.type || "Feature") ? "selected" : ""}>${x}</option>`).join("")}</select></td>
+  <td><input name="ft_title" value="${esc(f.title || "")}" placeholder="What the user gets, e.g. Print many certificates in one run" aria-label="Title"><select name="ft_project" class="ftproject" aria-label="Project" title="Project" data-value="${esc(f.project || "")}"></select></td>
+  <td><button type="button" class="link" title="Remove this feature or update" onclick="ftRemove(this)">Remove</button></td></tr>`;
+// A new line takes the project's next number (and a new one if its project changes); a saved line keeps its number, so its tasks and commits follow it.
+function ftRefresh(form) {
+  const tb = form.querySelector(".fttable tbody"), projects = timelineProjects(form), saved = new Set([...tb.rows].filter((tr) => tr.dataset.saved).map((tr) => tr.dataset.num + "|" + tr.dataset.proj));
+  for (const tr of tb.rows) {
+    const ps = tr.querySelector(".ftproject"), keep = ps.value || ps.dataset.value;
+    ps.innerHTML = projects.map(([p, label]) => `<option value="${esc(p)}" ${p === keep ? "selected" : ""}>${esc(label)}</option>`).join("");
+    ps.hidden = projects.length < 2;
+    const proj = ps.value || projects[0]?.[0] || "";
+    if (tr.dataset.num && !tr.dataset.fresh) tr.dataset.saved = "1";
+    if (!tr.dataset.num || (tr.dataset.fresh && tr.dataset.proj !== proj)) {
+      const used = [...tb.rows].filter((x) => x !== tr && x.dataset.proj === proj).map((x) => Number(x.dataset.num) || 0);
+      tr.dataset.num = Math.max(0, ...projectFeatures(proj).map(fnum), ...used) + 1;
+      tr.dataset.fresh = "1";
+    }
+    tr.dataset.proj = proj;
+    tr.querySelector(".ftkey").innerHTML = `<code>${esc(featRef({ num: tr.dataset.num, type: tr.querySelector("[name=ft_type]").value, project: proj }))}</code>`;
+  }
+}
+function ftRemove(btn) { const form = btn.closest("form"); btn.closest("tr").remove(); ftRefresh(form); }
+function showFeatures(page) { ftRefresh(page.closest("form")); }
+function readFeatures(form) {
+  const v = (el, n) => (el.querySelector(`[name=${n}]`)?.value || "").trim();
+  return [...form.querySelectorAll(".fttable tbody tr")].map((tr) => ({ num: Number(tr.dataset.num) || 0, type: v(tr, "ft_type"), title: v(tr, "ft_title"), project: v(tr, "ft_project") || tr.dataset.proj })).filter((f) => f.num && f.title);
+}
+const featuresEditor = (list) => `<table class="restable fttable" onchange="ftRefresh(this.closest('form'))"><thead><tr><th>Reference <small class="muted">for commits</small></th><th>Type</th><th>Title <small class="muted">and project</small></th><th></th></tr></thead><tbody>${(list.length ? list : [{}]).map(featureRow).join("")}</tbody></table>
+  <div class="filters"><button type="button" class="btn" onclick="const f=this.closest('form');f.querySelector('.fttable tbody').insertAdjacentHTML('beforeend', featureRow());ftRefresh(f)">＋ Add a feature or update</button></div>`;
+const FEATURE_NOTE = "One line per feature or update the project delivers. Each gets a reference from the project code, F or U, and a number that runs per project. Developers start each commit message with it, e.g. \"DICT-WEB-TCM-F2: batch print job\", and the PMS shows those commits as its history. On the Timeline, put each task under its feature. The QA request lists the features to test, with their tasks below.";
+// The features of an initialization and of the others drafted with it.
+function featuresOf(t, ini) {
+  const group = (t.inits || []).filter((x) => x === ini || (ini.group && x.group === ini.group));
+  return group.flatMap((x) => (x.features || []).map((f) => ({ ...f, project: f.project || x.project, init: x.id })));
+}
+// The features a ticket's initializations list (not the returned ones), for one project when given.
+const ticketFeatures = (t, project = "") => (t.inits || []).filter((x) => x.status !== "Returned").flatMap((x) => (x.features || []).map((f) => ({ ...f, project: f.project || x.project, init: x.id }))).filter((f) => !project || f.project === project);
+// The feature or update a task was planned under, if any.
+function featureOfTask(k) {
+  const from = k.featureInit || k.init;
+  if (!k.feature || !from) return null;
+  const t = findTicket(k.ticket), ini = t && (t.inits || []).find((x) => x.id === from);
+  return ini ? featuresOf(t, ini).find((f) => sameFeature(f, k.feature)) || null : null;
 }
 function initSteps(t, list, finalize) {
   const x = list[0] || {}, needs = needsOf(t, x), tasks = list.flatMap((i) => (i.tasks || []).map((k) => ({ ...k, project: k.project || i.project }))).sort((a, b) => (a.no || 99) - (b.no || 99));
+  const features = list.flatMap((i) => (i.features || []).map((f) => ({ ...f, project: f.project || i.project })));
   // Older drafts kept only start and finish: their days come from the working days between them.
   for (const k of tasks) if (!k.days && k.start && k.due) k.days = workdaysBetween(k.start, k.due);
   const area = (name, label, value, rows = 3, ph = "") => `<div class="field wide"><label>${label}</label><textarea name="in_${name}" rows="${rows}" placeholder="${esc(ph)}">${esc(value || "")}</textarea></div>`;
@@ -196,7 +271,8 @@ function initSteps(t, list, finalize) {
     ["Needs", `<table class="needtable"><colgroup><col><col style="width:70px"><col style="width:70px"><col style="width:100px"></colgroup><thead><tr><th>Member of other teams: what the project needs</th>${NEED_ANSWERS.map((a) => `<th>${a}</th>`).join("")}</tr></thead><tbody>${needRows}</tbody></table>${pm}`, finalize ? "The leader's answers. Decide the charter and the teams to involve; QA, Security and Deployment are added here too." : "Answer each one. Pick Don't know and the PM decides."],
     ["Dates and remark", `<div class="formgrid"><div class="field"><label>ថ្ងៃចាប់ផ្តើម Expected starting date</label><input type="date" name="in_expStart" value="${esc(x.expStart || "")}" onchange="recalcTimeline(this.form.querySelector('.tltable tbody'))"><small class="muted">Set a date, or leave it empty to let the PM manage it.</small></div>
       <div class="field"><label>ថ្ងៃបញ្ចប់ Expected completion date</label><input type="date" name="in_expEnd" value="${esc(x.expEnd || "")}" onchange="recalcTimeline(this.form.querySelector('.tltable tbody'))"><small class="muted">The deadline set by management, if any.</small></div></div>${area("remark", "កំណត់សម្គាល់ Other remark", x.remark, 2, "If any")}`, ""],
-    ["Timeline", timelineEditor(t, tasks), TIMELINE_NOTE, "showTimeline"],
+    ["Features and updates", featuresEditor(features), FEATURE_NOTE, "showFeatures"],
+    ["Timeline", timelineEditor(t, tasks), TIMELINE_NOTE + " Choose the feature or update each task belongs to.", "showTimeline"],
   ];
 }
 function showTimeline(page) { recalcTimeline(page.querySelector(".tltable tbody")); }
@@ -213,9 +289,9 @@ function readInitForm(form, finalize) {
     devTeam: [...form.querySelectorAll(".wizpage [name=dv_name]")].map((s) => ({ name: s.value, resp: v(s.closest("tr"), "dv_resp") })).filter((r) => r.name),
     needs, expStart: v(form, "in_expStart"), expEnd: v(form, "in_expEnd"), remark: v(form, "in_remark"),
   };
-  const tasks = readTimeline(form, blocks[0]?.project || "");
+  const tasks = readTimeline(form, blocks[0]?.project || ""), features = readFeatures(form).map((f) => ({ ...f, project: f.project || blocks[0]?.project || "" }));
   const pm = finalize ? { charter: v(form, "in_charter"), teams: [...form.querySelectorAll("[name=related]:checked")].map((c) => c.value), startTeams: [...form.querySelectorAll("[name=relstart]:checked")].map((c) => c.value) } : null;
-  return { blocks, shared, tasks, pm };
+  return { blocks, shared, tasks, features, pm };
 }
 // The first problem and the step it is on, or null.
 function initFormProblem(form, data, finalize) {
@@ -227,9 +303,9 @@ function initFormProblem(form, data, finalize) {
   const rows = [...form.querySelectorAll(".tltable tbody tr")];
   for (const [i, tr] of rows.entries()) {
     const has = (n) => tr.querySelector(`[name=${n}]`).value.trim(), title = has("tl_title");
-    if (!title && (has("tl_owner") || has("tl_days") || has("tl_pred"))) return [7, `Describe task No ${i + 1}, or remove the line.`];
-    if (title && Number(has("tl_pred")) >= i + 1) return [7, `Task No ${i + 1}: its predecessor must be a task above it.`];
-    if (title && !has("tl_days")) return [7, `Give the days of task No ${i + 1}.`];
+    if (!title && (has("tl_owner") || has("tl_days") || has("tl_pred"))) return [8, `Describe task No ${i + 1}, or remove the line.`];
+    if (title && Number(has("tl_pred")) >= i + 1) return [8, `Task No ${i + 1}: its predecessor must be a task above it.`];
+    if (title && !has("tl_days")) return [8, `Give the days of task No ${i + 1}.`];
   }
   if (finalize && !data.pm.charter) return [5, "Decide whether the project needs a charter."];
   return null;
@@ -247,13 +323,14 @@ const openInitForm = (title, sub, steps, submit, label, save) => {
   initDialog(title, sub, wizard(steps), submit, label);
   const form = document.querySelector("#dialog form");
   form.noValidate = true; // each step is checked on submit, and the form jumps to the step to fix
+  if (form.querySelector(".fttable")) ftRefresh(form);
   recalcTimeline(form.querySelector(".tltable tbody"));
   if (save) form.closest("#dialog").querySelector("footer .btn.primary").insertAdjacentHTML("beforebegin", `${save.saved ? `<small class="muted">Draft saved ${shortDate(save.saved.savedOn)} by ${esc(save.saved.savedBy)}</small>` : ""}<button type="button" class="btn" onclick="${save.fn}">Save draft</button>`);
 };
 // What a saved draft keeps: the form as the leader or PM left it, unchecked, in the shape the form opens from.
 function initSnapshot(form, finalize) {
   const data = readInitForm(form, finalize);
-  return { list: data.blocks.map((b, i) => ({ ...b, ...data.shared, tasks: i ? [] : data.tasks, ...(data.pm || {}) })), savedOn: today(), savedBy: ROLES[role] };
+  return { list: data.blocks.map((b, i) => ({ ...b, ...data.shared, tasks: i ? [] : data.tasks, features: i ? [] : data.features, ...(data.pm || {}) })), savedOn: today(), savedBy: ROLES[role] };
 }
 const savedInitDraft = (t, team) => (t.initDrafts || {})[team];
 function saveInitDraft(form, id, team) {
@@ -274,24 +351,28 @@ function saveFinalizeDraft(form, id, iniId) {
 }
 
 /* ---------- Draft (Development leader) ---------- */
-function draftDialog(id, team) {
+// One initialization covers every project on the ticket; the leader adds a project of its own only when it needs one.
+// project: drafting from one project's card starts with that project.
+function draftDialog(id, team, project) {
   const t = findTicket(id), returned = teamInits(t, team).filter((x) => x.status === "Returned"), saved = savedInitDraft(t, team);
-  const start = saved ? saved.list : returned.length ? returned : (draftStartProjects(t).length ? draftStartProjects(t) : [""]).map((p) => (p ? { project: p } : {}));
+  const first = project ? [project] : draftStartProjects(t);
+  const start = saved ? saved.list : returned.length ? returned : (first.length ? first : [""]).map((p) => (p ? { project: p } : {}));
   const note = returned.map((x) => `<p class="sheetreason"><b>Returned by PM:</b> ${esc(x.note || "no reason given")}</p>`).join("");
   openInitForm(`Draft project initialization · ${esc(id)}`, esc(t.title), initSteps(t, start, false).map((s, i) => (i ? s : [s[0], note + s[1], s[2]])), `confirmDraft(this,'${id}','${esc(team)}')`, "Submit to PM", { saved, fn: `saveInitDraft(this.form,'${id}','${esc(team)}')` });
 }
 function confirmDraft(form, id, team) {
   const t = findTicket(id), data = readInitForm(form, false);
   if (initProblemShown(form, data, false) || !okLong(data.tasks)) return;
-  const planned = draftStartProjects(t), named = data.blocks.map((x) => x.project), left = planned.filter((p) => !named.includes(p)), extra = planned.length ? named.filter((p) => !planned.includes(p)) : [];
-  if ((left.length || extra.length) && !confirm(`This draft does not match what the teams recorded.\n${left.length ? "Left out: " + left.join(", ") + "\n" : ""}${extra.length ? "Not on a BA code or in the pick-up: " + extra.join(", ") + "\n" : ""}Submit anyway?`)) return;
+  // A project of the ticket left out is included in this initialization; only a project not on the ticket is a mismatch.
+  const planned = draftStartProjects(t), extra = planned.length ? data.blocks.map((x) => x.project).filter((p) => !planned.includes(p)) : [];
+  if (extra.length && !confirm(`Not on a BA code or in the pick-up: ${extra.join(", ")}\nSubmit anyway?`)) return;
   let n = Math.max(0, ...(t.inits || []).map((x) => Number(x.id.split("-")[2]) || 0));
   const group = `${id}-G${n + 1}`, yes = needTeams(data.shared.needs, "Yes"), unsure = needTeams(data.shared.needs, "Don't know");
   t.inits = (t.inits || []).filter((x) => !(x.team === team && x.status === "Returned"));
   for (const b of data.blocks) {
     const home = (k) => data.blocks.find((x) => x.project === k.project) || data.blocks.find((x) => (x.projects || []).includes(k.project)) || data.blocks[0];
-    const tasks = data.tasks.filter((k) => home(k) === b);
-    t.inits.push({ id: `${id}-${++n}`, team, group, ...b, ...data.shared, charter: charterFromNeeds(data.shared.needs), teams: [...new Set([...yes, ...tasks.map((k) => k.unit)])].filter((x) => x !== "Development"), unsure, tasks, status: "Submitted", by: ROLES[role], submittedOn: today() });
+    const tasks = data.tasks.filter((k) => home(k) === b), features = data.features.filter((f) => home(f) === b);
+    t.inits.push({ id: `${id}-${++n}`, team, group, ...b, ...data.shared, charter: charterFromNeeds(data.shared.needs), teams: [...new Set([...yes, ...tasks.map((k) => k.unit)])].filter((x) => x !== "Development"), unsure, tasks, features, status: "Submitted", by: ROLES[role], submittedOn: today() });
   }
   if (t.initDrafts) delete t.initDrafts[team];
   document.getElementById("dialog").close();
@@ -308,7 +389,7 @@ function confirmFinalize(form, id, iniId) {
   const t = findTicket(id), ini = iniOf(t, iniId), data = readInitForm(form, true);
   if (initProblemShown(form, data, true) || !okLong(data.tasks)) return;
   for (const k of ["dimension", "size", "effort", "effortUnit", "finalizeDraft"]) delete ini[k]; // the old size fields are replaced by the timeline
-  Object.assign(ini, data.blocks[0], data.shared, { tasks: data.tasks.map((k) => ({ ...k, project: (data.blocks[0].projects || []).includes(k.project) ? k.project : ini.project })), charter: data.pm.charter, teams: data.pm.teams, startTeams: data.pm.startTeams.filter((x) => data.pm.teams.includes(x)), unsure: [] });
+  Object.assign(ini, data.blocks[0], data.shared, { tasks: data.tasks.map((k) => ({ ...k, project: (data.blocks[0].projects || []).includes(k.project) ? k.project : ini.project })), features: data.features.map((f) => ({ ...f, project: (data.blocks[0].projects || []).includes(f.project) ? f.project : ini.project })), charter: data.pm.charter, teams: data.pm.teams, startTeams: data.pm.startTeams.filter((x) => data.pm.teams.includes(x)), unsure: [] });
   // The same draft's other projects still waiting take the PM's corrections to the shared sections.
   for (const x of t.inits) if (x !== ini && x.group && x.group === ini.group && x.status === "Submitted") Object.assign(x, data.shared);
   document.getElementById("dialog").close();
@@ -319,6 +400,15 @@ function confirmFinalize(form, id, iniId) {
 }
 
 /* ---------- View ---------- */
+// Each feature or update with its reference and commits, and the tasks under it (the live tasks once created, else the timeline); then the tasks under none.
+function featureTree(t, ini) {
+  const feats = (ini.features || []).map((f) => ({ ...f, project: f.project || ini.project }));
+  if (!feats.length) return '<span class="muted">None listed</span>';
+  const made = db.tasks.filter((x) => x.ticket === t.id && (x.featureInit || x.init) === ini.id), tasks = made.length ? made : ini.tasks || [];
+  const line = (k) => `<li>${esc(k.title)} <small class="muted">${esc(TEAMS[k.unit]?.label || k.unit)}${k.owner ? " · " + esc(k.owner) : ""}${k.status ? " · " + esc(k.status) : ""}</small></li>`;
+  const loose = tasks.filter((k) => !feats.some((f) => sameFeature(f, k.feature)));
+  return `<div class="ftree">${feats.map((f) => { const under = tasks.filter((k) => sameFeature(f, k.feature)); return `<div class="ftnode"><div><code>${esc(featRef(f))}</code> ${pill(f.type || "Feature", f.type === "Update" ? "amber" : "blue")} ${esc(f.title)}${f.project !== ini.project ? ` <small class="muted">${esc(f.project)}</small>` : ""}</div>${commitHistory(featRef(f))}${under.length ? `<ul class="fttasks">${under.map(line).join("")}</ul>` : '<small class="muted">No task under it yet</small>'}</div>`; }).join("")}${loose.length ? `<div class="ftnode"><div class="muted">Not under a feature</div><ul class="fttasks">${loose.map(line).join("")}</ul></div>` : ""}</div>`;
+}
 function viewInit(id, iniId) {
   const t = findTicket(id), ini = iniOf(t, iniId), needs = needsOf(t, ini);
   const row = (k, v) => `<dt>${k}</dt><dd>${v || "—"}</dd>`, pre = (x) => (x ? `<span class="prewrap">${esc(x)}</span>` : "");
@@ -331,6 +421,7 @@ function viewInit(id, iniId) {
     ${row("Development team", table(["Member", "Responsibility"], (ini.devTeam || []).map((r) => [esc(r.name), esc(r.resp)])))}
     ${row("Needs", NEEDS.map(([k, q]) => `${esc(q)}: <b>${esc(needs[k])}</b>`).join("<br>"))}${row("Charter", esc(ini.charterId || ini.charter))}${row("Related teams", esc((ini.teams || []).join(", ")))}${row("Related projects", esc(relatedText(ini)))}
     ${row("Expected dates", `${ini.expStart ? shortDate(ini.expStart) : "PM manages"} → ${ini.expEnd ? shortDate(ini.expEnd) : "no deadline"}`)}${row("Other remark", pre(ini.remark))}
-    ${row("Timeline", table(["No", "Item", "Pred.", "Days", "Start", "Finish"], (ini.tasks || []).map((k, i) => [k.no || i + 1, `${TEAMS[k.unit]?.label || esc(k.unit)}: ${esc(k.title)}${k.owner ? ` <small class="muted">${esc(k.owner)}</small>` : ""}`, k.pred || "—", k.days || "—", k.start ? shortDate(k.start) : "—", k.due ? shortDate(k.due) : "—"])))}
+    ${row("Features and updates", featureTree(t, ini))}
+    ${row("Timeline", table(["No", "Item", "Pred.", "Days", "Start", "Finish"], (ini.tasks || []).map((k, i) => [k.no || i + 1, `${k.feature && (ini.features || []).find((f) => sameFeature(f, k.feature)) ? `<b>${esc(featKey((ini.features || []).find((f) => sameFeature(f, k.feature))))}</b> ` : ""}${TEAMS[k.unit]?.label || esc(k.unit)}: ${esc(k.title)}${k.owner ? ` <small class="muted">${esc(k.owner)}</small>` : ""}`, k.pred || "—", k.days || "—", k.start ? shortDate(k.start) : "—", k.due ? shortDate(k.due) : "—"])))}
     ${row("Drafted by", `${esc(ini.by)}${ini.submittedOn ? ", " + shortDate(ini.submittedOn) : ""}`)}${ini.finalizedOn ? row("Finalized", `${shortDate(ini.finalizedOn)} by ${esc(ini.finalizedBy)}`) : ""}</dl>`);
 }
