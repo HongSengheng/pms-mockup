@@ -110,7 +110,7 @@ flowchart TD
 | Locked while a required dependency is not Completed; a not-required dependency passes on its own dependencies | `waitingFor` [sdlc.js:67-74](../../../js/sdlc.js#L67-L74) | Implemented |
 | Status update: permission `sdlcUpdate` (PM, Coordinator, chiefs, leaders) | `canUpdate` [sdlc.js:51](../../../js/sdlc.js#L51) | Implemented |
 | Members: PM or Coordinator for any activity; a chief for their own bureau's activities | `canAssign` [sdlc.js:53](../../../js/sdlc.js#L53) | Implemented |
-| QA / UAT follows the version's QA requests: a tested beta shows *In Progress*; the final release request's UAT closing completes it. Production follows deployment (Released = Completed, Failed = Blocked). | `fromQaRequest` [sdlc.js:56-64](../../../js/sdlc.js#L56-L64) | Implemented |
+| QA / UAT follows the version's QA requests: it is *In Progress* from the QA Leader's approval of the latest non-beta FQA (or once a beta has been approved), and *Completed* when that request's RQA05 is issued; a beta never completes it. Production follows deployment (Released = Completed, Failed = Blocked). | `fromQaRequest` [sdlc.js:56-64](../../../js/sdlc.js#L56-L64) | Implemented |
 
 Activity statuses: `Not Started`, `In Progress`, `Completed`, `Delayed`, `Blocked`.
 

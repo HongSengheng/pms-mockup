@@ -8,7 +8,7 @@
 
 ### Development team work
 
-Development is the only team that waits for project initialization (`TEAMS.Development.init`). The wait is per project card: a ticket with several projects has one card per project crew, and each card waits only for the initialization that covers its project (see [backlog-action-plan.md](backlog-action-plan.md#one-card-per-project)). Like the other teams it ends with a review by the Dev Leader or the R&D Chief. *Break down* and *Add tasks* open only after the finalize, since every task belongs to one of the initialization's features or updates; a task left unpicked is *Other* (decided 18 Dec 2026).
+Development is the only team that waits for project initialization (`TEAMS.Development.init`). The wait is per project card: a ticket with several projects has one card per project crew, and each card waits only for the initialization that covers its project (see [backlog-action-plan.md](backlog-action-plan.md#one-card-per-project)). Like the other teams it ends with a review by the Dev Leader or the R&D Chief. *Break down* and *Add tasks* open only after the finalize, since every task belongs to one of the initialization's features or updates; a task left unpicked is *Other* (decided 18 Dec 2026). Done on the Development board means the project is ready to request QA; the card carries *＋ FQA03* and *＋ FQA04* from In Progress on, since betas are requested before Done.
 
 ```mermaid
 flowchart TD

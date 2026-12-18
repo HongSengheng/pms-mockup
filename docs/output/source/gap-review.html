@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DICT PMS · Gap review against the flow design</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; color: #1d2b3a; font-size: 10.5pt; }
+  .page { width: 297mm; height: 210mm; padding: 13mm 15mm 11mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  .eyebrow { display: flex; justify-content: space-between; font-size: 8.5pt; font-weight: 700; color: #1f5a85; }
+  h1 { font-size: 25pt; margin: 4mm 0 1mm; color: #14283d; }
+  .sub { color: #4b5d70; margin: 0 0 4mm; font-size: 11pt; }
+  hr { border: 0; border-top: 1px solid #c9d4de; margin: 0 0 5mm; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.4pt; }
+  th { text-align: left; background: #eef3f7; color: #14283d; padding: 2.2mm 3mm; border-bottom: 1px solid #c9d4de; }
+  td { padding: 2mm 3mm; border-bottom: 1px solid #e3e9ef; vertical-align: top; line-height: 1.32; }
+  td.step { font-weight: 700; width: 25%; }
+  td.st { width: 15%; white-space: nowrap; font-weight: 700; }
+  .met { color: #1e7a3c; } .part { color: #a26100; } .gap { color: #b3261e; } .diff { color: #6a3fa0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+  h2 { font-size: 13pt; color: #1f5a85; margin: 0 0 2.5mm; }
+  .box { background: #f3f7fa; border: 1px solid #d6e1ea; border-radius: 3mm; padding: 4mm 5mm; }
+  .box.warn { background: #fff6ea; border-color: #ecc98f; }
+  ol, ul { margin: 0; padding-left: 5mm; }
+  li { margin: 0 0 1.8mm; line-height: 1.35; }
+  li b { color: #14283d; }
+  .verdict { display: flex; gap: 5mm; margin-bottom: 4mm; }
+  .chip { border-radius: 2mm; padding: 2mm 4mm; font-weight: 700; font-size: 10pt; }
+  .chip.met { background: #e6f4ea; } .chip.part { background: #fdf0dc; } .chip.gap { background: #fbe4e2; } .chip.diff { background: #efe7f8; }
+  .foot { position: absolute; left: 15mm; right: 15mm; bottom: 7mm; border-top: 1px solid #c9d4de; padding-top: 2mm; display: flex; justify-content: space-between; font-size: 8pt; color: #4b5d70; }
+  .small { font-size: 9pt; color: #4b5d70; margin-top: 3mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="eyebrow"><span>DICT / PMS GAP REVIEW</span><span>18 DECEMBER 2026</span></div>
+  <h1>Does the PMS meet the flow design?</h1>
+  <p class="sub">The current PMS mockup checked against <i>DICT business flow</i> and <i>DICT PMS system flow</i>, step by step.</p>
+  <hr>
+  <div class="verdict">
+    <span class="chip met">2 met</span><span class="chip part">5 partly met</span><span class="chip diff">1 different rule</span><span class="chip gap">3 gaps</span>
+  </div>
+  <table>
+    <thead><tr><th>Design step</th><th>What the PMS does today</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td class="step">1. PM registers the work</td><td>Incoming requests and Action Plan items, with the DT or plan reference, or a PMS reference</td><td class="st met">Met</td></tr>
+      <tr><td class="step">2. Review and prioritize</td><td>Top Management's decision (approve, defer or reject) recorded by the PM, with history</td><td class="st met">Met</td></tr>
+      <tr><td class="step">Eligible direct R&amp;D update</td><td>The PM can assign Development alone, but there is no step where the PM proposes and the R&amp;D lead confirms</td><td class="st part">Partly met</td></tr>
+      <tr><td class="step">3. BA analysis and sign-offs</td><td>Flow and UI/UX cards, user demo, printed. Who signed (bureaus, Director, external departments) is not recorded.</td><td class="st part">Partly met</td></tr>
+      <tr><td class="step">4. Development start</td><td>Waits only for the finalized project initialization. BA sign-offs and the charter for the version are not checked.</td><td class="st part">Partly met</td></tr>
+      <tr><td class="step">DBR001 database request</td><td>Works, but the route differs: the Deputy Director and the PM sign, and a deputy disagreement goes on to the chief</td><td class="st diff">Different rule</td></tr>
+      <tr><td class="step">5. UAT handoff and QA</td><td>FQA03 or FQA04, the PM approves before QA starts, a retest stays on the same request. The release approval differs (see conflicts).</td><td class="st part">Partly met</td></tr>
+      <tr><td class="step">TRNB, MMB and ITSB at UAT</td><td>The PM starts these teams by hand at any time; they don't appear on their own at UAT</td><td class="st gap">Gap</td></tr>
+      <tr><td class="step">6. Production readiness</td><td>Only the signed RQA05 is checked; the other teams' preparation is not</td><td class="st gap">Gap</td></tr>
+      <tr><td class="step">7. Production deployment</td><td>RQA05 decision (Deputy Director, Director), then deploy, fail or retry. No security clearance, no PM approval, no deployment window or DMB promotion.</td><td class="st part">Partly met</td></tr>
+      <tr><td class="step">8. Handover and closure</td><td>Project sign-off exists. No pilot, no ITSB handover, no separate closure of the original request.</td><td class="st gap">Gap</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Sources: DICT business flow (2 pages) · DICT PMS system flow (5 pages) · PMS mockup as of 18 Dec 2026</span><span>1 / 2</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow"><span>DICT / PMS GAP REVIEW</span><span>DECISIONS AND NEXT STEPS</span></div>
+  <h1>What to decide, then what to build</h1>
+  <p class="sub">Settle the rule conflicts first: they change screens that already exist.</p>
+  <hr>
+  <div class="grid">
+    <div class="box warn">
+      <h2>Rule conflicts: which side is right?</h2>
+      <ol>
+        <li><b>DBR001 route.</b> The design has R&amp;D Chief, DMB intake (assigns an officer), officer, deputy, chief, with no Deputy Director or PM. A deputy disagreement goes back to the officer. A correction keeps the reference, gets a new revision and returns to the same officer. The PMS adds the Deputy Director and the PM, sends a disagreement on to the chief, and restarts the chain on resubmission.</li>
+        <li><b>UAT approval and production approval.</b> The design keeps them apart: a signed FQA05 or UAT decision approves UAT, then the PM and then the Director approve production. The PMS merges them: the signed RQA05 is the production approval.</li>
+        <li><b>FQA04.</b> In the design, the Director signs the FQA04 and that is the UAT approval; QA can test while it is pending. In the PMS, FQA04 follows the FQA03 route and the RQA05.</li>
+        <li><b>FQA05 or RQA05.</b> Is FQA05 in the design the same form as the PMS's RQA05?</li>
+      </ol>
+      <p class="small">Kept as decided in the PMS (the design shows less detail): the full FQA signing route ending with the QA Leader; project sign-off by PM, Deputy Director, then Director.</p>
+    </div>
+    <div class="box">
+      <h2>To build, most important first</h2>
+      <ol>
+        <li><b>Version readiness</b> before Development starts: BA sign-offs for the exact version, the demo, and the charter when required.</li>
+        <li><b>Release prerequisites</b> before deployment: QA pass, signed UAT approval, and the training, video and instruction done.</li>
+        <li><b>Publishing work at UAT:</b> when R&amp;D moves a version to UAT, Training, Media and Instruction see it. They start after QA and UAT approval, unless the PM records an authorized early start.</li>
+        <li><b>Security clearance</b> before the PM approves deployment; a deployment window and DMB database promotion.</li>
+        <li><b>Closing the original request:</b> Top Management and the Business Owner's decision, separate from project sign-off.</li>
+        <li><b>Pilot and ITSB handover</b> as their own records (pilot off by default).</li>
+        <li><b>BA sign-off record:</b> who signed UI and Flow, and the revision rules.</li>
+        <li><b>Direct R&amp;D route:</b> the PM proposes, the R&amp;D lead confirms.</li>
+        <li><b>Smaller items:</b> the DBR001 paper receipt, the PM recording the production result, the three-part version with -beta# and -x#, the Acting Director grant.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot"><span>The design pages are marked "Runtime verification pending"; the PMS reflects decisions made up to 18 Dec 2026.</span><span>2 / 2</span></div>
+</section>
+
+</body>
+</html>

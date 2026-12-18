@@ -45,7 +45,7 @@ QA has nothing to do on a ticket until Development sends it an FQA. Decided on 1
 
 - **The PM can tick QA in *Assign teams*, but cannot start it.** QA joins as *Waiting* with the note *Starts with an FQA request*. There is no *Start now* and no *Reopen* for QA, in *Assign teams* or in the related teams of *Finalize project initialization* (`assignDialog`, `confirmAssign`, `involveRows`, [tickets.js:217-260](../../../js/tickets.js#L217-L260), [tickets.js:741](../../../js/tickets.js#L741)).
 - **The PM's approval of an FQA03 or FQA04 puts the ticket on the QA board.** A Waiting or Done QA team becomes *Open*, and a ticket without QA gets it. The history says which request arrived (`qaArrives`, [requests.js:48](../../../js/requests.js#L48)). The QA Chief then picks it up as on any board.
-- **The QA card lists its FQA requests** that the PM approved, for the card's version, each with its review status: *FQA in review · waiting for QA Leader* (amber), *Returned to Development* (red), *FQA approved · waiting for testers* (green), then the testing stage. A request opens from its row (`cardRequests`, `fqaReview`, [tickets.js:872-900](../../../js/tickets.js#L872-L900)).
+- **The QA card lists its FQA requests** that the PM approved, for the card's version, each with its review status: *FQA in review · waiting for QA Leader* (amber), *Returned to Development* (red), *FQA approved · UAT started · waiting for testers* (green), then the testing stage. A request opens from its row (`cardRequests`, `fqaReview`, [tickets.js:872-900](../../../js/tickets.js#L872-L900)).
 - **Teams after QA only see requests that reached QA.** The QA team's version and projects come from the arrived requests (`qaArrived`, `definedProjects`, [requests.js:46](../../../js/requests.js#L46), [tickets.js:310](../../../js/tickets.js#L310)).
 - Saved data where QA was started without an arrived request goes back to Waiting when it loads.
 
@@ -82,11 +82,11 @@ Decided on 18 Dec 2026: the QA Leader's approval turns the request's items into 
 
 ### Raise a QA request
 
-The Dev Leader or a Dev Member opens *QA request (FQA03)* or *Small update (FQA04)* from Development → Requests. The dialog is a wizard with the paper's sections (`requestDialog`, `saveRequest`, [requestforms.js:99-216](../../../js/requestforms.js#L99-L216)):
+The Dev Leader or a Dev Member opens *QA request (FQA03)* or *Small update (FQA04)* from Development → Requests, or with *＋ FQA03* / *＋ FQA04* on a Development card that is In Progress, In Review or Done. From a card, the ticket and the card's project version come chosen (`qaRequestButtons`, [tickets.js:891](../../../js/tickets.js#L891); `requestDialog`, [requestforms.js:100](../../../js/requestforms.js#L100)). The dialog is a wizard with the paper's sections (`requestDialog`, `saveRequest`, [requestforms.js:99-216](../../../js/requestforms.js#L99-L216)):
 
 | Step | Field | Rule |
 |---|---|---|
-| Request | Ticket | One where Development is In Progress, In Review or Done |
+| Request | Ticket | One where Development, or one of its project cards, is In Progress, In Review or Done (`REQUEST_FROM`, [requests.js:121](../../../js/requests.js#L121)) |
 | | Project / Version | From the ticket's projects |
 | | Build (FQA03) | *Release* (the version's whole scope) or *Beta* (part of the scope, tested early); the dialog says which beta number it will be |
 | | UAT deployment reference | Required, e.g. IDS-UAT-0412 (Infrastructure Deployment System) |
@@ -134,13 +134,13 @@ flowchart TD
   subgraph RC["Receiving side (QA)"]
     B1["Ticket on the QA board:<br/>card shows the FQA and its review status"]
     R3{"QA Leader receives,<br/>reviews and approves?"}
-    B2["One QA task per item"]
+    B2["UAT opens;<br/>one QA task per item"]
   end
   subgraph QAT["QA Leader / QA Chief and testers"]
     Q1["Assign a tester per item<br/>(task owner); start UAT"]
     T1["Record Pass or Fail per item<br/>(task In Progress)"]
     Q2{"Verify results"}
-    R5["Complete and issue the RQA05<br/>(from the request or the QA card);<br/>tasks Done"]
+    R5["Complete and issue the RQA05<br/>(from the request or the QA card);<br/>UAT closes, tasks Done"]
   end
   subgraph MG["On paper"]
     M1["RQA05 signed: QA Chief →<br/>Deputy Director covering QA → Director"]
@@ -182,7 +182,7 @@ stateDiagram-v2
   confirm --> confirm: next signer in the chain
   confirm --> returned: returned, or rejected (comment)
   returned --> confirm: Development resubmits (chain starts again)
-  confirm --> forwarded: QA Leader approves (QA tasks created)
+  confirm --> forwarded: QA Leader approves (UAT opens, QA tasks created)
   forwarded --> testing: QA Leader assigns testers
   testing --> verify: Tester sends results
   verify --> fix: QA Leader verifies, some Fail
@@ -203,7 +203,7 @@ While a request is in `confirm`, its status reads *Waiting for* the current sign
 
 **One RQA05 per FQA.** Each FQA03 or FQA04 has its own report, numbered from the request (FQA03-2026-029 → RQA05-2026-029); a version with betas has one RQA05 per beta and one for the final release.
 
-When every item passes, QA completes the RQA05 in a dialog and issuing it closes UAT (`rqa05Dialog`, `saveRqa05`, [rqa05.js:51-121](../../../js/rqa05.js#L51-L121)). The QA Leader or QA Chief issues it from the request page or, decided on 18 Dec 2026, with *Issue RQA05 · 〈request〉* on the ticket's QA card in any column, Done included. Issued from the card, it returns to the board (`rqa05Ready`, `rqa05Buttons`, `issueRqa05From`, [tickets.js:881-893](../../../js/tickets.js#L881-L893)).
+When every item passes, QA completes the RQA05 in a dialog and issuing it closes UAT (`rqa05Dialog`, `saveRqa05`, [rqa05.js:51-121](../../../js/rqa05.js#L51-L121)). The QA Leader or QA Chief issues it from the request page or, decided on 18 Dec 2026, with *Issue RQA05 · 〈request〉* on the ticket's QA card in any column, Done included. Issued from the card, it returns to the board. A QA card in Done also opens each RQA05 already issued for its FQAs (`rqa05Ready`, `rqa05Buttons`, `issueRqa05From`, [tickets.js:882-897](../../../js/tickets.js#L882-L897)).
 
 It follows the paper V1.1.1: the reference letter (the FQA03 number, date and requester), test lead, priority, request type, tested from–to, testing hours, the overall result and grade, the parts deployed, the functions tested; technical and legal risk; 12 documents (adds the Testing Report); transactions total and pass, bugs by Low / Minor / Major / Critical with a pie chart; and each function's tester, result, grade and comment. *Print RQA05* prints it with the signature boxes of the QA Bureau Chief, the Deputy Director in charge and the Director (`printRqa05`, [rqa05.js:122](../../../js/rqa05.js#L122)).
 
@@ -239,7 +239,7 @@ It follows the paper V1.1.1: the reference letter (the FQA03 number, date and re
 | Production approval for FQA03 and FQA04 is the paper RQA05. The PM records the Deputy Director's and the Director's decisions with the dates they signed (not in the future, not before the RQA05 was issued, Director not before the Deputy Director) and a reference. A Deputy Director who does not approve stops it before the Director; *Not approved* needs the reason written on the RQA05. | `qaDecide` [workflows.js:236](../../../js/workflows.js#L236) | Implemented |
 | A failed deployment needs a reason | `qaDeployFail` [workflows.js:258](../../../js/workflows.js#L258) | Implemented |
 | Every step goes to the request's log and the ticket's history | `qaMove`, `reqLog` | Implemented |
-| The request drives the version's QA / UAT and Production Deployment activities | `fromQaRequest` [sdlc.js](../../../js/sdlc.js) | Implemented |
+| The request drives the version's QA / UAT and Production Deployment activities. UAT opens when the QA Leader approves the FQA and closes when the RQA05 is issued (decided 18 Dec 2026) | `fromQaRequest` [sdlc.js:56-66](../../../js/sdlc.js#L56-L66) | Implemented |
 | The current step shows in the Work Package of the signer (the named officer for deputy steps) | [myturn.js](../../../js/myturn.js) | Implemented |
 
 ### Defects

@@ -68,7 +68,11 @@ See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-co
 | QA tasks | The QA Leader's approval makes one QA task per item; it follows the item's tester, result and verification. Hand-made QA tasks go under a requested item or *Other* ([qa-uat.md](business-processes/qa-uat.md#qa-tasks)) |
 | RQA05 | One per FQA. Dates and hours come from the QA tasks and submitted timesheets; the print has one IV.2 block per tester. *Issue RQA05* is also on the QA card ([qa-uat.md](business-processes/qa-uat.md#the-rqa05-result-report)) |
 | Features | An initialization needs at least one feature or update, and every timeline task one of them. *Break down* opens only after the finalize; a Development task left unpicked is *Other*. Task cards and the Task List show what each task belongs to ([project-management.md](business-processes/project-management.md#project-initialization)) |
-| Sample data | Every FQA is on a ticket and tests features of its version: betas a part, the final release all, FQA04 the updates. New tickets AP-038 to AP-042; AP-035 has its initialization; TSK-004 is on AP-031 |
+| Development card | *＋ FQA03* and *＋ FQA04* on cards In Progress, In Review or Done, with the ticket and project version chosen; a ticket counts when one project card qualifies |
+| Done labels | Each board says what Done means: Development ready to request QA; QA testing finished and RQA05 ready to issue; DB ERD handed to Development; Training given; video and instruction finalized; Deployment rolled out ([backlog-action-plan.md](business-processes/backlog-action-plan.md)) |
+| UAT activity | Opens when the QA Leader approves the FQA, closes when the RQA05 is issued. A Done QA card opens its issued RQA05s |
+| Current flow PDFs | [docs/output](../output/) has the current design as a business flow (2 pages) and a system flow (5 pages), in the format of the target flow design; their sources, and the gap review's, are in [docs/output/source](../output/source/) |
+| Sample data | AP-039's QA card is Done with FQA04-2026-044 ready for its RQA05. Every FQA is on a ticket and tests features of its version: betas a part, the final release all, FQA04 the updates. New tickets AP-038 to AP-042; AP-035 has its initialization; TSK-004 is on AP-031 |
 
 ## What changed since 16 Dec 2026
 

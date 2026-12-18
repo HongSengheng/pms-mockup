@@ -201,7 +201,22 @@ Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:861]
 
 - **Tickets**: one card per ticket, or **one card per project crew** when the team picked up several projects (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
 - **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:1041-1073](../../../js/tickets.js#L1041-L1073)). A late task shows *late* on its due date. A Development or QA task shows what it belongs to: its feature or update, the FQA item it tests, or *Other*; the Task List shows the same (`belongChip`, [tickets.js:964](../../../js/tickets.js#L964)).
-- **QA cards** also list the ticket's FQA requests that reached QA, each with its review status, and carry *Issue RQA05 · 〈request〉* when a request's testing is finished ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
+- **QA cards** also list the ticket's FQA requests that reached QA, each with its review status, and carry *Issue RQA05 · 〈request〉* when a request's testing is finished; a Done QA card also opens the RQA05s already issued ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
+- **Development cards** In Progress, In Review or Done carry *＋ FQA03* and *＋ FQA04* for the Dev Leader and Dev Members ([qa-uat.md](qa-uat.md#raise-a-qa-request)).
+
+**What Done means.** Decided 18 Dec 2026, shown under each board's Done column (`DONE_MEANS`, [tickets.js:910](../../../js/tickets.js#L910)). The labels state the team's agreement; only BA's is enforced by the steps (the last step is *Mark it printed and done*).
+
+| Team | Done means |
+|---|---|
+| Business Analyst | The document is printed |
+| Development | The project is ready to request QA. UAT opens when the QA Leader receives and approves the request. |
+| Database Management | The ERD is finalized and handed to the Development team |
+| Quality Assurance | Testing is finished: the RQA05 is ready to issue. UAT closes once the RQA05 is issued. |
+| Training | The training was given to the users |
+| Media | The video is finalized with Training and management |
+| Instruction | The instruction is finalized with management |
+| Deployment | It is rolled out to production |
+| Security Assurance | Not defined yet |
 
 Filters: All, Waiting on me, Late, Critical & High. A card shows the priority, Khmer and English titles, due date, crew, tasks done with the average %, documents collected and the latest remark. Cards can be dragged or moved with their button. A drop runs the same rule as the button (`dropCard`, [tickets.js:1117](../../../js/tickets.js#L1117)).
 
