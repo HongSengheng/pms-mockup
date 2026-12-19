@@ -124,7 +124,7 @@ Business Analyst, Development, Database, Quality Assurance, Security Assurance, 
 
 - **Board** (Tickets and Tasks views), **Task List**, **Documents**, **Project List**, **Label List**, **Timesheet**.
 - **Extra tabs:** Development has *Requests* and *Build & Deploy*; Database has *DB Requests*; Quality Assurance has *QA Requests & UAT*.
-- **Figures:** waiting for pick-up, in progress, overdue (tickets and tasks), done this month.
+- **Figures:** waiting for pick-up (picked up on [Assign Teams](backlog-action-plan.md#assign-teams-page)), in progress, overdue (tickets and tasks), done this month.
 
 The team boards are not tied to the SDLC activities (W1). **Status: Implemented; link to activities Missing.**
 

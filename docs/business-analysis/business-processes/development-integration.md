@@ -40,7 +40,18 @@ flowchart TD
 
 ### DB requests (DBR001)
 
-Development (the Dev Leader or a Dev Member) uses DBR001 V1.9 for all DB work: create or update the data structure, run a script, fix data, or create a database or user. It is signed by the same chain as the QA forms (decided 17 Dec 2026): the project's **R&D deputy chief**, the **R&D Chief**, the **Deputy Director** covering Development (approves or rejects in the system), the **PM** (final review), then on the DB side the **DB Leader** (receives), the project's **DB deputy chief** (agrees or disagrees) and the **DB Chief**, who approves with a priority (Normal, Urgent, Emergency) and assigns the officer and due date. See [qa-uat.md](qa-uat.md#who-signs-a-request) for the rules of the chain.
+Development (the Dev Leader or a Dev Member) uses DBR001 V1.9 for all DB work: create or update the data structure, run a script, fix data, or create a database or user. Its route was decided on 19 Dec 2026 and differs from the QA forms (`chainOf`, [requests.js:31](../../../js/requests.js#L31)):
+
+| # | Side | Signer | Does |
+|---|---|---|---|
+| — | Requesting | **Developer** (Dev Leader or Dev Member) | Raises it |
+| 1 | Requesting | **R&D Chief** | Confirm |
+| 2 | Requesting | **PM** | Approve to send it to the DB team, or reject |
+| 3 | Receiving (DMB) | **DB officer**: any DB Member or the DB Leader | Review and receive, signed by name |
+| 4 | Receiving | **DB deputy chief** of the project | Agree or disagree; a disagreement needs a comment and goes on to the chief. Skipped when the project has none. |
+| 5 | Receiving | **DB Chief** | Approve with a priority (Normal, Urgent, Emergency) and assign the officer and due date, or reject |
+
+There is no R&D deputy chief, Deputy Director or DB Leader step on DBR001. The DB Chief's officer list starts on the officer who received it. A rejection (PM, DB Chief) or a return sends it back to Development. Saved requests moved over when they loaded: one waiting for the R&D deputy chief now waits for the R&D Chief, one waiting for the Deputy Director for the PM, and a Deputy Director's rejection counts as the PM's (`upgradeRequests`, [requestforms.js:383](../../../js/requestforms.js#L383)). The printed DBR001 is unchanged: the officer, deputy chief and chief boxes on page 2.
 
 ```mermaid
 flowchart TD
@@ -51,11 +62,11 @@ flowchart TD
     L3["Cancel"]
   end
   subgraph RQ["Requesting side"]
-    F1["R&D deputy chief → R&D Chief confirm"]
-    F2{"Deputy Director, then PM:<br/>approve or reject"}
+    F1["R&D Chief confirms"]
+    F2{"PM: approve or reject"}
   end
   subgraph DB["DB side"]
-    R1["DB Leader receives"]
+    R1["DB officer reviews and receives"]
     R2["DB deputy chief agrees or disagrees<br/>(goes on to the chief either way)"]
     C1{"DB Chief: priority,<br/>approve and assign, or reject"}
     D1["Assigned officer records<br/>the result and the date"]
@@ -74,14 +85,14 @@ flowchart TD
 | Request types: Create new structure, Update structure, Run script, Data fix, Create database or user, Other; environments DEV, UAT, Production | `DB_REQUEST_TYPES` [requestforms.js:24](../../../js/requestforms.js#L24), `ENVIRONMENTS` [requests.js:17](../../../js/requests.js#L17) | Implemented |
 | Raised only for tickets where Development is In Progress, In Review or Done | `requestTickets` [requests.js:99](../../../js/requests.js#L99) | Implemented |
 | Needed-by date cannot be in the past; subject and reason are required | `saveRequest` [requestforms.js:162](../../../js/requestforms.js#L162) | Implemented |
-| Signed in turn; a project without a deputy chief skips that step; reject or return sends it back to Development | `chainOf`, `saveReqSign`, `reqReturn` [requests.js:30-185](../../../js/requests.js#L30-L185) | Implemented |
-| The DB Chief's approval needs the officer and due date; the officer, the DB Leader or the Chief records the result | `saveReqSign`, `dbDone` [requests.js:142](../../../js/requests.js#L142) | Implemented |
+| Signed in turn: R&D Chief → PM → DB officer → DB deputy chief → DB Chief; a project without a DB deputy chief skips that step; reject or return sends it back to Development | `chainOf`, `saveReqSign`, `reqReturn` [requests.js:31-260](../../../js/requests.js#L31-L260) | Implemented |
+| The DB officer signs by name; the DB Chief's approval needs the officer and due date (starting on the officer who received it); the officer, the DB Leader or the Chief records the result | `saveReqSign`, `reqSignDialog`, `dbDone` | Implemented |
 | Statuses: Waiting for (each signer, with the named deputy), Assigned, Returned, Done, Cancelled; late when past the due date | `signWait`, `dbTone` | Implemented |
 | Printed as the paper DBR001: requester and system on page 1, the DB side on page 2, with the recorded signatures | `printRequest` [requestforms.js:267](../../../js/requestforms.js#L267) | Implemented |
 | Each step is written to the ticket's history and the audit log | `reqLog`, `logAdmin` | Implemented |
 | Open DB requests show in Work Package (Requests) and as a note on the sign-off review | [myturn.js](../../../js/myturn.js), `signoffCheck` [signoff.js](../../../js/signoff.js) | Implemented |
 
-Sample requests cover each case: one waiting at each signer, the DB deputy chief disagreeing, rejections by the DB Chief and by the Deputy Director, assigned, done and cancelled.
+Sample requests cover each case: one waiting at each signer, the DB deputy chief disagreeing, rejections by the DB Chief and by the PM, assigned, done and cancelled.
 
 Development → *Requests* lists what Development has asked the DB team and QA for (`devRequestsTab`, [requests.js:278](../../../js/requests.js#L278)).
 

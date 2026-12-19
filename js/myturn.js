@@ -33,8 +33,8 @@ function myTurnItems() {
   if (allowed("decide")) {
     db.actions.filter((a) => a.status === "Draft").forEach((a) => add("Decisions", ["pm", ...DIRECTOR_ROLES], a.id, "Record management's approval of this action", show("status", a.status), registeredOn(a), "Record decision", `decideDialog('actions','${a.id}')`));
     db.unplanned.filter((u) => /Pending Director|Deferred/.test(u.decision)).forEach((u) => add("Decisions", ["pm", ...DIRECTOR_ROLES], u.id, u.decision === "Deferred" ? "Record the new decision when management decides" : "Record management's decision on this request", show("decision", u.decision), u.decision === "Deferred" ? u.decisionOn : u.requestedOn || registeredOn(u), "Record decision", `decideDialog('unplanned','${u.id}')`));
-    for (const r of db.qaRequests) if (r.step === "closed" && !r.keptAsTest && r.decision?.outcome !== "Not approved")
-      add("Decisions", ["pm", ...DIRECTOR_ROLES], r.id, isBeta(r) ? `Deploy the beta of ${esc(r.version)} (record the signed ${esc(r.report?.id || "RQA05")}) or keep it as a test build` : `Record the signed ${esc(r.report?.id || "RQA05")}: management's decision on the production release of ${esc(r.version)}`, status("Pending Approval"), r.report?.on, "Open", `openQaRequest('${r.id}')`);
+    for (const r of db.qaRequests) if (r.step === "closed" && !r.keptAsTest && prodStage(r))
+      add("Decisions", ["pm", ...DIRECTOR_ROLES], r.id, `${isBeta(r) ? `Beta of ${esc(r.version)}: record the ${prodStage(r).label.replace(/^(?!UAT)./, (c) => c.toLowerCase())}, or keep it as a test build` : `Record the ${prodStage(r).label.replace(/^(?!UAT)./, (c) => c.toLowerCase())} for the production release of ${esc(r.version)}`} (after ${esc(r.report?.id || "the RQA05")})`, status("Pending Approval"), r.report?.on, "Open", `openQaRequest('${r.id}')`);
   }
   // Charters: the PM records the Deputy Director's and the Director's signatures (the PM's own is under Initialization & charters).
   for (const c of db.charters) { const n = nextSigner(c); if (n && n.key !== "pm" && canSign(c)) add("Decisions", n.key === "deputy" ? ["pm", "deputy"] : ["pm", "director"], c.id, `Record the ${n.label}'s signature on the charter for ${esc(c.version)}`, show("status", c.status), Object.values(signsOf(c)).map((g) => g.on).sort().pop(), "Record signature", `openCharter('${c.id}')`); }
@@ -90,7 +90,7 @@ function myTurnItems() {
   // A request being signed: the signer whose turn it is (a deputy chief only for the bureaus they manage).
   const signTurn = (r, what) => {
     const s = stepOf(r);
-    if (s && canSignStep(s)) add("Requests", stepRoles(s), r.id, `${s.key === "recv" ? (s.approve ? "Review (approve or reject)" : "Receive") : s.agree ? "Agree or disagree on" : s.key === "pm" ? "Final review (approve or reject) of" : s.approve ? "Approve or reject" : "Confirm"} ${what}`, pill(signWait(s), "amber"), Object.values(r.confirms || {}).map((c) => c.on).sort().at(-1) || r.requestedOn, s.key === "recv" ? "Receive" : s.agree || s.approve ? "Decide" : "Confirm", isQaForm(r) ? `openQaRequest('${r.id}')` : `reqSignDialog('${r.id}')`, r.priority === "Emergency" ? "Critical" : r.priority === "Urgent" ? "High" : "");
+    if (s && canSignStep(s)) add("Requests", stepRoles(s), r.id, `${s.key === "recv" ? (s.approve ? "Review (approve or reject)" : "Receive") : s.agree ? "Agree or disagree on" : s.key === "pm" ? (r.qaRejected ? "Rejected by the QA Leader: send back to QA or return to Development:" : "Review (approve or reject)") : s.approve ? "Approve or reject" : "Confirm"} ${what}`, pill(signWait(s), "amber"), Object.values(r.confirms || {}).map((c) => c.on).sort().at(-1) || r.requestedOn, s.key === "recv" ? "Receive" : s.agree || s.approve ? "Decide" : "Confirm", isQaForm(r) ? `openQaRequest('${r.id}')` : `reqSignDialog('${r.id}')`, r.priority === "Emergency" ? "Critical" : r.priority === "Urgent" ? "High" : "");
   };
   for (const r of db.qaRequests) {
     if (r.step === "confirm") { signTurn(r, `${r.form} ${isBeta(r) ? betaName(r) + " " : ""}for ${esc(r.version)}`); continue; }
@@ -125,6 +125,11 @@ function myTurnItems() {
     const name = vName(v), released = db.qaRequests.some((r) => r.version === name && r.step === "released" && !isBeta(r));
     const ts = ticketsFor("", name), ticketsDone = ts.length && ts.every((t) => t.status === "Completed");
     if ((released || ticketsDone) && !db.signoffs.some((s) => s.version === name)) add("Follow-up", PM_ROLES, v.id, `Prepare the sign-off for ${esc(name)}`, ticketsDone ? `${ts.length} ticket${ts.length > 1 ? "s" : ""} completed` : status("Released"), "", "Prepare sign-off", `prepareSignoff('${esc(name)}')`);
+  }
+  // FQA03 approved by the QA Leader with required documents still missing: the PM collects them (Document Tracking → Required for FQA).
+  for (const r of db.qaRequests.filter((x) => qaDocsDue(x) && !["released", "failed"].includes(x.step) && !x.keptAsTest)) {
+    const tickets = [...new Set([r.ticket, ...versionTickets(r.version)])], miss = (r.requiredDocs || []).filter((d) => fqaDocState(r.version, d, tickets).state === "Missing");
+    if (miss.length) add("Follow-up", PM_ROLES, r.id, `Collect ${miss.length} missing document${miss.length === 1 ? "" : "s"} for ${esc(r.version)}: ${esc(miss.join(", "))}`, pill("Missing", "red"), r.confirms.recv.on, "Open list", `ui.tab.docs='Required for FQA';ui.fqaDocs={project:${esc(JSON.stringify(versionNamed(r.version)?.project || ""))},state:'Not ready',open:true};go('documents')`);
   }
   db.documents.filter((d) => d.status === "Missing").forEach((d) => add("Follow-up", PM_ROLES, d.id, `Collect ${esc(d.title || d.type)} (${esc(d.code || d.version || d.ticket || "—")})`, show("status", d.status), d.updatedOn, "Open", "go('documents')"));
   db.risks.filter((r) => r.status === "Open" && r.severity === "High").forEach((r) => add("Follow-up", ["pm", ...DIRECTOR_ROLES], r.id, `Resolve risk: ${esc(r.title)}`, show("severity", r.severity), "", "Open", `openVersion('${versionId(r.version)}')`));

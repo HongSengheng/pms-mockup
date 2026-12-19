@@ -43,6 +43,8 @@ Action statuses: `Draft`, `Approved`, `In Progress`, `Completed`, `On Hold`. A D
 
 Fields ([pages.js:421](../../../js/pages.js#L421)): title (KH and EN), DT number, requesting unit (external units DAGA, DSMT, DLT, internal bureaus, or a typed unit), requested date, responsible bureau(s), Deputy Director(s), reason (Security issue, Regulatory change, Production incident, Other), priority, planned and actual dates, decision, status after approval, impact and reference documents.
 
+**Reference documents** (changed 19 Dec 2026). Each one has a type (MoM, DT or Change Request), a title and an uploaded file. The system stores the file on the share drive in the ticket's folder, `P:\DICT-DEV-PROJECT-MANAGEMENT\Unplanned Requests\〈id〉 〈title〉\` (Action Plans for an Action Plan item), and keeps the path. Picking a file fills an empty title from the file name. A document without a type, a title or an uploaded file is refused (`refRow`, `refPicked`, `refFolder`, [pages.js:871-918](../../../js/pages.js#L871-L918)).
+
 ```mermaid
 flowchart TD
   S(["Urgent or new work"]) --> U1
@@ -68,9 +70,9 @@ Decision values: `Pending Director`, `Approved`, `Rejected`, `Deferred`. The sta
 
 ### 3. Assign SDLC teams to a ticket
 
-The PM opens *Assign teams* on an approved ticket (`assignDialog`, [tickets.js:213-229](../../../js/tickets.js#L213-L229)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment (the same order everywhere: menu, role picker, Trace). An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
+The PM opens *Assign teams* on an approved ticket, from the ticket or from the [Assign Teams page](#assign-teams-page) (`assignDialog`, [tickets.js:217](../../../js/tickets.js#L217)). Any of the nine teams can be ticked: Business Analyst, Development, Database Management, Quality Assurance, Security Assurance, Training, Media, Instruction and Deployment (the same order everywhere: menu, role picker, Trace). An *SDLC* box ticks all of them. For each team the PM chooses **Start now** (sent to its chief) or leaves it waiting.
 
-**Quality Assurance is the exception** (decided 18 Dec 2026). The PM can tick it, but it has no *Start now* and no *Reopen*: it waits, with the note *Starts with an FQA request*, until the PM approves an FQA03 or FQA04 for the ticket. That approval opens it for the QA Chief ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
+**Quality Assurance is the exception** (decided 18 Dec 2026). The PM can tick it, but it has no *Start now* and no *Reopen*: it waits, with the note *Starts with an FQA request*, until the Deputy Director approves an FQA03 or FQA04 for the ticket (changed 19 Dec 2026; it was the PM's approval). That approval opens it for the QA Chief ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
 
 ```mermaid
 flowchart TD
@@ -86,7 +88,7 @@ flowchart TD
     S2["Team added as Waiting<br/>History: waits for the PM"]
     S3["Team removed<br/>History: Removed"]
     S4["Ticket → In Progress<br/>when any team is not Waiting"]
-    S5["Work Package: pick-up for<br/>the team's chief"]
+    S5["Assign Teams → To pick up,<br/>and Work Package, for the team's chief"]
   end
   P1 --> P2
   P2 -->|"Tick + Start now"| S1
@@ -97,7 +99,7 @@ flowchart TD
   C -.->|"after Done"| P4 --> S1
 ```
 
-Rules from `confirmAssign` ([tickets.js:234-259](../../../js/tickets.js#L234-L259)):
+Rules from `confirmAssign` ([tickets.js:241](../../../js/tickets.js#L241)):
 
 - A team that is Assigned, In Progress or In Review cannot be removed.
 - A Done team can be reopened; it goes back to Open. QA is not reopened by hand: the next approved FQA reopens it.
@@ -105,9 +107,26 @@ Rules from `confirmAssign` ([tickets.js:234-259](../../../js/tickets.js#L234-L25
 
 **Status: Implemented.**
 
+### Assign Teams page
+
+Added 19 Dec 2026. *Initiation & Planning → Assign Teams* is the one place where the PM assigns teams and where each chief picks up their team (`assignPage`, `assignCell`, `initDocLinks`, [tickets.js:1579-1623](../../../js/tickets.js#L1579-L1623)). It replaced the pick-up cards on the team boards. The PM, the Coordinator, the Director, the Deputy Directors, the chiefs and the deputy chiefs have the menu.
+
+| Tab | Shows |
+|---|---|
+| To assign | Approved tickets with no team yet |
+| To pick up | Teams that are Open: a chief sees only their own teams; everyone else sees every Open team |
+| Working | Tickets with a team picked up and not yet Done |
+| All | Every approved ticket |
+
+Each row has the ticket (id, priority, *Unplanned* for an unplanned request, and for the PM *Assign teams* or *Change teams*), the title with links to the ticket's project initialization (*View init*), replaced by its charter once it has one, and one column per team. A team cell shows the team's status, with *Pick up* for the chief while it is Open and *Edit* while the chief can still change the crew (`canEditPick`, [tickets.js:523](../../../js/tickets.js#L523)). Both open the pick-up dialog in section 4.
+
+The team boards show only teams that have been picked up. When tickets wait for pick-up, the board shows a notice with the count and a link to *Pick up on Assign Teams* ([tickets.js:954](../../../js/tickets.js#L954)). Work Package and Trace still offer the pick-up.
+
+**Status: Implemented.**
+
 ### 4. Chief picks up the team and chooses the crew per project
 
-The chief of the team's bureau opens *Pick up* (`pickDialog`, [tickets.js:349](../../../js/tickets.js#L349)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
+The chief of the team's bureau opens *Pick up* on the [Assign Teams page](#assign-teams-page) (`pickDialog`, [tickets.js:356](../../../js/tickets.js#L356)). The ticket summary is on the left. On the right is **one block per project the ticket touches**, each with its own crew. Business Analyst is different: it picks up per BA code ([business-analysis.md](business-analysis.md)).
 
 ```mermaid
 flowchart TD
@@ -145,7 +164,7 @@ flowchart TD
 | Roles | Each officer is *Not on it*, *Member*, *Co-lead* or *Project lead*. One project lead is required, there is at most one co-lead, and one member can be marked **P** (main focus). A new lead moves the old lead to Co-lead when that place is free, else to Member. A new co-lead moves the old one to Member. | `crewList`, `crewRole` [tickets.js:263](../../../js/tickets.js#L263), [tickets.js:377](../../../js/tickets.js#L377) |
 | Who is listed | The team's own leader and members first. The bureau's other officers are one click away (*Show n other officers*) and are searched too. Directors and the PM staff are not listed. A search box appears when there are more than four officers; anyone already given a role stays visible. | `crewMore`, `crewFilter` [tickets.js:276](../../../js/tickets.js#L276), [roster.js:176](../../../js/roster.js#L176) |
 | Fill order | The project's saved team (Project Detail → *Teams on this project*), else empty. The saved team is the only place a project's lead is kept. A note says where it came from. A crew the chief has edited is never overwritten when the project changes. | `prefillProject`, `markProjectLead` [roster.js:132](../../../js/roster.js#L132), [roster.js:182](../../../js/roster.js#L182) |
-| Save | One crew per project and version (`crews`). The ticket-level leader, co-lead and members are kept as a summary. The same project and version twice is refused. With several blocks every block needs a project. A single block with no project saves one crew for the whole ticket, for a ticket whose project is not known yet. | `confirmPick` [tickets.js:437](../../../js/tickets.js#L437) |
+| Save | One crew per project and version (`crews`). The ticket-level leader, co-lead and members are kept as a summary. The same project and version twice is refused. With several blocks every block needs a project. A single block with no project saves one crew for the whole ticket, for a ticket whose project is not known yet. | `confirmPick` [tickets.js:444](../../../js/tickets.js#L444) |
 | Project lead is not Team Leader | *Project lead* is a label for one project. It does not change what the person may do; permissions follow the account role. | [actors-and-roles.md](../actors-and-roles.md#project-lead-and-team-leader) |
 
 | Step | Actor | Detail | Evidence |
@@ -157,7 +176,7 @@ flowchart TD
 
 #### Edit pick-up: change the crew after pick-up
 
-After pick-up the chief can still change who works on the ticket: someone leaves or goes on leave, the work touches another project, or BA needs another code. *Edit pick-up* is on the ticket's card on the team board (the first card only, for BA) and beside the team in Trace ([tickets.js:848](../../../js/tickets.js#L848), [tickets.js:1424](../../../js/tickets.js#L1424)). It opens the same dialog filled with what was saved (`pickDialog(id, team, true)`, `fillPickEdit` [tickets.js:349](../../../js/tickets.js#L349), [tickets.js:526](../../../js/tickets.js#L526)). Team leaders and members do not see it: they ask their chief. For BA that is the R&D Chief.
+After pick-up the chief can still change who works on the ticket: someone leaves or goes on leave, the work touches another project, or BA needs another code. *Edit* is in the team's cell on the [Assign Teams page](#assign-teams-page) and beside the team in Trace; it is no longer on the board cards (changed 19 Dec 2026). It opens the same dialog filled with what was saved (`pickDialog(id, team, true)`, `fillPickEdit` [tickets.js:356](../../../js/tickets.js#L356), [tickets.js:533](../../../js/tickets.js#L533)). Team leaders and members do not see it: they ask their chief. For BA that is the R&D Chief.
 
 ```mermaid
 flowchart TD
@@ -182,14 +201,14 @@ flowchart TD
 
 | Rule | Detail | Evidence |
 |---|---|---|
-| Who and when | The team's chief, while the team is Assigned, In Progress or In Review. Not after Done. | `canEditPick` [tickets.js:516](../../../js/tickets.js#L516) |
-| Administrator after Done | The administrator can also edit a Done team's pick-up, as a lock override. The dialog warns that the team is Done; the history entry reads *&lt;team&gt;: pick-up changed (admin override, team was Done)*. | `pickOverride` [tickets.js:515](../../../js/tickets.js#L515) |
-| Status stays | The team's status does not go back to Assigned. For BA, a Flow or UI/UX card that exists keeps its progress; a new code's cards start as Assigned. | `confirmPick` [tickets.js:437](../../../js/tickets.js#L437) |
-| BA codes without stages | A BA code saved as one card, before Flow and UI/UX stages existed (for example AP-026), stays one card: the stage boxes are hidden, a note says why, and no Flow code is asked for. | `fillPickEdit` [tickets.js:526](../../../js/tickets.js#L526) |
-| Started BA codes | A BA code whose card has started, or that has tasks, keeps its code, project and stages; its people can change. A shared Flow keeps its code once started. | `fillPickEdit` [tickets.js:526](../../../js/tickets.js#L526) |
-| What cannot be removed | A BA code or card that has started or has tasks; a project with tasks on the ticket; a person who still owns open tasks on it. The message lists the tasks to reassign or cancel first. | `pickEditProblem` [tickets.js:567](../../../js/tickets.js#L567) |
+| Who and when | The team's chief, while the team is Assigned, In Progress or In Review. Not after Done. | `canEditPick` [tickets.js:523](../../../js/tickets.js#L523) |
+| Administrator after Done | The administrator can also edit a Done team's pick-up, as a lock override. The dialog warns that the team is Done; the history entry reads *&lt;team&gt;: pick-up changed (admin override, team was Done)*. | `pickOverride` [tickets.js:522](../../../js/tickets.js#L522) |
+| Status stays | The team's status does not go back to Assigned. For BA, a Flow or UI/UX card that exists keeps its progress; a new code's cards start as Assigned. | `confirmPick` [tickets.js:444](../../../js/tickets.js#L444) |
+| BA codes without stages | A BA code saved as one card, before Flow and UI/UX stages existed (for example AP-026), stays one card: the stage boxes are hidden, a note says why, and no Flow code is asked for. | `fillPickEdit` [tickets.js:533](../../../js/tickets.js#L533) |
+| Started BA codes | A BA code whose card has started, or that has tasks, keeps its code, project and stages; its people can change. A shared Flow keeps its code once started. | `fillPickEdit` [tickets.js:533](../../../js/tickets.js#L533) |
+| What cannot be removed | A BA code or card that has started or has tasks; a project with tasks on the ticket; a person who still owns open tasks on it. The message lists the tasks to reassign or cancel first. | `pickEditProblem` [tickets.js:574](../../../js/tickets.js#L574) |
 | BA codes stay unique | The ticket's own codes and Flow codes are not counted as taken by another ticket. | `confirmPick` |
-| History | One entry, *&lt;team&gt;: pick-up changed*, with what changed, for example "Human Resource System v1.0.0: project lead Officer G → Officer L, Officer G project lead → co-lead". Saving with no change adds nothing. | `pickChanges` [tickets.js:586](../../../js/tickets.js#L586) |
+| History | One entry, *&lt;team&gt;: pick-up changed*, with what changed, for example "Human Resource System v1.0.0: project lead Officer G → Officer L, Officer G project lead → co-lead". Saving with no change adds nothing. | `pickChanges` [tickets.js:593](../../../js/tickets.js#L593) |
 
 **Status: Implemented.**
 
@@ -197,9 +216,9 @@ A ticket's projects are never typed in. They come from what the teams recorded: 
 
 ### 5. The team works the ticket on its board
 
-Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:861](../../../js/tickets.js#L861)):
+Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:912](../../../js/tickets.js#L912)):
 
-- **Tickets**: one card per ticket, or **one card per project crew** when the team picked up several projects (per BA code or stream for BA), in columns Waiting for pick-up, Assigned, In progress, In review, Done in the last 30 days.
+- **Tickets**: one card per ticket, or **one card per project crew** when the team picked up several projects (per BA code or stream for BA), in columns Assigned, In progress, In review, Done in the last 30 days. A team still waiting for pick-up is not on the board: it is on the [Assign Teams page](#assign-teams-page).
 - **Tasks**: one lane per ticket, its tasks in columns Not started, In progress, Blocked, In review, Done (`TASK_COLS`, `taskBoard`, [tickets.js:1041-1073](../../../js/tickets.js#L1041-L1073)). A late task shows *late* on its due date. A Development or QA task shows what it belongs to: its feature or update, the FQA item it tests, or *Other*; the Task List shows the same (`belongChip`, [tickets.js:964](../../../js/tickets.js#L964)).
 - **QA cards** also list the ticket's FQA requests that reached QA, each with its review status, and carry *Issue RQA05 · 〈request〉* when a request's testing is finished; a Done QA card also opens the RQA05s already issued ([qa-uat.md](qa-uat.md#the-ticket-on-the-qa-board)).
 - **Development cards** In Progress, In Review or Done carry *＋ FQA03* and *＋ FQA04* for the Dev Leader and Dev Members ([qa-uat.md](qa-uat.md#raise-a-qa-request)).
@@ -263,10 +282,10 @@ Team assignment states ([tickets.js:25](../../../js/tickets.js#L25)):
 stateDiagram-v2
   [*] --> Waiting: PM assigns, not started
   [*] --> Open: PM assigns with Start now (not QA)
-  Waiting --> Open: PM starts the team (QA - the PM approves an FQA)
+  Waiting --> Open: PM starts the team (QA - the Deputy Director approves an FQA)
   Waiting --> [*]: PM removes the team
   Open --> [*]: PM removes the team
-  Open --> Assigned: Chief picks up and chooses the crew
+  Open --> Assigned: Chief picks up on Assign Teams
   Assigned --> InProgress: Start work (or the first task starts)
   InProgress --> InReview: Send for review
   InReview --> Done: Leader or chief completes the review
@@ -299,7 +318,7 @@ stateDiagram-v2
 
 ### 7. Work Package and Trace
 
-**Work Package** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Meetings, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#my-turn).
+**Work Package** lists every step where it is the selected role's turn to act, most urgent first, then the newest ([myturn.js](../../../js/myturn.js)). It has tabs: Decisions, Tickets & teams, Initialization & charters, Requests, Meetings, Timesheets and Follow-up. The menu shows the count, and the Dashboard shows the first six. See [reporting.md](reporting.md#work-package).
 
 **Trace** opens the whole journey of one ticket (`traceReference`, [tickets.js:1452-1486](../../../js/tickets.js#L1452-L1486)):
 

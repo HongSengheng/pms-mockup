@@ -78,7 +78,8 @@ db.qaRequests ||= [
 ];
 // Every case of the QA route, added to saved data too. fill / fillWith: as for DB_SAMPLES (requests.js).
 const qaSampleReport = (id, on, items, paper) => ({ id, on, by: "QA Chief A", items: items.map((i) => ({ id: i.id, name: i.name, tester: i.tester, attempts: [...i.attempts], result: i.result })), ...(paper ? { paper } : {}) });
-const signedRqa05 = (ddOn, dirOn, ref, note = "") => ({ outcome: "Approved", by: "Deputy Director, Director", on: dirOn, dd: { by: "Deputy Director B", outcome: "Approved", on: ddOn, comment: "" }, dir: { by: "Director", outcome: "Approved", on: dirOn, comment: note }, ref, note, recordedBy: "Project Manager", recordedOn: dirOn });
+// Production approval (user, 19 Dec 2026): the UAT decision, then the PM's approval, then the Director's (recorded by the PM).
+const signedRqa05 = (uatOn, dirOn, ref, note = "") => ({ outcome: "Approved", by: "PM, Director", on: dirOn, uat: { by: "Business owner", outcome: "Accepted", on: uatOn, comment: "" }, pm: { by: "Project Manager", outcome: "Approved", on: uatOn, comment: "" }, dir: { by: "Director", outcome: "Approved", on: dirOn, comment: note }, ref, note, recordedBy: "Project Manager", recordedOn: dirOn });
 const qaSample = (o) => ({ build: "Release", ticket: "", requestedBy: "Officer A", decision: null, approvalDoc: "", failReason: "", at: "", fill: "", log: [], ...o });
 const QA_SAMPLES = (() => {
   const pass = (id, name, tester, attempts = ["#1 Pass"]) => qaItem(id, name, tester, "Pass", attempts, true);
@@ -101,9 +102,13 @@ const QA_SAMPLES = (() => {
     // Returned to Development: by the QA Leader on receipt, and after the Deputy Director rejected it.
     qaSample({ id: "FQA04-2026-039", form: "FQA04", ticket: "AP-039", version: "Tax Certificate Management System v1.7", requestedOn: "2026-12-09", neededBy: "2026-12-12", note: "Certificate title wording", step: "returned", fill: "recv", ref: "IDS-UAT-0417", reason: "The UAT link IDS-UAT-0417 does not open; redeploy and send again", returnedBy: "QA Leader", returnedOn: "2026-12-10",
       items: [qaItem("I-01", "Certificate title (KH)", "", "Not Tested")], log: [["10 Dec 2026, 09:10", "QA Leader", "Returned to Development: the UAT link IDS-UAT-0417 does not open"]] }),
-    qaSample({ id: "FQA04-2026-040", form: "FQA04", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-12-12", neededBy: "2026-12-15", note: "Leave type names", step: "returned", fill: "pm", ref: "IDS-UAT-0418",
+    qaSample({ id: "FQA04-2026-040", form: "FQA04", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-12-12", neededBy: "2026-12-15", note: "Leave type names", step: "returned", fill: "recv", ref: "IDS-UAT-0418",
       fillWith: { dd: { outcome: "Rejected", comment: "Put it in the release request FQA03-2026-031 instead of a separate update" } }, reason: "Rejected: Put it in the release request FQA03-2026-031 instead of a separate update", returnedBy: "Deputy Director", returnedOn: "2026-12-13",
       items: [qaItem("I-01", "Leave type names (KH)", "", "Not Tested")], log: [["13 Dec 2026, 15:00", "Deputy Director A", "Rejected: put it in FQA03-2026-031"]] }),
+    // Rejected by the QA Leader: back with the PM, who sends it back to QA or returns it to Development (19 Dec 2026).
+    qaSample({ id: "FQA04-2026-032", form: "FQA04", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", requestedOn: "2026-12-16", neededBy: "2026-12-22", note: "Wording of the report buttons", step: "confirm", at: "pm", fill: "recv", ref: "IDS-UAT-0427",
+      fillWith: { recv: { by: "QA Leader", outcome: "Rejected", comment: "The test account on IDS-UAT-0427 has no report rights" } }, qaRejected: { by: "QA Leader", on: "2026-12-18", comment: "The test account on IDS-UAT-0427 has no report rights" },
+      items: [qaItem("I-01", "Report button labels (KH)", "", "Not Tested")], log: [["18 Dec 2026, 10:20", "QA Leader", "Rejected, back to the PM: the test account on IDS-UAT-0427 has no report rights"], ["16 Dec 2026, 11:00", "Dev Leader", "Sent FQA04 for signatures. UAT reference: IDS-UAT-0427"]] }),
     // In QA: waiting for testers, fixing, waiting for verification.
     qaSample({ id: "FQA03-2026-041", form: "FQA03", build: "Beta", betaNo: 1, missing: "Profile and payment history screens", ticket: "AP-038", version: "GDT HomeTax / Cambodia Tax Administration System (Web) v2.1", requestedOn: "2026-12-12", neededBy: "2026-12-22", note: "Sign-in and monthly return", step: "forwarded", ref: "IDS-UAT-0420",
       items: [qaItem("I-01", "Taxpayer sign-in", "", "Not Tested"), qaItem("I-02", "File a monthly return", "", "Not Tested")], log: [["16 Dec 2026, 10:00", "QA Leader", "Reviewed and approved; QA assigns the testers"]] }),
@@ -121,8 +126,8 @@ const QA_SAMPLES = (() => {
     qaSample({ id: "FQA03-2026-045", form: "FQA03", build: "Beta", betaNo: 1, missing: "Payroll inputs", ticket: "AP-031", version: "Human Resource System v1.0.0", requestedOn: "2026-11-20", neededBy: "2026-11-27", note: "Staff records only", step: "closed", ref: "IDS-UAT-0401", items: i45,
       report: { ...qaSampleReport("RQA05-2026-045", "2026-11-27", i45), beta: true }, log: [["27 Nov 2026, 15:00", "QA Chief A", "Verified all Pass and closed UAT. RQA05-2026-045 issued for the beta build"]] }),
     qaSample({ id: "FQA03-2026-043", form: "FQA03", ticket: "AP-041", version: "Tax on Income - ToI e-Filing (Admin) v1.0", requestedOn: "2026-11-10", neededBy: "2026-11-20", note: "Admin screens", step: "closed", ref: "IDS-UAT-0395", items: i43, report: qaSampleReport("RQA05-2026-043", "2026-11-19", i43),
-      decision: { outcome: "Not approved", by: "Deputy Director B", on: "2026-11-21", dd: { by: "Deputy Director B", outcome: "Not approved", on: "2026-11-21", comment: "The project is on hold; deploy it when it restarts" }, ref: "", note: "The project is on hold; deploy it when it restarts", recordedBy: "Project Manager", recordedOn: "2026-11-22" },
-      log: [["22 Nov 2026, 09:00", "Project Manager", "Recorded the signed RQA05-2026-043: Deputy Director B not approved; the project is on hold"]] }),
+      decision: { outcome: "Not approved", by: "Project Manager", on: "2026-11-21", uat: { by: "Business owner", outcome: "Accepted", on: "2026-11-20", comment: "" }, pm: { by: "Project Manager", outcome: "Not approved", on: "2026-11-21", comment: "The project is on hold; deploy it when it restarts" }, ref: "", note: "The project is on hold; deploy it when it restarts", recordedBy: "Project Manager", recordedOn: "2026-11-21" },
+      log: [["21 Nov 2026, 09:00", "Project Manager", "Production approval: the PM did not approve; the project is on hold"], ["20 Nov 2026, 15:00", "Project Manager", "UAT decision recorded: accepted by the Business owner"]] }),
     // Approved, deploying, failed and released.
     qaSample({ id: "FQA04-2026-038", form: "FQA04", ticket: "AP-040", version: "Receiving Payment System v1.2", requestedOn: "2026-12-01", neededBy: "2026-12-05", note: "Receipt wording for card payments", step: "approved", ref: "IDS-UAT-0421", items: i38,
       report: qaSampleReport("RQA05-2026-038", "2026-12-04", i38), decision: signedRqa05("2026-12-08", "2026-12-10", "DT 2026/1288"),
@@ -230,23 +235,61 @@ function qaKeepBeta() {
   qa.log.unshift([now(), ROLES[role], "Kept the beta as a test build: no deployment"]);
   logAdmin(`${qa.id} kept as a test build`, currentPage);
 }
-// The result report (RQA05, for FQA03 and FQA04 alike) is signed on paper: the QA Chief, the Deputy Director covering
-// Quality Assurance, then the Director. Once it is signed, the PM records both decisions and the dates they signed.
-// It goes to production only if both approve. A Deputy Director who does not approve stops it before the Director.
+// Production approval (user, 19 Dec 2026), after the RQA05 is issued, in three steps:
+//   1. UAT decision: did the users accept the UAT? The PM records it with the date and who decided.
+//   2. PM approval for production: the PM approves or not, in the system.
+//   3. Director approval: signed on paper; the PM records the decision and the date.
+// It goes to production only when all three say yes. A "no" at any step stops it there, with the reason.
+const PROD_STAGES = [
+  { key: "uat", label: "UAT decision", yes: "Accepted", no: "Not accepted", by: "Business owner" },
+  { key: "pm", label: "PM approval for production", yes: "Approved", no: "Not approved", by: "Project Manager" },
+  { key: "dir", label: "Director approval", yes: "Approved", no: "Not approved", by: "Director" },
+];
+const prodStage = (r) => (r.decision?.outcome ? null : PROD_STAGES.find((x) => !r.decision?.[x.key]));
 function qaDecide(form) {
-  const dd = { by: ddOf("Quality Assurance") || "Deputy Director", outcome: form.dd_outcome.value, on: form.dd_on.value, comment: "" };
-  const dir = dd.outcome === "Approved" ? { by: "Director", outcome: form.dir_outcome.value, on: form.dir_on.value, comment: "" } : null;
-  const note = form.note.value.trim(), ref = form.ref.value.trim(), paper = qa.report?.id || "RQA05";
-  if (!dd.on || dd.on > today() || (dir && (!dir.on || dir.on > today()))) return alert("Enter the date each one signed. It cannot be in the future.");
-  if (qa.report && dd.on < qa.report.on) return alert(`The Deputy Director cannot sign before ${paper} was issued (${shortDate(qa.report.on)}).`);
-  if (dir && dir.on < dd.on) return alert("The Director signs after the Deputy Director.");
-  const outcome = dd.outcome === "Approved" && dir?.outcome === "Approved" ? "Approved" : "Not approved";
-  if (outcome !== "Approved" && !note) return alert(`Give the reason written on ${paper}.`);
-  (dir || dd).comment = note;
-  qa.decision = { outcome, by: dir ? "Deputy Director, Director" : dd.by, on: (dir || dd).on, dd, ...(dir ? { dir } : {}), ref, note, recordedBy: ROLES[role], recordedOn: today() };
-  const line = `${dd.by} ${dd.outcome.toLowerCase()} on ${shortDate(dd.on)}${dir ? `, Director ${dir.outcome.toLowerCase()} on ${shortDate(dir.on)}` : ""}${ref ? " · " + ref : ""}${note ? " — " + note : ""}`;
-  logAdmin(`Recorded the signed ${paper} for ${qa.id}: ${line}`, currentPage);
-  qaMove(outcome === "Approved" ? "approved" : "closed", `Recorded the signed ${paper}: ${line}`);
+  const st = prodStage(qa);
+  if (!st) return;
+  if (st.key === "pm" && !["pm", "admin"].includes(role)) return alert("The PM approves the release for production.");
+  const outcome = form.outcome.value, on = form.on.value, note = form.note.value.trim(), ref = form.ref.value.trim();
+  const by = st.key === "uat" ? form.by.value.trim() || st.by : st.key === "pm" ? actingAs() || st.by : st.by;
+  if (!on || on > today()) return alert("Enter the date it was decided. It cannot be in the future.");
+  const prev = PROD_STAGES.slice(0, PROD_STAGES.indexOf(st)).map((x) => qa.decision?.[x.key]).filter(Boolean).pop();
+  if (qa.report && on < qa.report.on) return alert(`It cannot be decided before ${qa.report.id} was issued (${shortDate(qa.report.on)}).`);
+  if (prev && on < prev.on) return alert(`The ${st.label.replace(/^(?!UAT)./, (c) => c.toLowerCase())} comes after ${shortDate(prev.on)}.`);
+  if (outcome !== st.yes && !note) return alert("Give the reason.");
+  qa.decision = { ...(qa.decision || {}), [st.key]: { by, outcome, on, comment: note }, recordedBy: ROLES[role], recordedOn: today() };
+  if (ref) qa.decision.ref = ref;
+  const line = `${st.label}: ${by} ${outcome.toLowerCase()} on ${shortDate(on)}${ref ? " · " + ref : ""}${note ? " — " + note : ""}`;
+  if (st.key !== "dir" || outcome !== st.yes) addHistory(qa.ticket, `${qa.id}: ${st.label.replace(/^(?!UAT)./, (c) => c.toLowerCase())}`, line);
+  if (outcome !== st.yes) {
+    Object.assign(qa.decision, { outcome: "Not approved", by, on, note });
+    logAdmin(`${qa.id}: ${line}`, currentPage);
+    return qaMove("closed", line);
+  }
+  if (st.key === "dir") {
+    Object.assign(qa.decision, { outcome: "Approved", by: "PM, Director", on, note: note || qa.decision.note || "" });
+    logAdmin(`${qa.id}: ${line}`, currentPage);
+    return qaMove("approved", line);
+  }
+  logAdmin(`${qa.id}: ${line}`, currentPage);
+  qaMove("closed", line);
+}
+// The production approval so far, and the form for the next step (the PM records all three).
+function qaDecisionForm() {
+  const d = qa.decision || {}, st = prodStage(qa);
+  const done = PROD_STAGES.filter((x) => d[x.key]).map((x) => `<li>${x.label}: <b>${esc(d[x.key].outcome)}</b> · ${esc(d[x.key].by)}, ${shortDate(d[x.key].on)}${d[x.key].comment ? ` · ${esc(d[x.key].comment)}` : ""}</li>`).join("");
+  const steps = `<p class="muted">Production approval after ${esc(qa.report?.id || "the RQA05")}: ${PROD_STAGES.map((x) => (d[x.key] ? `${x.label} ✓` : x === st ? `<b>${x.label}</b>` : x.label)).join(" → ")}</p>${done ? `<ul class="plain">${done}</ul>` : ""}`;
+  if (!st) return steps;
+  if (!allowed("decide") || (st.key === "pm" && !["pm", "admin"].includes(role))) return steps + `<p class="muted">Waiting for the ${st.label.replace(/^(?!UAT)./, (c) => c.toLowerCase())}${st.key === "pm" ? "" : "; the PM records it"}.</p>`;
+  const chips = [st.yes, st.no].map((v, i) => `<label class="chip"><input type="radio" name="outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("");
+  const hint = { uat: "Record whether the users accepted the UAT, who decided and when.", pm: "Approve the release for production, or say why not.", dir: `The Director signs on paper. Record the Director's decision and the date signed.` }[st.key];
+  return steps + `<form class="recform" onsubmit="event.preventDefault();qaDecide(this)"><p class="muted">${hint}</p>
+    <div class="formgrid"><div class="field"><label>${st.label} <b class="req">*</b></label><div class="chips">${chips}</div></div>
+    <div class="field"><label>Date <b class="req">*</b></label><input type="date" name="on" max="${today()}" value="${today()}"></div>
+    ${st.key === "uat" ? `<div class="field"><label>Decided by <b class="req">*</b></label><input name="by" value="${st.by}"></div>` : ""}
+    <div class="field wide"><label>Reference <em>optional</em></label><input name="ref" placeholder="${st.key === "dir" ? "DT 2026/1201 · scanned approval on the share drive" : "Meeting minutes, letter"}"></div>
+    <div class="field wide"><label>Instructions or reason <em>required if not ${st.yes.toLowerCase()}</em></label><textarea name="note" rows="2"></textarea></div></div>
+    <button class="btn primary">Record the ${st.label.replace(/^(?!UAT)./, (c) => c.toLowerCase())}</button></form>`;
 }
 const qaDecisionText = () => qa.decision?.outcome ? `${esc(qa.decision.by)}, ${shortDate(qa.decision.on)}${qa.decision.ref ? " · " + esc(qa.decision.ref) : ""}` : "";
 function qaUpload() {
@@ -271,7 +314,7 @@ function qaActions() {
         only(["devlead", "devmember"], button("Revise the form and resubmit", `requestDialog('${qa.form}','${qa.id}')`, true));
     case "confirm": {
       const s = stepOf(qa);
-      return `<p>${confirmChain(qa)}</p>` + (canSignStep(s) ? `${button(s.key === "recv" && !s.approve ? "Receive" : s.key === "pm" ? "Final review" : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${button("Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
+      return `<p>${confirmChain(qa)}</p>` + (canSignStep(s) ? `${button(s.key === "recv" && !s.approve ? "Receive" : s.key === "pm" ? (qa.qaRejected ? "Decide" : "Review") : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${s.key === "pm" && qa.qaRejected ? "" : button(s.key === "recv" ? "Return to the PM" : "Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
     }
     case "forwarded":
       return only(["qalead", "qachief"],
@@ -286,16 +329,8 @@ function qaActions() {
     case "closed":
       if (isBeta(qa) && qa.keptAsTest) return `<div class="notice">Kept as a test build on ${shortDate(qa.keptAsTest)}: not deployed. The Development Leader sends a release request (FQA03) when the whole scope is ready.</div>`;
       return (isBeta(qa) ? `<div class="notice">Beta build: part of the version's scope. Deploy it only if management approves deploying this beta; otherwise keep it as a test build.</div>` +
-        (allowed("decide") ? `<p>${button("Keep as test build (no deployment)", "qaKeepBeta()")}</p>` : "") : "") +(qa.decision?.outcome === "Not approved" ? `<div class="notice">Management did not approve the release (${qaDecisionText()}): ${esc(qa.decision.note)}</div>` : "") +
-        (allowed("decide") ? `<form class="recform" onsubmit="event.preventDefault();qaDecide(this)" onchange="this.querySelectorAll('.dirpart').forEach((x)=>x.hidden=this.dd_outcome.value!=='Approved')">
-        <p class="muted">QA prints ${esc(qa.report?.id || "the RQA05")} and takes it for signature: the QA Chief, the Deputy Director${ddOf("Quality Assurance") ? ` (${esc(ddOf("Quality Assurance"))})` : ""}, then the Director. Once the paper is signed, record what they decided and the dates they signed.</p>
-        <div class="formgrid"><div class="field"><label>Deputy Director <b class="req">*</b></label><div class="chips">${["Approved", "Not approved"].map((v, i) => `<label class="chip"><input type="radio" name="dd_outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("")}</div></div>
-        <div class="field"><label>Date signed <b class="req">*</b></label><input type="date" name="dd_on" max="${today()}" value="${today()}"></div>
-        <div class="field dirpart"><label>Director <b class="req">*</b></label><div class="chips">${["Approved", "Not approved"].map((v, i) => `<label class="chip"><input type="radio" name="dir_outcome" value="${v}" ${i ? "" : "checked"}><span>${v}</span></label>`).join("")}</div></div>
-        <div class="field dirpart"><label>Date signed <b class="req">*</b></label><input type="date" name="dir_on" max="${today()}" value="${today()}"></div>
-        <div class="field wide"><label>Reference <em>optional</em></label><input name="ref" placeholder="DT 2026/1201 · scanned RQA05 on the share drive"></div>
-        <div class="field wide"><label>Instructions or reason <em>required if not approved</em></label><textarea name="note" rows="2"></textarea></div></div>
-        <button class="btn primary">Record the signed RQA05</button></form>` : `<p class="muted">Waiting for the RQA05 to be signed on paper; the PM then records the decision.</p>`);
+        (allowed("decide") ? `<p>${button("Keep as test build (no deployment)", "qaKeepBeta()")}</p>` : "") : "") +(qa.decision?.outcome === "Not approved" ? `<div class="notice">The release was not approved (${qaDecisionText()}): ${esc(qa.decision.note)}</div>` : "") +
+        qaDecisionForm();
     case "approved":
       return only(["deploy", "deplead"], button("Start production deployment", "qaMove('deploying','Production deployment started')", true));
     case "deploying":
@@ -316,7 +351,7 @@ function qaPage() {
   const at = qa.step === "confirm" ? 1 + chain.findIndex((x) => x.key === qa.at) : { draft: 0, returned: 0, rejected: 0, forwarded: base, testing: base, fix: base, verify: base + 1, closed: base + 3, approved: base + 4, deploying: base + 4, failed: base + 4, released: base + 5 }[qa.step];
   const requestStatus = qa.step === "confirm" ? qaStage(qa) : { draft: "Draft", returned: "Returned to Development", rejected: "Rejected" }[qa.step] || "Forwarded to QA";
   const uat = { forwarded: "Awaiting QA", testing: "Testing In Progress", fix: "Retest Required", verify: "Awaiting QA Leader Verification" }[qa.step] || (at >= base + 2 ? "UAT Closed" : "Not Started");
-  const prod = qa.keptAsTest ? "Not deployed (test build)" : { closed: qa.decision?.outcome === "Not approved" ? "Not approved" : "Pending Approval from Management", approved: "Approved", deploying: "Deploying", released: "Released", failed: "Failed" }[qa.step] || "Not Started";
+  const prod = qa.keptAsTest ? "Not deployed (test build)" : { closed: qa.decision?.outcome === "Not approved" ? "Not approved" : `Pending ${prodStage(qa)?.label || "approval"}`, approved: "Approved", deploying: "Deploying", released: "Released", failed: "Failed" }[qa.step] || "Not Started";
   // Unverified results are visible to QA only.
   const qaSide = ["admin", "tester", "qalead", "qachief"].includes(role);
   const rows = scope().map((i) => {
@@ -386,7 +421,7 @@ const REPORTS = {
       ...db.actions.filter((a) => a.status === "Draft").map((a) => [a.id, `Approval of ${esc(a.titleEn || a.title)}`, "Management decision", "—"]),
       ...db.charters.filter((c) => nextSigner(c)).map((c) => [`<a class="link" onclick="openCharter('${c.id}')">${c.id}</a>`, `Charter for ${esc(c.version)}`, nextSigner(c).label + (nextSigner(c).key === "pm" ? " (to finish and sign)" : ""), Object.values(signsOf(c)).map((g) => g.on).sort().pop() ? shortDate(Object.values(signsOf(c)).map((g) => g.on).sort().pop()) : "—"]),
       ...db.signoffs.filter((x) => nextSigner(x)).map((x) => [`<a class="link" onclick="openSignoff('${x.id}')">${x.id}</a>`, `Sign-off of ${esc(x.version)}`, nextSigner(x).label + (nextSigner(x).key === "pm" && signoffCheck(x).notDone.length ? " (tickets not completed)" : ""), Object.values(signsOf(x)).map((g) => g.on).sort().pop() ? shortDate(Object.values(signsOf(x)).map((g) => g.on).sort().pop()) : "—"]),
-      ...db.qaRequests.filter((r) => r.step === "closed" && !r.keptAsTest && r.decision?.outcome !== "Not approved").map((r) => [`<a class="link" onclick="openQaRequest('${r.id}')">${r.id}</a>`, `Production release of ${esc(r.version)} (${buildName(r)})`, "Management decision", r.report?.on ? shortDate(r.report.on) : "—"])]],
+      ...db.qaRequests.filter((r) => r.step === "closed" && !r.keptAsTest && prodStage(r)).map((r) => [`<a class="link" onclick="openQaRequest('${r.id}')">${r.id}</a>`, `Production release of ${esc(r.version)} (${buildName(r)})`, prodStage(r)?.label || "Production approval", r.report?.on ? shortDate(r.report.on) : "—"])]],
   "QA & Releases": () => ["Every build sent to QA: Beta 1, Beta 2 … then the final release, with its result report.",
     ["Version", "Build", "Request", "Requested", "Stage", "Result report"],
     db.versions.flatMap((v) => buildsOf(vName(v)).map((r) => [versionLinkCell(v), buildName(r), `<a class="link" onclick="openQaRequest('${r.id}')">${r.id}</a>`, shortDate(r.requestedOn), status(qaStage(r)), r.report?.id || "—"]))],

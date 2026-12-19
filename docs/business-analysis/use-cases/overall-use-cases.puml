@@ -42,7 +42,7 @@ rectangle "DICT-PMS" {
     usecase "Register Action Plan item\nor Unplanned Request" as UC_REG
     usecase "Record management decision\n(who, date, reference)" as UC_DEC
     usecase "Assign SDLC teams" as UC_ASG
-    usecase "Pick up ticket\nand choose crew" as UC_PICK
+    usecase "Assign Teams page:\npick up ticket and choose crew" as UC_PICK
     usecase "Work the ticket on the board:\none card per project, tasks, %, review" as UC_WORK
     usecase "Trace a ticket" as UC_TRACE
     usecase "Act on Work Package" as UC_TURN
@@ -66,7 +66,7 @@ rectangle "DICT-PMS" {
   }
 
   package "Release & Handover" {
-    usecase "Record the signed RQA05\n(production approval)" as UC_PAPR
+    usecase "Record production approval:\nUAT decision → PM → Director" as UC_PAPR
     usecase "Deploy to production" as UC_PROD
     usecase "Prepare and review sign-off" as UC_SO
   }
@@ -125,8 +125,7 @@ TL --> UC_RSIGN
 CH --> UC_DEP
 PM --> UC_DEP
 DC --> UC_WORK
-DIR ..> UC_PAPR : signs RQA05;\nrecorded by PM
-DD ..> UC_PAPR : signs RQA05;\nrecorded by PM
+DIR ..> UC_PAPR : approves;\nrecorded by PM
 
 CH --> UC_PICK
 CH --> UC_WORK

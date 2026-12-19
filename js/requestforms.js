@@ -27,12 +27,28 @@ const dbTick = (type) => (/^Create/.test(type) ? "Create New" : /Update|Run scri
 /* ---------- Filled in from the records ---------- */
 const versionNamed = (name) => db.versions.find((v) => vName(v) === name);
 const projectRecordOf = (name) => { if (!name) return undefined; const v = versionNamed(name); return db.projects.find((p) => p.name === (v ? v.project : name.replace(/ v[\d.]+.*$/, ""))); };
+// Where one FQA03 document stands for a version (user, 19 Dec 2026). A document filed on the version counts first; one with no
+// version counts only through the version's own tickets. The Project Charter also comes from the Project Charter register:
+// approved with its signed copy stored = collected, approved = soft copy. "Not required" is said on the document.
+const FQA_DOC_STATES = ["Missing", "Soft copy only", "Collected", "Not required"];
+const versionTickets = (version) => [...new Set([...allInits().filter(({ ini }) => `${ini.project} ${ini.version}` === version).map(({ t }) => t.id), ...db.qaRequests.filter((r) => r.version === version).map((r) => r.ticket)].filter(Boolean))];
+function fqaDocState(version, type, tickets = versionTickets(version)) {
+  const docs = db.documents.filter((x) => x.type === type);
+  const d = docs.find((x) => x.version === version && x.status !== "Missing") || docs.find((x) => !x.version && tickets.includes(x.ticket) && x.status !== "Missing")
+    || docs.find((x) => x.version === version) || docs.find((x) => !x.version && tickets.includes(x.ticket));
+  const v = versionNamed(version), c = type === "Project Charter" && v && charterFor(v);
+  if (c && c.status === "Approved by Management" && (!d || d.status !== "Collected")) return { state: c.file ? "Collected" : "Soft copy only", charter: c, doc: d, note: `${c.id} approved${c.file ? ", signed copy stored" : ""}` };
+  if (!d) return { state: "Missing", charter: c || null, note: c ? `${c.id}: ${c.status}` : "" };
+  const state = d.status === "Not required" ? "Not required" : d.status === "Collected" ? "Collected" : d.link || d.status === "Collected (soft copy only)" ? "Soft copy only" : "Missing";
+  return { state, doc: d, charter: c || null, note: `${d.id} · ${d.title || d.type}` };
+}
 function paperDefaults(form, t, version) {
   const v = versionNamed(version), p = projectRecordOf(version), c = v && charterFor(v);
   const first = v && /^v?1(\.0)*$/.test(v.version); // a first release (v1.0, v1.0.0) is a new system
+  const tickets = [...new Set([...(t ? [t.id] : []), ...versionTickets(version)])];
   const docs = Object.fromEntries(QA_DOCS.map((type) => {
-    const d = db.documents.find((x) => x.type === type && (x.version === version || (x.ticket && x.ticket === t?.id)));
-    return [type, { soft: !!d && (!!d.link || /^Collected/.test(d.status)), hard: !!d && d.status === "Collected", comment: d ? `${d.id} · ${d.title}` : "" }];
+    const x = fqaDocState(version, type, tickets);
+    return [type, { soft: ["Soft copy only", "Collected"].includes(x.state), hard: x.state === "Collected", comment: x.state === "Not required" ? `Not required${x.doc?.comment ? ": " + x.doc.comment : ""}` : x.state === "Missing" ? "" : x.note }];
   }));
   return {
     type: first ? "New System or App" : t?.id.startsWith("UP") ? "Fixed Bugs" : "New Features",
@@ -225,6 +241,7 @@ function paperPanel(r) {
       ["Changes", (p.changes || []).map((c) => `${esc(c.from)} → ${esc(c.to)}`).join("<br>")]]
     : [["Type", esc(p.type)], ["Scope", `<span class="prewrap">${esc(p.scope)}</span>`], ["User types", `<span class="prewrap">${esc(p.users)}</span>`], ["Parts to deploy", parts + (p.store ? " · store review asked" : "")], ["Reason for the change", esc(p.reason)],
       ["Risk", [p.assess?.length && `Assessed by ${esc(p.assess.join(", "))}`, p.tech?.length && `Technical: ${esc(p.tech.join("; "))}`, p.legal?.length && `Legal: ${esc(p.legal.join(", "))}`].filter(Boolean).join("<br>") || "None ticked"],
+      ["Required documents", (r.requiredDocs || []).length ? `${r.requiredDocs.map((d) => { const x = fqaDocState(r.version, d, [...new Set([r.ticket, ...versionTickets(r.version)])]); return `${esc(d)} ${pill(x.state, FQA_STATE_PILL[x.state])}`; }).join("<br>")}<small class="en">Ticked by ${esc(r.requiredDocsBy || "")} on ${shortDate(r.requiredDocsOn || "")}${qaDocsDue(r) ? "" : ". They show in Document Tracking → Required for FQA once the QA Leader approves"}</small>` : '<span class="muted">The R&amp;D deputy chief ticks them when confirming</span>'],
       ["Documents", QA_DOCS.filter((d) => p.docs?.[d]?.soft || p.docs?.[d]?.hard).map((d) => `${esc(d)} (${[p.docs[d].soft && "soft", p.docs[d].hard && "hard"].filter(Boolean).join(" + ")})`).join(", ") || "None"]];
   return `<section class="panel"><div class="panelhead"><h3>${formTag(r.form)} Request form</h3><div>${button("Print form", `printRequest('${r.id}')`)}</div></div>
     <dl class="pteam">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}<dt>Signatures</dt><dd>${confirmChain(r)}</dd></dl></section>`;
@@ -289,7 +306,7 @@ function printDbr001(r) {
     psDecision("សម្រាប់មន្ត្រីការិយាល័យគ្រប់គ្រងទិន្នន័យ", "Officer of Database Management Bureau", c.recv, { outcomes: ["Received"] }) +
     psDecision("សម្រាប់អនុប្រធានការិយាល័យគ្រប់គ្រងទិន្នន័យ", "Deputy Chief of Database Management Bureau", c.tdeputy, { outcomes: ["Agree", "Disagree"] }) +
     psDecision("សម្រាប់ប្រធានការិយាល័យគ្រប់គ្រងទិន្នន័យ", "Chief of Database Management Bureau", c.tchief, { priority: true }) +
-    psSystemSigns(r, ["rdeputy", "dd", "pm"]));
+    psSystemSigns(r, ["pm"]));
 }
 function printFqa03(r) {
   const p = r.paper || paperDefaults("FQA03", findTicket(r.ticket), r.version), c = confirmsOf(r);
@@ -341,6 +358,8 @@ function printFqa04(r) {
 /* ---------- Saved and sample requests from before the paper route ---------- */
 // The old route was Dev Leader → R&D Chief → PM, then the DB chief or QA. A request still on its way is moved to the
 // matching signer of the new chain; signatures it already has are kept, and the steps before them are filled as done.
+// DBR001 has no R&D deputy chief or Deputy Director step since 19 Dec 2026: their turns pass to the R&D Chief and the PM.
+const DB_KEY = (k) => ({ rdeputy: "rchief", dd: "pm" })[k] || k;
 const OLD_WAITS = { "Waiting for Dev Leader": "rdeputy", leader: "rdeputy", "Waiting for R&D Chief": "rchief", chief: "rchief", "Waiting for PM": "dd", review: "dd", "Waiting for DB chief": "recv", Submitted: "recv" };
 function fillConfirms(r, uptoKey) {
   const chain = chainOf(r), upto = uptoKey ? chain.findIndex((s) => s.key === uptoKey) : chain.length, old = r.confirms || {};
@@ -369,7 +388,7 @@ function upgradeRequests() {
     if (r.type === "Change script") r.type = "Update structure";
     if (r.at && !r.confirms) { fillConfirms(r, r.at); r.status = signWait(stepOf(r)); continue; } // a sample written for the new route
     if (r.at !== undefined && r.confirms && !r.confirms.leader) continue; // already on the paper route
-    const key = OLD_WAITS[r.status];
+    const key = DB_KEY(OLD_WAITS[r.status]);
     if (key && chainOf(r).some((s) => s.key === key)) { fillConfirms(r, key); r.at = key; r.status = signWait(stepOf(r)); }
     else if (key) { fillConfirms(r, "rchief"); r.at = "rchief"; r.status = signWait(stepOf(r)); }
     else { r.at = ""; if (["Assigned", "Done"].includes(r.status)) fillConfirms(r); else delete r.confirms; }
@@ -398,10 +417,98 @@ function upgradeRequests() {
     delete c.tdeputy; delete c.tchief;
   }
   // The Deputy Director now approves in the system (step dd) instead of the PM recording it on the PM step.
-  for (const r of [...db.dbRequests, ...db.qaRequests]) {
+  for (const r of db.qaRequests) {
     const c = r.confirms;
     if (c?.pm?.by === "Deputy Director") { c.dd = { ...c.pm }; c.pm = { by: "Project Manager", on: c.pm.recordedOn || c.pm.on, outcome: "Confirmed", comment: "" }; }
-    else if (c?.pm && !c.dd) c.dd = { by: "Deputy Director", on: c.pm.on, outcome: "Approved", comment: "" };
-    if (r.at === "pm" && !c?.dd) { r.at = "dd"; if (!isQaForm(r)) r.status = signWait(stepOf(r)); }
+    // (Only for a request already past the requesting side: since 19 Dec the PM signs before the Deputy Director.)
+    else if (c?.pm && !c.dd && (c.recv || !["confirm", "draft", "returned"].includes(r.step))) c.dd = { by: "Deputy Director", on: c.pm.on, outcome: "Approved", comment: "" };
+  }
+  // FQA03/FQA04 order of 19 Dec 2026 (R&D deputy → PM → R&D Chief → Deputy Director): a request still on the requesting
+  // side waits for the first step in the new order that has not signed.
+  for (const r of db.qaRequests) {
+    if (r.qaRejected && r.confirms?.pm?.on <= r.qaRejected.on) delete r.confirms.pm; // the PM decides again
+    if (r.step !== "confirm" || stepOf(r)?.side !== "request") continue;
+    const first = chainOf(r).find((x) => x.side === "request" && !r.confirms?.[x.key]);
+    if (first) r.at = first.key;
+  }
+  // Required documents (19 Dec 2026): an FQA03 already past the step that decides them gets the usual set for its kind of change.
+  for (const r of db.qaRequests) if (r.form === "FQA03" && !r.requiredDocs && r.confirms?.[reqDocStep(r)]) Object.assign(r, { requiredDocs: defaultRequiredDocs(r, false), requiredDocsBy: r.confirms[reqDocStep(r)].by, requiredDocsOn: r.confirms[reqDocStep(r)].on });
+  // DBR001 route of 19 Dec 2026: a turn with the R&D deputy chief or the Deputy Director moves on; a Deputy Director's
+  // rejection becomes the PM's; their signatures are dropped. The DB Leader's receipt becomes the DB officer's.
+  for (const r of db.dbRequests) {
+    const c = r.confirms;
+    if (r.at && DB_KEY(r.at) !== r.at) { r.at = DB_KEY(r.at); r.status = signWait(stepOf(r)); }
+    if (!c) continue;
+    if (c.dd?.outcome === "Rejected") { c.pm = { ...c.dd, by: "Project Manager" }; if (r.returnedBy === "Deputy Director") r.returnedBy = "PM"; }
+    delete c.rdeputy; delete c.dd; delete c.leader; delete c.chief;
+    if (/^DB (Leader|Officer)$/.test(c.recv?.by || "")) c.recv.by = r.officer || "Officer C";
   }
 }
+
+/* ---------- Document Tracking → Required for FQA (user, 19 Dec 2026) ---------- */
+// What the deputy chief's ticks start from: the documents Development listed on the form (section V), else by the kind of
+// change: a new system or new features need the full set (Legal only when listed); a bug fix the SRD and the system flow.
+function defaultRequiredDocs(r, useListed = true) {
+  const listed = FQA_DOC_TYPES.filter((d) => r.paper?.docs?.[d]?.soft || r.paper?.docs?.[d]?.hard);
+  if (useListed && listed.length) return listed;
+  const v = versionNamed(r.version), charter = v && charterFor(v);
+  if (r.paper?.type === "Fixed Bugs") return ["System Requirement Document", "System Flow Chart"];
+  return FQA_DOC_TYPES.filter((d) => d !== "Legal Document" && (d !== "Project Charter" || charter));
+}
+// An FQA03 the QA Leader approved: its required documents are what QA expects to have.
+const qaDocsDue = (r) => r.form === "FQA03" && r.confirms?.recv?.outcome === "Approved" && !["returned", "rejected", "draft"].includes(r.step);
+// The 10 FQA03 documents (section V, without Other) for each version being built: from a finalized project initialization or
+// an FQA03 request. Shows what is collected, soft copy only, missing or not required, so Development sees the gaps before
+// raising the FQA03. Search and filters: project, status, and only versions with an FQA03 request.
+const FQA_DOC_TYPES = QA_DOCS.filter((d) => d !== "Other");
+const FQA_STATE_PILL = { Missing: "red", "Soft copy only": "amber", Collected: "green", "Not required": "gray" };
+function fqaDocsPanel() {
+  const f = (ui.fqaDocs ||= { project: "", state: "Not ready", open: true });
+  const can = allowed("documents");
+  const reqs = db.qaRequests.filter(qaDocsDue).filter((r) => (!f.project || versionNamed(r.version)?.project === f.project) && (!f.open || !["released", "failed"].includes(r.step) && !r.keptAsTest))
+    .sort((x, y) => (x.version + x.id).localeCompare(y.version + y.id));
+  const all = reqs.flatMap((r) => { const tickets = [...new Set([r.ticket, ...versionTickets(r.version)])]; return (r.requiredDocs || []).map((type) => ({ r, n: r.version, type, tickets, ...fqaDocState(r.version, type, tickets) })); });
+  const keep = (x) => !f.state || (f.state === "Not ready" ? ["Missing", "Soft copy only"].includes(x.state) : x.state === f.state);
+  const rows = all.filter(keep);
+  const count = (st) => all.filter((x) => x.state === st).length;
+  const ready = (r) => all.filter((x) => x.r === r && ["Collected", "Not required"].includes(x.state)).length;
+  const act = (x) => {
+    const out = [];
+    if (x.doc && can) out.push(`<a class="link" onclick="openForm('documents','${x.doc.id}')">Open</a>`);
+    if (x.charter) out.push(`<a class="link" onclick="openCharter('${x.charter.id}')">Charter</a>`);
+    if (!x.doc && can && x.state === "Missing") {
+      const preset = { type: x.type, title: x.type, version: x.n, ticket: x.r.ticket || x.tickets[0] || "", status: "Missing" };
+      out.push(`<a class="link" onclick="openForm('documents','',${esc(JSON.stringify(preset))})">Add</a>`, `<a class="link" onclick="fqaNotRequired(${esc(JSON.stringify(x.n))},${esc(JSON.stringify(x.type))})">Not required</a>`);
+    }
+    return out.join(" · ");
+  };
+  const projects = [...new Set(db.qaRequests.filter(qaDocsDue).map((r) => versionNamed(r.version)?.project).filter(Boolean))].sort();
+  const sel = (key, list, cur) => `<select aria-label="${key}" onchange="ui.fqaDocs.${key}=this.value;go(currentPage)">${list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const filters = `<div class="filters fqafilters"><input placeholder="Search request, version, document…" oninput="searchRows(this)">
+    ${sel("project", [["", "All projects"], ...projects.map((p) => [p, p])], f.project)}
+    ${sel("state", [["Not ready", "Not ready (missing or soft copy only)"], ["", "Every status"], ...FQA_DOC_STATES.map((x) => [x, x])], f.state)}
+    <label class="chip"><input type="checkbox" ${f.open ? "checked" : ""} onchange="ui.fqaDocs.open=this.checked;go(currentPage)"><span>Only requests not yet released</span></label></div>`;
+  const sum = `<p class="muted tssum">${reqs.length} FQA03 request${reqs.length === 1 ? "" : "s"} approved by the QA Leader · ${count("Missing")} missing · ${count("Soft copy only")} soft copy only · ${count("Collected")} collected · ${count("Not required")} not required</p>`;
+  // The request is written once per group; the rows after it keep it as hidden text so search still finds them.
+  const head1 = (r) => `<a class="link fqagroup" onclick="openQaRequest('${r.id}')">${esc(r.id)}</a> <span class="pn">${esc(r.version)}</span><small class="en">${ready(r)}/${(r.requiredDocs || []).length} ready · required by ${esc(r.requiredDocsBy || "the R&D deputy chief")} · QA Leader approved ${shortDate(r.confirms.recv.on)}</small>`;
+  const table = sampleRows([["FQA03 request", "Document", "Status", "Details", ""], ...rows.map((x, i) => [
+    i && rows[i - 1].r === x.r ? `<span class="sr">${esc(x.r.id)} ${esc(x.n)}</span>` : head1(x.r),
+    esc(x.type), pill(x.state, FQA_STATE_PILL[x.state]), x.note ? `<small>${esc(x.note)}</small>` : '<span class="muted">—</span>', act(x)])],
+    reqs.length ? "Nothing matches these filters." : "No FQA03 request has been approved by the QA Leader yet.");
+  return exportPanel("Required for FQA", `<p class="muted">The documents each FQA03 must provide, as the R&D deputy chief ticked them when confirming it (the R&D Chief when the project has no deputy chief). A request shows here once the QA Leader approves it, with each document checked against Document Tracking. A document that does not apply can be marked <b>Not required</b>.</p>` + filters + sum + `<div class="fqatable">${table}</div>`);
+}
+// Marks a document not required for a version: a Document Tracking record with that status, which the FQA03 shows.
+function fqaNotRequired(version, type) {
+  if (!allowed("documents")) return;
+  const why = prompt(`Why is the ${type} not required for ${version}? (optional)`, "");
+  if (why === null) return;
+  const id = newReference("documents"), ticket = versionTickets(version)[0] || "";
+  db.documents.push({ id, type, title: type, unit: "", ticket, code: "", version, status: "Not required", collectedOn: "", updatedOn: today(), link: "", comment: why.trim() });
+  if (ticket) addHistory(ticket, `${type} not required for ${version}`, why.trim());
+  toast(`${id}: ${type} marked not required for ${version}.`);
+  logAdmin(`${id}: ${type} not required for ${version}${why.trim() ? ` (${why.trim()})` : ""}`, currentPage);
+}
+pages.documents = () => {
+  const [tab, bar] = tabs("docs", ["Documents", "Required for FQA"]);
+  return head("Document Tracking", "Documents each team produces, where they are on the share drive, and their review status.") + bar + (tab === "Documents" ? register("documents", { merge: DOC_MERGE }) : fqaDocsPanel());
+};

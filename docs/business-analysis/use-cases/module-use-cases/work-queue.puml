@@ -26,10 +26,12 @@ rectangle "Work Queue and team boards" {
   usecase "UC-02 Record approval of an action" as UC02
   usecase "UC-03 Register Unplanned Request" as UC03
   usecase "UC-04 Record decision on a request\n(Approved / Rejected / Deferred)" as UC04
-  usecase "UC-05 Assign SDLC teams\n(9 teams, start now or later;\nQA waits for an approved FQA)" as UC05
+  usecase "UC-84 Assign Teams page\n(to assign, to pick up, working;\ninit or charter link)" as UC84
+  usecase "UC-05 Assign SDLC teams\n(9 teams, start now or later;\nQA waits for an FQA the\nDeputy Director approved)" as UC05
   usecase "Reopen a Done team" as REOPEN
   usecase "UC-06 Pick up and choose crew\n(leader, members, P)" as UC06
   usecase "UC-74 Edit pick-up\n(change crew, add project or BA code)" as UC74
+  usecase "UC-88 Upload reference documents\n(MoM, DT, Change Request;\nstored in the ticket's folder)" as UC88
   usecase "UC-07 Break down into tasks\n(Development after the finalize;\neach under a feature or Other)" as UC07
   usecase "UC-08 Work the ticket on the board\n(start, send for review, remark)" as UC08
   usecase "UC-09 Update task status and %\n(members: own tasks only)" as UC09
@@ -46,6 +48,12 @@ PM --> UC02
 PM --> UC03
 PM --> UC04
 PM --> UC05
+PM --> UC84
+PM --> UC88
+PC --> UC88
+CH --> UC84
+UC05 .> UC84 : <<extend>>
+UC06 .> UC84 : <<extend>>
 PM --> UC11
 PM --> UC66
 PC --> UC01

@@ -1342,3 +1342,33 @@ small.tlwarn { display: inline-block; margin-left: 4px; padding: 0 4px; border-r
 .fttable th:nth-child(2) { width: 120px; }
 .fttable th:nth-child(4) { width: 80px; }
 .fttable select[name=ft_type] { width: 100%; }
+/* Initiation & Planning → Assign Teams: a ticket per row, a team per column */
+.assigntable td,.assigntable th{padding-left:6px;padding-right:6px}
+.assigntable td:nth-child(2){min-width:140px;max-width:190px}
+.assigntable .atassign{display:block;margin-top:4px;font-size:12px;white-space:nowrap}
+.assigntable .atmeta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px}
+.assigntable td:nth-child(2) .kh,.assigntable td:nth-child(2) .en{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.assigntable td:nth-child(n+3):nth-child(-n+11),.assigntable th:nth-child(n+3):nth-child(-n+11){text-align:center;white-space:nowrap}
+.assigntable .tag{padding:1px 5px;font-size:11px}
+.assigntable .atact{margin-top:4px}
+.assigntable .atact .btn{padding:2px 8px;font-size:11px}
+.assigntable table{table-layout:fixed;width:100%}
+.assigntable th:nth-child(1){width:112px}
+.assigntable th:nth-child(2){width:190px}
+.assigntable td{overflow:hidden}
+.assigntable .atdocs{margin-top:4px;font-size:12px;line-height:1.5}
+/* Reference documents: upload, then the stored share-drive path */
+.refrow .refup{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.refrow .refup input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.refrow .refup:focus-within .btn{outline:2px solid var(--focus,#2563eb);outline-offset:2px}
+.refrow .refstored{font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.refrow .refstored code{font-size:12px}
+.refrow .refup .btn{white-space:nowrap;flex:none}
+.fqafilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fqafilters input[type=text],.fqafilters input:not([type]){flex:1 1 220px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+tr:has(.fqagroup)>td{border-top:2px solid var(--line2)}
+.fqatable td:first-child{width:300px;max-width:300px}
+.fqatable td:last-child{white-space:nowrap;text-align:right}
+.reqdocs{line-height:2}
+.reqdocs .chip{margin-right:6px}

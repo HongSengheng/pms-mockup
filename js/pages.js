@@ -523,7 +523,7 @@ const pickText = (box) => {
 };
 // Documents a team produces. BA's own documents come first.
 // The PM collects each document and uploads it to the share drive, then sets its status.
-const DOC_STATUS = ["Collected", "Collected (soft copy only)", "Missing"];
+const DOC_STATUS = ["Collected", "Collected (soft copy only)", "Missing", "Not required"]; // Not required: not needed for this release (shown on the FQA03)
 const isCollected = (d) => String(d.status).startsWith("Collected");
 const DOC_TYPES = ["Project Charter", "System Requirement Document", "Context Diagram", "Business Flow Diagram", "System Flow Chart", "Entity Relationship Diagram", "Data Dictionary", "System Architecture Diagram", "UX/UI Design", "Testing Report", "QA Result Report (RQA05)", "Legal Document", "Minute of Meeting (MoM)", "Project Sign-off Form", "Other"];
 // Tickets a task or document can belong to, by reference code.
@@ -615,7 +615,7 @@ const REG = {
   unplanned: { prefix: "UP", title: "Request", fields: [["title", "Request title (KH)"], ["titleEn", "Request title (EN)", "text", true], ["dt", "DT (Document Tracker Number)", "text", true], ["requester", "Requesting unit", { pick: () => REQUEST_UNITS() }], ["requestedOn", "Requested date", "date", true], ["bureau", "Responsible bureau(s)", { multi: () => BUREAUS }], ["dd", "Deputy Director(s) — P = main focus", { dd: DEPUTY_DIRECTORS }, true], ["reason", "Reason", ["Security issue", "Regulatory change", "Production incident", "Other"]], ["priority", "Priority", { priority: true }, true], ["start", "Planned start", "date", true], ["target", "Planned finish", "date", true], ["actualStart", "Actual start", "date", true], ["actualFinish", "Actual finish", "date", true], ["decision", "Decision", ["Pending Director", "Approved", "Rejected", "Deferred"]], ["decisionOn", "Decision date", "date", true], ["decidedBy", "Decided by", ["", ...MANAGEMENT], true], ["status", "Status (after approval)", ["Not started", "In Progress", "Completed", "On Hold"]], ["impact", "Impact / justification", "textarea"], ["refDocs", "Reference documents", { refs: true }, true], ["remark", "PM remark", "textarea", true]] },
   charters: { prefix: "CH", title: "Charter", fields: [["version", "Project / Version", versionNames], ["pm", "Project Manager"], ["coverIds", "Also cover (finalized initializations of the same ticket)", { cover: true }, true], ["file", "Signed copy (file name)", "text", true]], onchange: "charterCovers" },
   // Field 5 is optional: { show(record) } hides a field that does not apply (it keeps its value), { hint } is a placeholder.
-  documents: { prefix: "DOC", title: "Document", onchange: "docCascade", fields: [["type", "Document type", DOC_TYPES], ["title", "Title"], ["unit", "Work unit", () => ["", ...Object.values(UNITS)], true, { show: () => !onUnitPage() }], ["ticket", "Ticket", teamTickets, true], ["code", "BA code", (r) => codesFor(r.ticket), true, { show: isBA }], ["version", "Project & Version", (r) => versionsFor(r.ticket, r.code), true], ["status", "Status", DOC_STATUS], ["collectedOn", "Collected on", "date", true], ["updatedOn", "Last updated", "date", true], ["link", "Location on the share drive", "text", true, { hint: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\…" }]] },
+  documents: { prefix: "DOC", title: "Document", onchange: "docCascade", fields: [["type", "Document type", DOC_TYPES], ["title", "Title"], ["unit", "Work unit", () => ["", ...Object.values(UNITS)], true, { show: () => !onUnitPage() }], ["ticket", "Ticket", teamTickets, true], ["code", "BA code", (r) => codesFor(r.ticket), true, { show: isBA }], ["version", "Project & Version", (r) => versionsFor(r.ticket, r.code), true], ["status", "Status", DOC_STATUS], ["collectedOn", "Collected on", "date", true], ["updatedOn", "Last updated", "date", true], ["link", "File", { upload: docFolder }, true]] },
   risks: { prefix: "RSK", title: "Risk", fields: [["version", "Project / Version", versionNames], ["title", "Risk or issue"], ["severity", "Severity", ["High", "Medium", "Low"]], ["owner", "Owner"], ["status", "Status", ["Open", "Monitoring", "Closed"]], ["action", "Risk reduction action", "textarea", true]] },
   signoffs: { prefix: "SO", title: "Sign-off", fields: [["version", "Project / Version", versionNames], ["preparedBy", "Prepared by (PM)", () => namesWithAccess("Project Manager")], ["file", "Signed copy (share-drive path)", "text", true, { hint: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\…\\Sign-off signed.pdf" }]] },
   tasks: { prefix: "TSK", title: "Task", fields: [["title", "Task"], ["ticket", "Ticket", ticketChoices, true], ["code", "BA code", "text", true], ["unit", "Work unit", Object.values(UNITS)], ["project", "Project", () => ["", ...db.projects.map((p) => p.name)], true], ["version", "Version", () => ["", ...versionNames()], true], ["owner", "Owner(s)", { owners: () => officerNames() }, true], ["assignedOn", "Assign date", "date", true], ["start", "Start date", "date", true], ["due", "Due date", "date", true], ["status", "Status", TASK_STATUS], ["progress", "Progress %", "number", true, { hint: "0 when Not Started, 100 when Done; set it while the task is in progress" }], ["finishedOn", "Finished", "date", true], ["label", "Label", { labels: true }, true]] },
@@ -864,7 +864,34 @@ function ddToggle(box) {
   const main = [...none].find((r) => r.checked);
   if (!box.checked && main && main.value === box.value) [...none].find((r) => !r.value).checked = true;
 }
-const refRow = (key, v = {}) => `<div class="refrow"><select name="${key}Type" aria-label="Document type" onchange="this.style.setProperty('--lc', REF_TYPES[this.value] || '')" style="--lc:${REF_TYPES[v.type] || ""}"><option value="">Type…</option>${Object.keys(REF_TYPES).map((t) => `<option ${t === v.type ? "selected" : ""}>${t}</option>`).join("")}</select><input type="text" name="${key}Title" value="${esc(v.title || "")}" placeholder="Title, e.g. MoM kick-off 3 Dec" aria-label="Document title"><button type="button" class="x" aria-label="Remove this document" onclick="const l=this.closest('.refs');this.parentElement.remove();l.querySelector('.refrow')||l.insertAdjacentHTML('afterbegin',refRow('${key}'))">×</button><input type="text" class="refpath" name="${key}" value="${esc(v.path || "")}" placeholder="P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\…" spellcheck="false" aria-label="Path on the share drive"></div>`;
+// Reference documents (user, 19 Dec 2026): the officer uploads the file; the system stores it in the request's folder on the
+// share drive and keeps that path. A document already stored shows its path; uploading again replaces it.
+const SHARE_ROOT = "P:\\DICT-DEV-PROJECT-MANAGEMENT";
+const refFolder = (name, id, title) => `${SHARE_ROOT}\\${name === "unplanned" ? "Unplanned Requests" : "Action Plans"}\\${id}${title ? " " + String(title).replace(/[\\/:*?"<>|]/g, "").trim() : ""}`;
+const refRow = (key, v = {}) => `<div class="refrow"><select name="${key}Type" aria-label="Document type" onchange="this.style.setProperty('--lc', REF_TYPES[this.value] || '')" style="--lc:${REF_TYPES[v.type] || ""}"><option value="">Type…</option>${Object.keys(REF_TYPES).map((t) => `<option ${t === v.type ? "selected" : ""}>${t}</option>`).join("")}</select><input type="text" name="${key}Title" value="${esc(v.title || "")}" placeholder="Title, e.g. MoM kick-off 3 Dec" aria-label="Document title"><button type="button" class="x" aria-label="Remove this document" onclick="const l=this.closest('.refs');this.parentElement.remove();l.querySelector('.refrow')||l.insertAdjacentHTML('afterbegin',refRow('${key}'))">×</button><input type="hidden" name="${key}" value="${esc(v.path || "")}"><label class="refup"><input type="file" name="${key}File" aria-label="Upload the document" onchange="refPicked(this)"><span class="btn small">${v.path ? "Replace file" : "Upload file"}</span><span class="refstored" title="${esc(v.path || "")}">${v.path ? `Stored: <code>${esc(v.path)}</code>` : '<span class="muted">No file yet</span>'}</span></label></div>`;
+// Document Tracking (user, 19 Dec 2026): the document is uploaded and stored on the share drive, in its project version's
+// folder (Project Documents\<project>\<version>), else in its ticket's folder, else in Project Documents\Other.
+function docFolder(r) {
+  const v = r.version && versionNamed(r.version), t = r.ticket && findTicket(r.ticket);
+  if (v) return `${SHARE_ROOT}\\Project Documents\\${v.project}\\${v.version}`;
+  if (t) return refFolder(t.id.startsWith("UP") ? "unplanned" : "actions", t.id, t.titleEn || t.title);
+  return `${SHARE_ROOT}\\Project Documents\\Other`;
+}
+// One uploaded file: the stored path (hidden), the file picker, and where it is or will be stored.
+const uploadField = (key, path) => `<div class="refrow upone"><input type="hidden" name="${key}" value="${esc(path || "")}"><label class="refup"><input type="file" name="${key}File" aria-label="Upload the file" onchange="uploadPicked(this)"><span class="btn small">${path ? "Replace file" : "Upload file"}</span><span class="refstored" title="${esc(path || "")}">${path ? `Stored: <code>${esc(path)}</code>` : '<span class="muted">No file yet</span>'}</span></label></div><small class="muted">The file is stored on the share drive in the project version's folder (or the ticket's folder when there is no version), and its path is kept here.</small>`;
+function uploadPicked(input) {
+  const file = input.files[0], form = input.form, title = form?.querySelector("[name=title]");
+  if (!file) return;
+  if (title && !title.value.trim()) title.value = file.name.replace(/\.[^.]+$/, "");
+  input.closest(".refup").querySelector(".refstored").innerHTML = `<b>${esc(file.name)}</b> <span class="muted">is stored on the share drive when you save</span>`;
+}
+// A file was chosen: take its name as the title when there is none, and say where it will be stored.
+function refPicked(input) {
+  const row = input.closest(".refrow"), file = input.files[0], title = row.querySelector('[name$="Title"]');
+  if (!file) return;
+  if (!title.value.trim()) title.value = file.name.replace(/\.[^.]+$/, "");
+  row.querySelector(".refstored").innerHTML = `<b>${esc(file.name)}</b> <span class="muted">is stored in the request's share-drive folder when you save</span>`;
+}
 function openForm(name, id, preset = {}) {
   const reg = REG[name];
   const record = db[name].find((r) => r.id === id) || preset;
@@ -886,8 +913,9 @@ function openForm(name, id, preset = {}) {
       const other = picked.filter((x) => !known.includes(x)).join(", ");
       return `<details class="pick" onchange="pickText(this)"><summary>${esc(picked.join(", ")) || "Select…"}</summary><div class="picklist">${lists}<div class="pickgroup">Other</div><input type="text" class="other" name="${key}" value="${esc(other)}" placeholder="${esc(type.other || "Type another unit")}" oninput="pickText(this.closest('details'))"></div></details>`;
     }
-    // Reference documents: type, title and the path on the internal share drive (P:\...). Files themselves are not uploaded.
-    if (type.refs) return `<div class="refs">${(Array.isArray(value) && value.length ? value : [{}]).map((v) => refRow(key, v)).join("")}<button type="button" class="link addpath" onclick="this.insertAdjacentHTML('beforebegin',refRow('${key}'))">＋ Add another document</button></div><small class="muted">Give the type and title, and the folder or file on the share drive, e.g. P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\e-Filing for Web Application\\v1\\14\\0\\Init &amp; Others</small>`;
+    // Reference documents: type, title and an uploaded file, stored on the share drive (refRow).
+    if (type.upload) return uploadField(key, value);
+    if (type.refs) return `<div class="refs">${(Array.isArray(value) && value.length ? value : [{}]).map((v) => refRow(key, v)).join("")}<button type="button" class="link addpath" onclick="this.insertAdjacentHTML('beforebegin',refRow('${key}'))">＋ Add another document</button></div><small class="muted">Give the type and title, and upload the file. It is stored on the share drive in the request's folder, e.g. P:\\DICT-DEV-PROJECT-MANAGEMENT\\Unplanned Requests\\UP-011 Urgent security patch\\, and its path is kept here.</small>`;
     if (type.cover) return `<div class="coverlist" data-charter="${id}"></div>`;
     if (type.priority) return `<div class="priopick" role="radiogroup" aria-label="Priority">${Object.entries(PRIORITIES).map(([p, [c, d]]) => `<label style="--lc:${c}" title="${d}"><input type="radio" name="${key}" value="${p}" ${p === value ? "checked" : ""}><span>${p}</span></label>`).join("")}<label class="none" title="Decide later"><input type="radio" name="${key}" value="" ${value ? "" : "checked"}><span>Not set</span></label></div>`;
     if (type.owners) return ownerPop(key, type.owners(), String(value).split(",").map((x) => x.trim()).filter(Boolean));
@@ -913,7 +941,7 @@ function openForm(name, id, preset = {}) {
     return `<input type="${type}" ${limits} value="${esc(value)}" ${attrs}${f4(key).hint ? ` placeholder="${esc(f4(key).hint)}" spellcheck="false"` : ""}>`;
   };
   const dialog = document.getElementById("dialog");
-  const wide = (f) => f[2]?.priority || f[2]?.refs || f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2]?.check || f[2]?.cover || f[2] === "textarea";
+  const wide = (f) => f[2]?.priority || f[2]?.refs || f[2]?.upload || f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.swatch || f[2]?.labels || f[2]?.check || f[2]?.cover || f[2] === "textarea";
   const label = (f) => `<label>${f[1]}${f[3] && !f[4]?.needed ? ' <em>optional</em>' : ' <b class="req">*</b>'}</label>`; // needed: required whenever it is shown
   dialog.innerHTML = `<form class="recform" data-id="${id}" onsubmit="saveForm(event,'${name}','${id}')"${reg.onchange ? ` onchange="${reg.onchange}(this, event.target.name)"` : ""}><header><div><h3>${id ? "Edit" : "Add"} ${reg.title}</h3><small>${id ? esc(record.code || id) : name === "projects" ? "Project code is built from the platform and shortcut" : "Reference code is generated on save"} · <b class="req">*</b> required</small></div><button type="button" class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header><div class="formgrid">${reg.fields.map((f) => (f[4]?.show && !f[4].show(record) ? (record[f[0]] ? `<input type="hidden" name="${f[0]}" value="${esc(record[f[0]])}">` : "") : `<div class="field${wide(f) ? " wide" : ""}">${label(f)}${control(f)}</div>`)).join("")}</div><footer><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button class="btn primary">Save</button></footer></form>`;
   if (reg.onchange) window[reg.onchange](dialog.querySelector("form"), ""); // set the form's starting state
@@ -959,6 +987,8 @@ function stampActuals(item) {
   else item.actualFinish = "";
 }
 // Issues the next unique reference code, e.g. AP-028. Numbers are never reused, even after a delete.
+// The reference a new record will get, without taking it.
+const peekReference = (name) => { const p = REG[name].prefix, n = Math.max(db.counters[p] || 0, Math.max(0, ...db[name].map((r) => Number(r.id.split("-")[1]) || 0))) + 1; return `${p}-${String(n).padStart(3, "0")}`; };
 function newReference(name) {
   const prefix = REG[name].prefix;
   const highest = Math.max(0, ...db[name].map((r) => Number(r.id.split("-")[1]) || 0));
@@ -975,7 +1005,7 @@ function saveForm(event, name, id) {
   let created = false;
   event.preventDefault();
   const form = new FormData(event.target);
-  const record = Object.fromEntries([...new Set(form.keys())].map((k) => [k, form.getAll(k).map((v) => v.trim()).filter(Boolean).join(", ")]));
+  const record = Object.fromEntries([...new Set(form.keys())].map((k) => [k, form.getAll(k).map((v) => (typeof v === "string" ? v.trim() : "")).filter(Boolean).join(", ")]));
   if (record.ddP !== undefined) {
     const main = record.ddP;
     delete record.ddP;
@@ -984,13 +1014,21 @@ function saveForm(event, name, id) {
     record.dd = list.map((x) => (x === main ? x + " (P)" : x)).join(", ");
   }
   if (name === "charters") { record.coverIds = form.getAll("coverIds"); }
-  // Reference documents come back as three parallel lists: type, title, path.
+  // An uploaded file is stored in its folder on the share drive; the record keeps the path.
+  for (const f of REG[name].fields.filter((x) => x[2]?.upload)) {
+    const k = f[0], file = form.get(k + "File");
+    delete record[k + "File"];
+    if (file && typeof file !== "string" && file.name) Object.assign(record, { [k]: `${f[2].upload(record)}\\${file.name}`, uploadedOn: today(), uploadedBy: actingAs() || ROLES[role] });
+  }
+  // Reference documents come back as parallel lists: type, title, stored path, and the file uploaded now (if any).
+  // An uploaded file goes into the request's folder on the share drive; the path is what the record keeps.
   for (const f of REG[name].fields.filter((x) => x[2]?.refs)) {
-    const k = f[0], types = form.getAll(k + "Type"), titles = form.getAll(k + "Title").map((x) => x.trim()), paths = form.getAll(k).map((x) => x.trim());
-    record[k] = paths.map((path, i) => ({ type: types[i], title: titles[i], path })).filter((x) => x.type || x.title || x.path);
-    delete record[k + "Type"]; delete record[k + "Title"];
+    const k = f[0], types = form.getAll(k + "Type"), titles = form.getAll(k + "Title").map((x) => x.trim()), paths = form.getAll(k).map((x) => x.trim()), files = form.getAll(k + "File");
+    const folder = refFolder(name, id || peekReference(name), record.titleEn || record.title);
+    record[k] = paths.map((path, i) => { const file = files[i]; const up = file && typeof file !== "string" && file.name; return { type: types[i], title: titles[i], path: up ? `${folder}\\${file.name}` : path, ...(up ? { uploadedOn: today(), uploadedBy: actingAs() || ROLES[role] } : {}) }; }).filter((x) => x.type || x.title || x.path);
+    delete record[k + "Type"]; delete record[k + "Title"]; delete record[k + "File"];
     const bad = record[k].find((x) => !x.type || !x.title || !x.path);
-    if (bad) return alert(`Each reference document needs a type, a title and its path on the share drive.${bad.title ? ` Check "${bad.title}".` : ""}`);
+    if (bad) return alert(`Each reference document needs a type, a title and an uploaded file.${bad.title ? ` Check "${bad.title}".` : ""}`);
   }
   for (const f of REG[name].fields) if ((f[2]?.multi || f[2]?.pick || f[2]?.dd || f[2]?.labels || f[2]?.owners || f[2]?.check) && !record[f[0]]) record[f[0]] = "";
   if (REG[name].fields.some((f) => !f[3] && !record[f[0]])) return alert("Fill in all required fields.");
@@ -1004,7 +1042,7 @@ function saveForm(event, name, id) {
   if (blocked) return alert(blocked);
   if (dated && record.actualStart && record.actualFinish && record.actualFinish < record.actualStart) return alert("The actual finish cannot be before the actual start.");
   if (name === "documents" && isCollected(record)) {
-    if (!record.link) return alert("A collected document needs its location on the share drive. Add the path, or set the status to Missing.");
+    if (!record.link) return alert("A collected document needs its file. Upload it, or set the status to Missing.");
     record.collectedOn ||= today();
   }
   if (name === "documents" && record.code) { const c = baCodes().find((x) => x.code === record.code); if (c && record.ticket && c.ticket !== record.ticket) return alert(`${record.code} belongs to ${c.ticket}, not ${record.ticket}. Choose the ticket again or another BA code.`); if (c) record.ticket = c.ticket; }

@@ -27,14 +27,16 @@ actor "Management" as MG
 rectangle "QA Requests & UAT" {
   usecase "UC-43 Raise QA request\n(FQA03 Beta n / Release, FQA04;\nfeatures with their tasks)" as UC43
   usecase "Resubmit returned request" as RESUB
-  usecase "UC-44 Sign QA request:\nR&D deputy chief → R&D Chief → DD →\nPM → QA Leader (reject returns it)" as UC44
+  usecase "UC-44 Sign QA request:\nR&D deputy chief → PM → R&D Chief →\nDD → QA Leader" as UC44
+  usecase "UC-85 Tick the documents\nthe FQA03 must provide" as UC85
+  usecase "UC-87 Decide on a QA Leader rejection\n(send back to QA, or return\nto Development)" as UC87
   usecase "UC-82 Ticket reaches the QA board\n(card lists FQAs and review status)" as UC82
   usecase "UC-83 Work QA tasks\n(one per item; hand-made: item or Other)" as UC83
   usecase "UC-45 Assign testers" as UC45
   usecase "UC-46 Record Pass / Fail" as UC46
   usecase "UC-47 Verify results, complete and\nprint RQA05 (one per FQA; also from the QA card)" as UC47
   usecase "UC-48 Record fix and request retest" as UC48
-  usecase "UC-49 Record the signed RQA05\nor keep beta as test build" as UC49
+  usecase "UC-49 Record production approval:\nUAT decision → PM → Director;\nor keep beta as test build" as UC49
   usecase "UC-50 Attach approval document" as UC50
   usecase "UC-51 Deploy to production\n(start, released, failed, retry)" as UC51
   usecase "Manage defects" as DEFECT <<not implemented>>
@@ -43,6 +45,8 @@ rectangle "QA Requests & UAT" {
 TL --> UC43
 TL --> UC48
 CF --> UC44
+CF --> UC85
+PM --> UC87
 DD --> UC44
 PM --> UC44
 QR --> UC44
@@ -55,12 +59,14 @@ QAC --> UC45
 QAC --> UC47
 TS --> UC46
 DP --> UC51
-MG ..> UC49 : signs RQA05 on paper;\nrecorded by PM
+MG ..> UC49 : Director decides;\nrecorded by PM
 
 RESUB .> UC43 : <<extend>>\nafter return
 UC48 .> UC47 : <<extend>>\nany Fail
 UC50 .> UC49 : <<extend>>
-UC82 .> UC44 : <<include>>\nPM approves
+UC82 .> UC44 : <<include>>\nDD approves
+UC85 .> UC44 : <<include>>\nR&D deputy chief step
+UC87 .> UC44 : <<extend>>\nQA Leader rejects
 UC83 .> UC44 : <<include>>\nQA Leader approves
 UC51 .> UC49 : <<include>>\nApproved
 

@@ -14,10 +14,9 @@ skinparam usecase {
 }
 
 actor "Dev Leader /\nDev Member" as TL
-actor "R&D deputy chief /\nR&D Chief" as CF
-actor "Deputy Director" as DD
+actor "R&D Chief" as CF
 actor "Project Manager" as PM
-actor "DB Leader /\nDB deputy chief" as DBR
+actor "DB officer /\nDB deputy chief" as DBR
 actor "DB Chief" as DBC
 actor "DB Leader /\nDB Member" as DBM
 actor "Any officer" as ANY
@@ -25,7 +24,7 @@ actor "Any officer" as ANY
 rectangle "Development and Database" {
   usecase "UC-39 Raise DB request (DBR001)" as UC39
   usecase "Resubmit or cancel" as RESUB
-  usecase "UC-40 Sign a DB request:\nR&D deputy chief → R&D Chief → DD →\nPM → DB Leader → DB deputy chief →\nDB Chief (approve and assign)" as UC40
+  usecase "UC-40 Sign a DB request:\nR&D Chief → PM → DB officer →\nDB deputy chief → DB Chief\n(approve and assign)" as UC40
   usecase "UC-41 Record the result" as UC41
   usecase "UC-42 Build and deploy to DEV" as UC42 <<simulated>>
   usecase "View Jenkins report" as JREP
@@ -38,7 +37,6 @@ rectangle "Development and Database" {
 TL --> UC39
 TL --> UC42
 CF --> UC40
-DD --> UC40
 PM --> UC40
 DBR --> UC40
 DBC --> UC40

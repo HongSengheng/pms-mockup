@@ -34,8 +34,8 @@ flowchart TD
   EXEC --> DBR["Dev Leader → DB team: DBR001"]
   EXEC --> JEN["Dev Leader: Jenkins build to DEV<br/>(simulated)"]
   EXEC --> QAR["Dev Leader → QA: FQA03 Beta n / Release,<br/>FQA04 small update"]
-  QAR --> UAT["Signed in the system: R&D deputy chief → R&D Chief<br/>→ Deputy Director → PM (ticket reaches the QA board)<br/>→ QA Leader approves (one QA task per item);<br/>QA tests → verify → one RQA05 per FQA"]
-  UAT -.->|"RQA05 signed on paper:<br/>QA Chief → DD → Director"| MGMT["PM records the signed RQA05"]
+  QAR --> UAT["Signed in the system: R&D deputy chief → PM<br/>→ R&D Chief → Deputy Director (ticket reaches the QA board)<br/>→ QA Leader approves (one QA task per item);<br/>QA tests → verify → one RQA05 per FQA"]
+  UAT -.->|"after the RQA05"| MGMT["PM records: UAT decision<br/>→ PM approval → Director approval"]
   UAT -->|"Beta not deployed"| KEEP(["Kept as test build"])
   MGMT --> PROD["Deployment team releases<br/>to production"]
   EXEC --> REL["Instruction, Media, Training<br/>team boards"]
@@ -81,8 +81,8 @@ The intended lifecycle is:
 | BA codes per project, Flow and UI/UX cards, user demo, printed as Done | [tickets.js:80-158](../../js/tickets.js#L80-L158), `nextStep` [tickets.js:840-854](../../js/tickets.js#L840-L854) |
 | Dev Leader drafts project initialization with at least one feature or update (each with a reference that links commits) and a timeline whose tasks each sit under one; PM finalizes (creates project, version, tasks) or returns; Development waits per project, and breaks down only after the finalize (a task with no feature is Other) | [tickets.js:431-564](../../js/tickets.js#L431-L564), [tickets.js:881-968](../../js/tickets.js#L881-L968) |
 | Charter with SDLC delivery plan; three signatures; Director's signature freezes the baseline | [signoff.js](../../js/signoff.js), [sdlc.js:84-175](../../js/sdlc.js#L84-L175) |
-| DBR001 DB requests; FQA03 / FQA04 QA requests with numbered betas, the version's features as test items; signed on the paper route with deputy chiefs per project and the Deputy Director, the QA side by the QA Leader alone; QA tasks made from the items; paper forms printed; one RQA05 per FQA, filled from the QA tasks and timesheets | [requests.js](../../js/requests.js), [workflows.js:43-227](../../js/workflows.js#L43-L227) |
-| Production approval on the paper RQA05 (Deputy Director, then Director), recorded by the PM; deployment team releases, fails, retries | `qaDecide` [workflows.js:236](../../js/workflows.js#L236) |
+| DBR001 DB requests; FQA03 / FQA04 QA requests with numbered betas, the version's features as test items; signed on the paper route with deputy chiefs per project (DBR001: R&D Chief, PM, DB officer, DB deputy chief, DB Chief; FQA: R&D deputy chief, PM, R&D Chief, Deputy Director), the QA side by the QA Leader alone, whose rejection goes back to the PM; required FQA03 documents ticked by the R&D deputy chief and tracked in Document Tracking; QA tasks made from the items; paper forms printed; one RQA05 per FQA, filled from the QA tasks and timesheets | [requests.js](../../js/requests.js), [workflows.js:43-227](../../js/workflows.js#L43-L227) |
+| Production approval in three steps recorded by the PM: the UAT decision, the PM's approval, the Director's approval; deployment team releases, fails, retries | `qaDecide` [workflows.js:243-300](../../js/workflows.js#L243-L300) |
 | Sign-off review of everything about the version; three signatures; closes the version | `pages.signoffdetail` [signoff.js:157-197](../../js/signoff.js#L157-L197) |
 | Print a charter or sign-off form with three signature boxes | `printCharter`, `printSignoff` [signoff.js:200-234](../../js/signoff.js#L200-L234) |
 | Meetings with the requester recorded on the ticket by the PM or its SDLC teams; the next-meeting date reminds the PM | `meetingDialog`, `meetingsPanel` [meetings.js:18-60](../../js/meetings.js#L18-L60) |
@@ -141,8 +141,8 @@ The intended lifecycle is:
 
 | # | Question | Decision | Now in the mockup |
 |---|---|---|---|
-| Q6 | Who signs DBR001, FQA03 and FQA04? | Follow the paper forms: R&D deputy chief → R&D Chief → Deputy Director (approves in the system) → PM final review → receiving leader → receiving deputy chief → receiving chief. A rejection returns the request to Development; a deputy chief's disagreement goes on to the chief. | [qa-uat.md](business-processes/qa-uat.md#who-signs-a-request) |
-| Q7 | Who approves production for FQA03 and FQA04? | The paper RQA05: QA Chief → Deputy Director covering QA → Director. The PM records it. FQA03 has no Director on the request itself. | `qaDecide` ([qa-uat.md](business-processes/qa-uat.md#production-approval-and-deployment)) |
+| Q6 | Who signs DBR001, FQA03 and FQA04? | Revised 19 Dec 2026. DBR001: developer → R&D Chief → PM → DB officer → DB deputy chief → DB Chief. FQA03 and FQA04: R&D deputy chief → PM → R&D Chief → Deputy Director (approval sends it to QA) → QA Leader. A QA Leader rejection goes back to the PM, who sends it back to QA or returns it to Development; any other rejection returns the request to Development; a deputy chief's disagreement goes on to the chief. | [qa-uat.md](business-processes/qa-uat.md#who-signs-a-request) |
+| Q7 | Who approves production for FQA03 and FQA04? | Revised 19 Dec 2026: a separate UAT decision, then the PM's approval, then the Director's approval, each recorded by the PM with its date. A *no* at any step ends it as *Not approved*. | `qaDecide` ([qa-uat.md](business-processes/qa-uat.md#production-approval-and-deployment)) |
 | Q5 | Should a Deputy Bureau Chief have fewer rights than the Bureau Chief? | Yes: a deputy chief is below the chief, leads the projects the chief assigns and signs requests for them. Most deputy chiefs are also leaders. | Role `depchief`, or the team's leader role with *Also leads projects* ([actors-and-roles.md](actors-and-roles.md#deputy-chiefs-and-deputy-directors)) |
 | Q8 | What does a Deputy Director lead? | Several bureaus, or some teams of a bureau. | Bureaus & Deputies → Deputy Directors |
 | Q9 | Does every project of a ticket need its own initialization? | No. A project included in, or left out of, another initialization of the same ticket is covered by it; a project with its own initialization waits for it. | [project-management.md](business-processes/project-management.md#project-initialization) |

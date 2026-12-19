@@ -2,7 +2,7 @@
 
 This folder describes what the DICT-PMS frontend does today: its business processes, who does what, and where the implementation stops short of the intended project lifecycle. Every statement points to the source file that shows it.
 
-The analysis covers the working tree of this repository as of **18 Dec 2026**. [What changed since 16 Dec](#what-changed-since-16-dec-2026), [on 16 Dec](#what-changed-on-16-dec-2026), [since 15 Dec](#what-changed-since-15-dec-2026) and [since 10 Dec](#what-changed-since-10-dec-2026) list the main differences.
+The analysis covers the working tree of this repository as of **19 Dec 2026**. [What changed on 19 Dec](#what-changed-on-19-dec-2026), [on 18 Dec](#what-changed-on-18-dec-2026), [since 16 Dec](#what-changed-since-16-dec-2026), [on 16 Dec](#what-changed-on-16-dec-2026), [since 15 Dec](#what-changed-since-15-dec-2026) and [since 10 Dec](#what-changed-since-10-dec-2026) list the main differences.
 
 ## What the frontend is
 
@@ -11,7 +11,7 @@ The DICT-PMS frontend is a clickable mockup:
 - **No backend.** There are no `fetch`, XHR or `/api` calls anywhere. All records are sample data in the JavaScript files and are saved in the browser's localStorage under `dict-pms-mockup-v3` ([js/app.js:20-45](../../js/app.js#L20-L45)). The *API endpoint* column in the traceability matrix therefore reads "None" throughout.
 - **No URL routes.** Screens are keys passed to `go(key)` ([js/app.js:49-63](../../js/app.js#L49-L63)). The traceability matrix uses those keys as routes.
 - **No sign-in.** A "View as role" dropdown in the top bar switches the active role, grouped by bureau, and *Acting as* picks the officer. The Officer List maps each account to a PMS role, and permissions are configurable in Administration, but nothing enforces them on a server.
-- **Management mostly does not log in.** The Director and Deputy Director decide on paper or in meetings. The PM records their decisions and signatures with the date they were made. The one exception: the Deputy Director approves or rejects DBR001, FQA03 and FQA04 requests in the system.
+- **Management mostly does not log in.** The Director and Deputy Director decide on paper or in meetings. The PM records their decisions and signatures with the date they were made. The one exception: the Deputy Director approves or rejects FQA03 and FQA04 requests in the system, and that approval sends the request to QA.
 - **Three visual styles.** A *Style* picker in the top bar switches between *Workspace* (the default, laid out like Jira and OpenProject), *Registry* (the original look) and *Route line* (the Workspace layout with the menu drawn as one coloured line per lifecycle phase). The style changes only the appearance.
 
 Because of this, the documents describe **frontend behaviour only**. Backend business rules are not inferred.
@@ -53,11 +53,26 @@ Business process flows use Mermaid, and use case diagrams use PlantUML. Each pro
 1. **The ticket path runs end to end for every SDLC team.** The PM registers work and records management's decision. The PM assigns any of the nine SDLC teams. Each bureau chief picks up their own team's work and chooses a crew for each project; the board shows one card per project crew. Leaders and chiefs break the work into tasks and choose the owners; each member moves their own tasks, and the team moves cards on a board. Meetings with the requester are recorded on the ticket. The ticket can be completed only when every team is Done.
 2. **Roles follow the organisation.** There are 31 roles: the PMS Administrator, four management roles, a deputy chief role, a chief per bureau, and a leader and a member for each of the nine teams. Deputy chiefs cover the projects their chief assigns; most also lead projects. Deputy Directors lead bureaus or teams. The administrator can change permissions and menus per role.
 3. **Management decisions are recorded, not clicked by management.** Action approval, unplanned-request decisions, production approval and project suspension are recorded by the PM with who decided, the decision date and a DT or MoM reference. Charters and sign-offs need three signatures in order: PM, then Deputy Director, then Director.
-4. **Requests follow the paper forms.** Development raises DBR001, FQA03 (release or numbered beta) and FQA04 (small update). Each is signed in the system by the project's deputy chiefs, the chiefs, the Deputy Director and the PM; on the QA side the QA Leader alone approves, which turns each item into a QA task. QA gets a ticket only from an FQA the PM approved. The features and updates from the project initialization, with their tasks and commits, are what QA tests. QA issues the RQA05; production approval is signed on paper and recorded by the PM.
+4. **Requests follow the paper forms.** Development raises DBR001, FQA03 (release or numbered beta) and FQA04 (small update), and each is signed in the system. DBR001: developer, R&D Chief, PM, then the DB officer, DB deputy chief and DB Chief. FQA03 and FQA04: the R&D deputy chief, the PM, the R&D Chief and the Deputy Director, whose approval sends the request to QA; there the QA Leader alone approves, which turns each item into a QA task, or rejects it back to the PM. The features and updates from the project initialization, with their tasks and commits, are what QA tests. QA issues the RQA05; production approval is recorded by the PM in three steps: the UAT decision, the PM's approval and the Director's approval.
 5. **Progress is calculated.** Task progress (0–100 %) rolls up to the version unless the PM overrides it with a reason. Management reports are built from the live records, except GitLab activity, which is still sample data.
-6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are tracked as share-drive paths, not uploaded. Officers and bureaus cannot be edited or deleted. Two business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
+6. **Remaining gaps:** SDLC activities are still not driven by ticket team states. Jenkins and GitLab are simulated. There is no defect register. Documents are uploaded into a share-drive folder the system names, but nothing is stored on a real drive. Officers and bureaus cannot be edited or deleted. Two business rules are waiting for confirmation (see [Open questions](overall-business-lifecycle.md#open-questions)).
 
 See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-comparison) for the full comparison.
+
+## What changed on 19 Dec 2026
+
+| Area | Change |
+|---|---|
+| DBR001 route | Developer → R&D Chief (confirm) → PM (approve or reject) → DB officer (review and receive) → DB deputy chief (agree or disagree) → DB Chief (approve, priority, officer). The R&D deputy chief and the Deputy Director no longer sign it ([development-integration.md](business-processes/development-integration.md)) |
+| FQA03 / FQA04 route | R&D deputy chief → PM → R&D Chief → Deputy Director, whose approval sends the request to the QA board → QA Leader ([qa-uat.md](business-processes/qa-uat.md#who-signs-a-request)) |
+| QA rejection | A QA Leader rejection goes back to the PM, who sends it back to the QA Leader (no new signatures) or returns it to Development |
+| Production approval | Three steps the PM records in order: the UAT decision (business owner), the PM's approval and the Director's approval. A *no* at any step ends it as *Not approved*. The Deputy Director no longer signs production ([qa-uat.md](business-processes/qa-uat.md#production-approval-and-deployment)) |
+| Assign Teams | New menu *Initiation & Planning → Assign Teams*: the PM assigns teams, and each chief picks up and edits their team there. Boards no longer show tickets waiting for pick-up; a notice links to the page ([backlog-action-plan.md](business-processes/backlog-action-plan.md#assign-teams-page)) |
+| Init and charter links | On Assign Teams a ticket links to its project initialization, or to its charter once it has one |
+| Reference documents | A ticket's MoM, DT or Change Request is uploaded; the system files it under the ticket's share-drive folder |
+| Document Tracking | Documents are uploaded into the version's or ticket's share-drive folder. New status *Not required* ([project-management.md](business-processes/project-management.md#document-tracking)) |
+| Required for FQA | When the R&D deputy chief signs an FQA03 (the R&D Chief when the project has no deputy) they tick the documents the release must provide. After the QA Leader approves, *Document Tracking → Required for FQA* lists each one as Missing, Soft copy only, Collected or Not required, with search and filters, and the PM gets a Work Package item to collect what is missing ([qa-uat.md](business-processes/qa-uat.md#documents-the-release-must-provide-fqa03)) |
+| FQA03 print | Section V (soft and hard copy) is filled from the same document states, the charter included |
 
 ## What changed on 18 Dec 2026
 

@@ -253,12 +253,45 @@ Project Detail has a *Teams on this project* panel with one row per team (`teamP
 
 | Register | Fields | Workflow | Status |
 |---|---|---|---|
-| Documents ([pages.js:424](../../../js/pages.js#L424)) | Type (15 DICT types, from Project Charter to Project Sign-off Form), title, work unit, ticket, BA code, project & version, status, collected on, last updated, share-drive location | The PM collects each document and sets *Collected*, *Collected (soft copy only)* or *Missing*. Missing documents show on the version's Overview and the sign-off review. | Implemented (no upload) |
+| Documents ([pages.js:424](../../../js/pages.js#L424)) | Type (15 DICT types, from Project Charter to Project Sign-off Form), title, work unit, ticket, BA code, project & version, status, collected on, last updated, uploaded file | The PM collects each document and sets *Collected*, *Collected (soft copy only)*, *Missing* or *Not required*. Missing documents show on the version's Overview and the sign-off review. See [Document Tracking](#document-tracking). | Implemented |
 | Risks ([pages.js:425](../../../js/pages.js#L425)) | Version, title, severity, owner, status, risk reduction action | Open → Monitoring → Closed. Open High risks show in Work Package (Follow-up) and the *Risks & Exceptions* report. | Implemented |
+
+### Document Tracking
+
+*Project Control → Document Tracking* has two tabs: **Documents**, the register above, and **Required for FQA** (changed 19 Dec 2026; `pages.documents`, [requestforms.js:511](../../../js/requestforms.js#L511)).
+
+**Upload.** The *File* field is an upload. The system stores the file in a share-drive folder it chooses and keeps the path, the date and who uploaded it (`docFolder`, `uploadField`, `saveForm`, [pages.js:869-880](../../../js/pages.js#L869-L880)):
+
+| The document has | Folder under `P:\DICT-DEV-PROJECT-MANAGEMENT` |
+|---|---|
+| A project version | `Project Documents\〈project〉\〈version〉` |
+| A ticket only | The ticket's folder under `Action Plans` or `Unplanned Requests` |
+| Neither | `Project Documents\Other` |
+
+A *Collected* document needs its file: saving one without an upload is refused with *Upload it, or set the status to Missing*. The status *Not required* says the document does not apply to that release.
+
+**Required for FQA.** When the R&D deputy chief signs an FQA03 (the R&D Chief when the project has no deputy chief) they tick the documents the release must provide. The ticks start from the documents Development listed in the form's section V; with none listed, a *Fixed Bugs* release starts from the SRD and the System Flow Chart, and anything else from every type except the Legal Document, with the Project Charter only when the version has one. At least one must be ticked (`reqDocStep`, `defaultRequiredDocs`, [requests.js](../../../js/requests.js), [requestforms.js:451](../../../js/requestforms.js#L451)).
+
+The request appears on the tab once the QA Leader approves it (`qaDocsDue`). Each required document is checked against the register (`fqaDocState`, [requestforms.js:35](../../../js/requestforms.js#L35)):
+
+| Rule | Detail |
+|---|---|
+| Which record counts | A document filed on the version first; a document with no version counts only through the version's own tickets (its initialization or its requests). A record that is not *Missing* wins. |
+| States | *Missing* (red), *Soft copy only* (amber: a file, or *Collected (soft copy only)*), *Collected* (green), *Not required* (gray) |
+| Project Charter | Also comes from the Project Charter register: approved by management with its signed copy stored counts as Collected; approved without it as Soft copy only |
+| Actions | *Open* the record, open the *Charter*, *Add* a record already filled with the type, version and ticket, or mark it *Not required* with an optional reason (`fqaNotRequired`, [requestforms.js:501](../../../js/requestforms.js#L501)) |
+| Search and filters | Search on request, version or document; project; status (*Not ready* = Missing or Soft copy only by default, every status, or one state); *Only requests not yet released* |
+| Grouping | Each request is shown once with its version and *x/y ready · required by … · QA Leader approved 〈date〉* |
+| Work Package | The PM gets a Follow-up item per approved, unreleased FQA03 with missing documents: *Collect N missing documents for 〈version〉*, which opens this tab filtered to the project ([myturn.js](../../../js/myturn.js)) |
+| FQA03 print | Section V (soft and hard copy, comment) is filled from the same states (`paperDefaults`) |
+
+The FQA03 page shows the ticked list as *Required documents*, each with its state.
+
+**Status: Implemented** (the files are not stored on a real drive).
 
 ## Observations
 
-- **Documents are not uploaded.** The PM records where each file is on the share drive.
+- **Uploads are simulated.** The system builds the share-drive path from the file name; no file is stored.
 - **The signed copy of a charter is a typed path.**
 - **The timeline is a plan, not the tasks.** Editing the charter's timeline does not change the teams' tasks; *Fill again from the ticket* brings their current dates back in.
 - **Officer positions and signer names are typed.** The officer accounts do not hold ranks yet.
@@ -267,6 +300,6 @@ Project Detail has a *Teams on this project* panel with one row per team (`teamP
 
 ## Proposed improvements
 
-1. Upload documents and signed copies, or link to them on the share drive with a check that the path exists.
+1. Store uploaded documents on the share drive for real, and upload signed copies of charters and sign-offs too (they are still typed paths).
 2. Keep officer ranks on the account so the charter's project resource fills in positions.
 3. Show a project's source tickets with their BA codes on the Projects list as well as on Project Detail.

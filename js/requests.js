@@ -16,12 +16,12 @@
 const FORMS = { DBR001: "DB request", FQA03: "QA request", FQA04: "QA request · small update", RQA05: "QA result report" };
 const ENVIRONMENTS = ["DEV", "UAT", "Production"];
 const DBR_DONE = ["Done", "Cancelled", "Rejected"];
-// Who signs a request, in order, as on DICT's paper forms (decided 17 Dec 2026).
-// Requesting side (R&DB): its deputy chief, its chief, the Deputy Director (approves or rejects in the system, on every
-// form), then the PM's final review: the PM approves it across to the receiving bureau, or rejects it back to Development. Receiving side: for DBR001 the
-// DB Leader receives it, the DB deputy chief agrees or disagrees, the DB Chief approves or rejects (a bureau with no deputy chief,
-// Administration → Bureaus & Deputies, skips the deputy's step). For FQA03 and FQA04 the QA Leader alone receives, reviews and
-// approves or rejects it (decided 18 Dec 2026). Anyone in the chain can return the request to Development.
+// Who signs a request, in order (decided 19 Dec 2026).
+// DBR001: R&D Chief → PM (approves it across to the DB team, or rejects it) → DB officer → DB deputy chief (agrees or disagrees)
+// → DB Chief (approves and assigns, or rejects). A bureau with no deputy chief for the project skips the deputy's step.
+// FQA03 / FQA04: R&D deputy chief → PM (approves or rejects) → R&D Chief → Deputy Director (approval sends it to QA) → QA Leader
+// alone (approves or rejects). A QA Leader's rejection goes back to the PM, who sends it back to the QA Leader or returns it to
+// Development. Any other rejection, and a return from anyone else in the chain, goes back to Development.
 const REQ_PRIORITIES = ["Normal", "Urgent", "Emergency"];
 const prioPill = (p) => pill(p, { Urgent: "amber", Emergency: "red" }[p] || "gray");
 const RECEIVER = { DBR001: { bureau: "DMB", short: "DB", lead: "dblead", chief: "dbchief" }, FQA03: { bureau: "QAB", short: "QA", lead: "qalead", chief: "qachief" } };
@@ -31,19 +31,26 @@ const isQaForm = (r) => formOf(r) !== "DBR001";
 function chainOf(r) {
   const to = RECEIVER[formOf(r)], qa = isQaForm(r), proj = projectRecordOf(r.version)?.name || "";
   const rdep = deputyOf("R&DB", proj), tdep = deputyOf(to.bureau, proj), dd = ddOf("Development");
+  // DBR001 (user, 19 Dec 2026): developer → R&D Chief → PM, then DB officer → DB deputy chief → DB Chief.
+  if (!qa) return [
+    { key: "rchief", side: "request", label: "R&D Chief", short: "R&D Chief", roles: ["rdchief"], does: "Confirm" },
+    { key: "pm", side: "request", label: "PM", short: "PM", roles: ["pm"], does: "Final review: approve to send it to the DB team, or reject", approve: true },
+    { key: "recv", side: "receive", label: "DB Officer", short: "DB Officer", roles: ["dbmember", to.lead], officer: true, does: "Review and receive" },
+    tdep && { key: "tdeputy", who: tdep, side: "receive", label: "DB Deputy Chief", short: "DB Deputy", deputy: to.bureau, does: "Agree or disagree", agree: true },
+    { key: "tchief", side: "receive", label: "DB Chief", short: "DB Chief", roles: [to.chief], does: "Approve and assign, or reject", approve: true, priority: true, assign: true },
+  ].filter(Boolean);
   return [
     rdep && { key: "rdeputy", side: "request", label: "R&D Deputy Chief", short: "R&D Deputy", deputy: "R&DB", who: rdep, does: "Confirm" },
-    { key: "rchief", side: "request", label: "R&D Chief", short: "R&D Chief", roles: ["rdchief"], does: "Confirm", priority: qa },
-    { key: "dd", side: "request", label: "Deputy Director", short: "Deputy Director", roles: ["deputy"], who: dd, does: "Approve or reject", approve: true, priority: qa },
-    { key: "pm", side: "request", label: "PM", short: "PM", roles: ["pm"], does: "Final review: approve to send it to the receiving team, or reject", approve: true },
-    { key: "recv", side: "receive", label: `${to.short} Leader`, short: `${to.short} Leader`, roles: [to.lead], does: qa ? "Receive and review: approve or reject" : "Receive", approve: qa },
-    !qa && tdep && { key: "tdeputy", who: tdep, side: "receive", label: `${to.short} Deputy Chief`, short: `${to.short} Deputy`, deputy: to.bureau, does: "Agree or disagree", agree: true },
-    !qa && { key: "tchief", side: "receive", label: `${to.short} Chief`, short: `${to.short} Chief`, roles: [to.chief], does: "Approve and assign, or reject", approve: true, priority: true, assign: true },
+    // FQA03/FQA04 (user, 19 Dec 2026): the PM reviews right after the R&D deputy chief; the Deputy Director's approval sends it to QA.
+    { key: "pm", side: "request", label: "PM", short: "PM", roles: ["pm"], does: "Review: approve to pass it on, or reject", approve: true },
+    { key: "rchief", side: "request", label: "R&D Chief", short: "R&D Chief", roles: ["rdchief"], does: "Confirm", priority: true },
+    { key: "dd", side: "request", label: "Deputy Director", short: "Deputy Director", roles: ["deputy"], who: dd, does: "Approve to send it to QA, or reject", approve: true, priority: true },
+    { key: "recv", side: "receive", label: `${to.short} Leader`, short: `${to.short} Leader`, roles: [to.lead], does: "Receive and review: approve or reject", approve: true },
   ].filter(Boolean);
 }
 const stepOf = (r) => (r.at ? chainOf(r).find((s) => s.key === r.at) : null);
-// A QA request has reached QA once the PM approved it in the final review: it is on the receiving side or past it.
-const qaArrived = (r) => isQaForm(r) && (r.confirms?.pm?.outcome === "Approved" || (!["draft", "confirm", "returned", "rejected"].includes(r.step)) || (r.step === "confirm" && stepOf(r)?.side === "receive"));
+// A QA request has reached QA once the Deputy Director approved it: it is on the receiving side or past it.
+const qaArrived = (r) => isQaForm(r) && (r.confirms?.dd?.outcome === "Approved" || !!r.qaRejected || (!["draft", "confirm", "returned", "rejected"].includes(r.step)) || (r.step === "confirm" && stepOf(r)?.side === "receive"));
 // The PM's approval is what sends the ticket to QA: QA gets the ticket (or it is reopened), waiting for the QA Chief to pick it up.
 function qaArrives(r) {
   const t = findTicket(r.ticket);
@@ -72,6 +79,7 @@ const signerName = (s) => (s.who && actingAs() === s.who ? s.who : ROLES[role]);
 // A new or resubmitted request starts at the first signer, with nothing signed.
 function startChain(r) {
   r.confirms = {};
+  delete r.qaRejected;
   r.at = chainOf(r)[0].key;
   if (isQaForm(r)) r.step = "confirm";
   else r.status = signWait(stepOf(r));
@@ -92,7 +100,7 @@ db.dbRequests ||= [
   { id: "DBR001-2026-015", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Run script", env: "UAT", details: "Load the payroll test data for UAT round 2", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Human Resource System\\v1.0.0\\payroll_seed.sql", neededBy: "2026-12-16", requestedBy: "Officer D", requestedOn: "2026-12-14", status: "Waiting for PM", confirms: { leader: { by: "Officer A", on: "2026-12-14" }, chief: { by: "R&D Chief", on: "2026-12-15" } } },
   // On the paper route: one with the DB deputy chief (agree or disagree), one with the R&D deputy chief (just sent).
   { id: "DBR001-2026-016", form: "DBR001", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", type: "Update structure", env: "UAT", details: "Add the tax office column to the monthly report table", reason0: "The report filter by tax office needs it (SRD 4.2)", refs: "SRD ToI e-Filing reporting, section 4.2", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.3\\add_tax_office.sql", neededBy: "2026-12-22", requestedBy: "Officer A", requestedOn: "2026-12-15", at: "tdeputy" },
-  { id: "DBR001-2026-017", form: "DBR001", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Data fix", env: "UAT", details: "Correct the leave balances of 12 test staff", reason0: "UAT round 2 found wrong opening balances", refs: "", script: "", neededBy: "2026-12-21", requestedBy: "Officer N", requestedOn: "2026-12-17", at: "rdeputy" },
+  { id: "DBR001-2026-017", form: "DBR001", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Data fix", env: "UAT", details: "Correct the leave balances of 12 test staff", reason0: "UAT round 2 found wrong opening balances", refs: "", script: "", neededBy: "2026-12-21", requestedBy: "Officer N", requestedOn: "2026-12-17", at: "rchief" },
 ];
 
 // Every case of the request route, added to saved data too (DB_SAMPLES below). fill: sign the steps before that one
@@ -104,11 +112,11 @@ const DB_SAMPLES = [
   // The DB deputy chief disagreed; the DB Chief decides.
   { id: "DBR001-2026-021", form: "DBR001", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", type: "Update structure", env: "UAT", details: "Add two indexes on the monthly report table", reason0: "The report takes 40 seconds to open", refs: "", script: "P:\\DICT-DEV-PROJECT-MANAGEMENT\\Project Documents\\Tax on Income - ToI e-Filing\\v1.3.3\\report_indexes_2.sql", neededBy: "2026-12-22", requestedBy: "Officer A", requestedOn: "2026-12-14", at: "tchief", fill: "tchief",
     fillWith: { tdeputy: { outcome: "Disagree", comment: "One composite index (office, month) is enough; two single indexes slow the nightly load" } } },
-  // Rejected by the DB Chief, and by the Deputy Director: both back with Development to revise.
+  // Rejected by the DB Chief, and by the PM: both back with Development to revise.
   { id: "DBR001-2026-022", form: "DBR001", ticket: "AP-031", version: "Human Resource System v1.0.0", type: "Data fix", env: "Production", details: "Delete the duplicate staff records", reason0: "Imported twice from the old HR file", refs: "", script: "", neededBy: "2026-12-18", requestedBy: "Officer N", requestedOn: "2026-12-12", status: "Returned", at: "", fill: "",
     fillWith: { tchief: { outcome: "Rejected", comment: "Attach the list of duplicates and HR's written confirmation first" } }, reason: "Rejected: Attach the list of duplicates and HR's written confirmation first", returnedBy: "DB Chief", returnedOn: "2026-12-12" },
   { id: "DBR001-2026-023", form: "DBR001", ticket: "UP-012", version: "Tax on Income - ToI e-Filing v1.3.4", type: "Update structure", env: "Production", details: "Drop the old session table", reason0: "Not used since the hotfix", refs: "", script: "", neededBy: "2026-12-20", requestedBy: "Officer A", requestedOn: "2026-12-10", status: "Returned", at: "", fill: "pm",
-    fillWith: { dd: { outcome: "Rejected", comment: "Keep it until the year-end audit; ask again in January" } }, reason: "Rejected: Keep it until the year-end audit; ask again in January", returnedBy: "Deputy Director", returnedOn: "2026-12-11" },
+    fillWith: { pm: { outcome: "Rejected", comment: "Keep it until the year-end audit; ask again in January" } }, reason: "Rejected: Keep it until the year-end audit; ask again in January", returnedBy: "PM", returnedOn: "2026-12-11" },
   { id: "DBR001-2026-024", form: "DBR001", ticket: "AP-026", version: "Tax on Income - ToI e-Filing v1.3.3", type: "Create new structure", env: "DEV", details: "Create the archive schema for old returns", reason0: "Planned for the archive feature", refs: "", script: "", neededBy: "2026-12-12", requestedBy: "Officer B", requestedOn: "2026-12-05", status: "Cancelled", at: "", fill: "", priority: "Normal", officer: "Officer I", assignedOn: "2026-12-06", due: "2026-12-12" },
 ];
 for (const r of DB_SAMPLES) if (!db.dbRequests.some((x) => x.id === r.id)) db.dbRequests.push(r);
@@ -157,37 +165,60 @@ function reqSignDialog(id) {
   if (s.approve && objection) body += `<div class="field wide"><p class="notice">The ${esc(objection.label)} disagreed: ${esc(r.confirms[objection.key].comment)}. You decide: approve it anyway, or reject it back to Development.</p></div>`;
   if (s.priority) body += f("Priority" + req, chipRadios("priority", REQ_PRIORITIES, r.priority || "Normal"), true);
   if (s.agree) body += f("Decision" + req, chipRadios("outcome", ["Agree", "Disagree"], "Agree"), true);
-  if (s.approve) body += f("Decision" + req, chipRadios("outcome", ["Approved", "Rejected"], "Approved"), true);
-  if (s.assign) body += f("Officer who does it" + req, `<select name="officer">${options(staffOf("Database Management").map((o) => o.name), r.officer)}</select>`) + f("Due" + req, `<input type="date" name="due" value="${esc(r.neededBy || today())}">`);
-  body += f(`Comment ${s.agree || s.approve ? "<em>required to disagree or reject. A rejection returns it to Development; a disagreement goes on to the chief</em>" : "<em>optional</em>"}`, `<textarea name="comment" rows="2"></textarea>`, true);
+  const backFromQa = s.key === "pm" && r.qaRejected;
+  if (backFromQa) body += `<div class="field wide"><p class="notice">The QA Leader rejected it on ${shortDate(r.qaRejected.on)}: ${esc(r.qaRejected.comment)}. Send it back to the QA Leader, or return it to Development to revise.</p></div>` +
+    f("Decision" + req, chipRadios("outcome", [QA_RESEND, "Return to Development"], QA_RESEND), true);
+  else if (s.approve) body += f("Decision" + req, chipRadios("outcome", ["Approved", "Rejected"], "Approved"), true);
+  // FQA03: the R&D deputy chief (or the R&D Chief when the project has none) ticks the documents this release must provide.
+  if (s.key === reqDocStep(r)) body += f("Documents this release must provide" + req, `<p class="muted small">Ticked from what Development listed on the form. After the QA Leader approves, the missing ones show in Document Tracking → Required for FQA.</p><div class="reqdocs">${FQA_DOC_TYPES.map((d) => { const x = fqaDocState(r.version, d, [...new Set([r.ticket, ...versionTickets(r.version)])]); return `<label class="chip"><input type="checkbox" name="reqdoc" value="${esc(d)}" ${(r.requiredDocs || defaultRequiredDocs(r)).includes(d) ? "checked" : ""}><span>${esc(d)}</span></label>${pill(x.state, FQA_STATE_PILL[x.state])}`; }).join("<br>")}</div>`, true);
+  if (s.assign) body += f("Officer who does it" + req, `<select name="officer">${options(staffOf("Database Management").map((o) => o.name), r.officer || r.confirms?.recv?.by)}</select>`) + f("Due" + req, `<input type="date" name="due" value="${esc(r.neededBy || today())}">`);
+  body += f(`Comment ${backFromQa ? "<em>required to return it to Development</em>" : s.key === "recv" && isQaForm(r) ? "<em>required to reject. A rejection goes back to the PM</em>" : s.agree || s.approve ? "<em>required to disagree or reject. A rejection returns it to Development; a disagreement goes on to the chief</em>" : "<em>optional</em>"}`, `<textarea name="comment" rows="2"></textarea>`, true);
   initDialog(`${s.does} · ${esc(r.id)}`, `${esc(s.label)} · ${esc(r.version)}`, `<div class="formgrid">${body}</div>`, `saveReqSign(this,'${id}')`, s.agree || s.approve ? "Save decision" : s.key === "recv" ? "Receive" : "Confirm");
 }
 function saveReqSign(f, id) {
   const r = anyRequest(id), s = stepOf(r), chain = chainOf(r), comment = f.comment.value.trim();
   if (!canSignStep(s)) return;
   const outcome = f.outcome?.value || (s.key === "recv" ? "Received" : "Confirmed");
-  if (/Disagree|Rejected/.test(outcome) && !comment) return alert("Say why in the comment.");
+  if (/Disagree|Rejected|Return to Development/.test(outcome) && !comment) return alert("Say why in the comment.");
+  const qa0 = isQaForm(r);
+  // Back from the QA Leader: the PM sends it straight back to them, or returns it to Development.
+  if (qa0 && s.key === "pm" && r.qaRejected && outcome === QA_RESEND) {
+    r.confirms = { ...(r.confirms || {}), pm: { by: signerName(s), on: today(), outcome: "Approved", comment } };
+    delete r.confirms.recv; delete r.qaRejected; r.at = "recv"; r.step = "confirm";
+    reqLog(r, `${r.id}: the PM sent it back to the QA Leader`, comment);
+    document.getElementById("dialog").close();
+    toast(`${r.id} sent back to the QA Leader.`);
+    return logAdmin(`${r.id}: PM sent it back to the QA Leader${comment ? ` (${comment})` : ""}`, currentPage);
+  }
+  if (qa0 && s.key === "recv" && outcome === "Rejected") {
+    document.getElementById("dialog").close();
+    return qaBackToPm(r, comment);
+  }
   if (s.assign && outcome === "Approved" && (!f.officer.value || !f.due.value)) return alert("Choose the officer and the due date.");
-  const rec = { by: signerName(s), on: today(), outcome, comment, ...(f.priority ? { priority: f.priority.value } : {}) };
+  const reqDocs = s.key === reqDocStep(r) && outcome !== "Rejected" ? [...f.querySelectorAll("[name=reqdoc]:checked")].map((x) => x.value) : null;
+  if (reqDocs && !reqDocs.length) return alert("Tick at least one document this release must provide.");
+  if (reqDocs) Object.assign(r, { requiredDocs: reqDocs, requiredDocsBy: signerName(s), requiredDocsOn: today() });
+  const rec = { by: s.officer ? actingAs() || ROLES[role] : signerName(s), on: today(), outcome, comment, ...(f.priority ? { priority: f.priority.value } : {}) };
   r.confirms = { ...(r.confirms || {}), [s.key]: rec };
   if (rec.priority) r.priority = rec.priority;
   const qa = isQaForm(r), who = s.label;
   let toastText;
-  if (outcome === "Rejected") {
+  if (outcome === "Rejected" || outcome === "Return to Development") {
+    delete r.qaRejected;
     // Nothing closes for good: a rejection returns it to Development to revise and resubmit. A deputy chief's Disagree
     // does not: it goes on to the chief, who decides (the deputy chief is below the chief).
     const verb = "rejected";
-    Object.assign(r, { at: "", reason: `Rejected: ${comment}`, returnedBy: who, returnedOn: today() });
+    Object.assign(r, { at: "", reason: outcome === "Rejected" ? `Rejected: ${comment}` : comment, returnedBy: who, returnedOn: today() });
     if (qa) r.step = "returned"; else r.status = "Returned";
     reqLog(r, `${r.id} ${verb} by the ${who}, returned to Development`, comment);
     toastText = `${r.id} ${verb}: returned to Development to revise and resubmit.`;
   } else {
     const next = chain[chain.findIndex((x) => x.key === s.key) + 1];
-    if (qa && s.key === "pm") qaArrives(r);
+    if (qa && s.key === "dd") qaArrives(r);
     if (qa && s.key === "recv") syncQaTasks(r); // the items under test become the QA team's tasks
     if (next) { r.at = next.key; if (qa) r.step = "confirm"; else r.status = signWait(next); }
     else { r.at = ""; if (qa) r.step = "forwarded"; else Object.assign(r, { status: "Assigned", officer: f.officer.value, due: f.due.value, assignedOn: today() }); }
-    const done = next ? `Next: ${next.label}${qa && s.key === "pm" ? `; the ticket is now on the QA board` : ""}` : qa ? `${r.items.filter((i) => i.inScope).length} QA tasks created; QA assigns the testers` : `Assigned to ${r.officer}, due ${shortDate(r.due)}`;
+    const done = next ? `Next: ${next.label}${qa && s.key === "dd" ? `; the ticket is now on the QA board` : ""}` : qa ? `${r.items.filter((i) => i.inScope).length} QA tasks created; QA assigns the testers` : `Assigned to ${r.officer}, due ${shortDate(r.due)}`;
     reqLog(r, `${r.id}: ${who} ${outcome.toLowerCase()}`, [rec.priority && `Priority ${rec.priority}`, comment, done].filter(Boolean).join(". "));
     toastText = `${r.id}: ${outcome.toLowerCase()}. ${done}.`;
   }
@@ -195,14 +226,29 @@ function saveReqSign(f, id) {
   toast(toastText);
   logAdmin(`${r.id}: ${who} ${outcome.toLowerCase()}${comment ? ` (${comment})` : ""}`, currentPage);
 }
+const QA_RESEND = "Send back to the QA Leader";
+// The step that decides an FQA03's required documents: the R&D deputy chief, or the R&D Chief when the project has none.
+const reqDocStep = (r) => (r.form === "FQA03" ? chainOf(r).find((x) => ["rdeputy", "rchief"].includes(x.key))?.key : "");
+// The QA Leader's rejection (or return) goes back to the PM (user, 19 Dec 2026), not to Development.
+function qaBackToPm(r, comment) {
+  r.qaRejected = { by: signerName(stepOf(r)), on: today(), comment };
+  r.confirms = { ...(r.confirms || {}), recv: { by: r.qaRejected.by, on: today(), outcome: "Rejected", comment } };
+  delete r.confirms.pm;
+  r.at = "pm"; r.step = "confirm";
+  reqLog(r, `${r.id} rejected by the QA Leader, back to the PM`, comment);
+  toast(`${r.id} rejected: back to the PM, who sends it back to QA or returns it to Development.`);
+  logAdmin(`${r.id}: QA Leader rejected (${comment})`, currentPage);
+}
 // Anyone in the chain can send the request back to Development with a reason; the revised one starts again.
 function reqReturnDialog(id) {
   const r = anyRequest(id);
-  initDialog(`Return ${esc(r.id)} to Development`, esc(r.version), `<div class="field wide"><label>Reason <b class="req">*</b></label><textarea name="reason" rows="3" required></textarea></div>`, `reqReturn(this,'${id}')`, "Return");
+  initDialog(`Return ${esc(r.id)} to ${isQaForm(r) && stepOf(r)?.key === "recv" ? "the PM" : "Development"}`, esc(r.version), `<div class="field wide"><label>Reason <b class="req">*</b></label><textarea name="reason" rows="3" required></textarea></div>`, `reqReturn(this,'${id}')`, "Return");
 }
 function reqReturn(f, id) {
   const r = anyRequest(id), s = stepOf(r), reason = f.reason.value.trim();
   if (!reason) return alert("Say why it is returned.");
+  if (isQaForm(r) && s?.key === "recv") { document.getElementById("dialog").close(); return qaBackToPm(r, reason); }
+  delete r.qaRejected;
   Object.assign(r, { at: "", reason, returnedOn: today(), returnedBy: s?.label || ROLES[role] });
   if (isQaForm(r)) { r.step = "returned"; syncQaTasks(r); } else r.status = "Returned";
   reqLog(r, `${r.id} returned by the ${r.returnedBy}`, reason);
@@ -322,7 +368,7 @@ function closeQaRequest() {
 function qaRequestsList() {
   const open = db.qaRequests.filter((r) => !["released"].includes(r.step)).length;
   return head("QA Requests", "") + exportPanel("QA requests (FQA03 · FQA04)",
-    `<p class="muted">Sent by Development. The R&D deputy chief and the R&D Chief sign it, the Deputy Director approves it and the PM gives it a final review; the QA Leader receives it, reviews it, and approves it or rejects it back to Development. Then testers are assigned. Closing the testing produces the result report (RQA05). QA prints it for the QA Chief, the Deputy Director and the Director to sign; the PM then records their decision. ${open} not released yet.</p>` +
+    `<p class="muted">Sent by Development. The R&D deputy chief confirms it, the PM reviews it, the R&D Chief confirms it and the Deputy Director approves it to QA; the QA Leader reviews it and approves it, or rejects it back to the PM (who sends it back to QA or returns it to Development). Then testers are assigned. Closing the testing produces the result report (RQA05). QA prints it for the QA Chief, the Deputy Director and the Director to sign; the PM then records their decision. ${open} not released yet.</p>` +
     searchBox + qaRequestTable(db.qaRequests, "No QA requests yet."));
 }
 

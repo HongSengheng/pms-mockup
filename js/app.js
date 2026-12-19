@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s), view = $("#view"), crumb = $("#crumb");
 const LABELS = {
   dashboard: "Dashboard", myturn: "Work Package", action: "Work Queue / Action Plan", unplanned: "Work Queue / Unplanned Requests",
-  projectinit: "Initiation & Planning / Project Initialization", ba: "Initiation & Planning / Business Analyst", projectversion: "Project Control / Projects & Versions", charter: "Initiation & Planning / Project Charter", sdlc: "Project Control / SDLC Overview", charterdetail: "Initiation & Planning / Charter Detail",
+  assign: "Initiation & Planning / Assign Teams", projectinit: "Initiation & Planning / Project Initialization", ba: "Initiation & Planning / Business Analyst", projectversion: "Project Control / Projects & Versions", charter: "Initiation & Planning / Project Charter", sdlc: "Project Control / SDLC Overview", charterdetail: "Initiation & Planning / Charter Detail",
   workspace: "Project Control / Project Detail", versiondetail: "Project Control / Version Detail",
   db: "Execution / Database", dev: "Execution / Development", qa: "Execution / Quality Assurance", security: "Execution / Security Assurance",
   instruction: "Release & Handover / Instruction", media: "Release & Handover / Media", training: "Release & Handover / Training", deployment: "Release & Handover / Deployment", signoff: "Release & Handover / Project Sign-off", signoffdetail: "Release & Handover / Project Sign-off / Review",
@@ -90,6 +90,7 @@ const NAV_ICONS = {
   unplanned: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   ba: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   projectinit: '<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
+  assign: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h6M19 8v6"/>',
   charter: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
   db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   dev: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
@@ -202,6 +203,21 @@ if (!db.devTaskFeatures) {
 // and their RQA05 rows move to the feature references.
 // Done on the QA board means testing is finished and the RQA05 is ready to issue (18 Dec 2026): AP-039's QA finished
 // testing FQA04-2026-044 (every item passed), so its card is Done with the RQA05 to issue.
+// Production approval became three steps (user, 19 Dec 2026): the UAT decision, the PM's approval, the Director's.
+// A decision recorded the old way (Deputy Director, then Director, on the RQA05) maps onto them; the Deputy Director drops out.
+if (!db.prodApprovalSteps) {
+  db.prodApprovalSteps = true;
+  for (const r of db.qaRequests || []) {
+    const d = r.decision;
+    if (!d?.outcome || d.uat) continue;
+    const first = d.dd?.on || d.on, yes = (x) => x?.outcome === "Approved";
+    d.uat = { by: "Business owner", outcome: "Accepted", on: r.report?.on && r.report.on > first ? first : r.report?.on || first, comment: "" };
+    d.pm = { by: "Project Manager", outcome: !d.dd || yes(d.dd) ? "Approved" : "Not approved", on: first, comment: d.dd && !yes(d.dd) ? d.dd.comment || d.note || "" : "" };
+    if (!d.dir && d.pm.outcome === "Approved") d.dir = { by: "Director", outcome: d.outcome, on: d.on, comment: d.note || "" };
+    d.by = d.pm.outcome !== "Approved" ? "Project Manager" : "PM, Director";
+    delete d.dd;
+  }
+}
 if (!db.qaDoneMeansTested) {
   db.qaDoneMeansTested = true;
   const t = [...db.actions, ...db.unplanned].find((x) => x.id === "AP-039"), a = t?.assign?.find((x) => x.team === "Quality Assurance");
@@ -326,6 +342,11 @@ if (!db.deputyMenusByBureau) {
   db.deputyMenusByBureau = true;
   for (const r of CHIEF_ROLES) if (db.menuAccess[r]) db.menuAccess[r] = db.menuAccess[r].filter((p) => p !== "deputydirectors");
   if (db.menuAccess[DEPUTY_ROLE]) for (const p of TEAM_PAGES) if (!db.menuAccess[DEPUTY_ROLE].includes(p)) db.menuAccess[DEPUTY_ROLE].push(p);
+}
+// Initiation & Planning → Assign Teams (19 Dec 2026): the PM assigns teams and each chief picks up there, not on the boards.
+if (!db.assignTeamsMenu) {
+  db.assignTeamsMenu = true;
+  for (const r of ["pm", "coord", "director", "deputy", DEPUTY_ROLE, ...CHIEF_ROLES]) if (db.menuAccess[r] && !db.menuAccess[r].includes("assign")) db.menuAccess[r].push("assign");
 }
 // Administration has three menus now: Officers & Roles, Bureaus & Deputies (deputy chiefs and Deputy Directors are tabs), System Settings.
 // Deputy chiefs say whether they also lead projects (most do).

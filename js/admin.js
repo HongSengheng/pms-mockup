@@ -243,7 +243,7 @@ function depBulk() {
 function ddPanel() {
   const names = ddOfficers(), edit = allowed("ddteams");
   if (!names.length) return '<p class="muted">No officer has the account role Deputy Director. Set one on the Officer List.</p>';
-  return `<p class="muted">Each Deputy Director leads some bureaus: a whole bureau, or some of its teams. The one covering Development approves requests (DBR001, FQA03, FQA04) before the PM's final review; the one covering Quality Assurance signs the RQA05 on paper (the PM records it).${edit ? "" : " Only the PM, the Director and the administrator change this."}</p>` +
+  return `<p class="muted">Each Deputy Director leads some bureaus: a whole bureau, or some of its teams. The one covering Development approves FQA03 and FQA04 requests: their approval sends the request to QA.${edit ? "" : " Only the PM, the Director and the administrator change this."}</p>` +
     `<div class="tablewrap"><table class="permtable ddtable"><thead><tr><th>Bureau</th><th>Team</th><th>Deputy Director</th></tr></thead><tbody>` +
     bureaus.map(([b, bname]) => { const teams = teamsOfBureau(b); if (!teams.length) return "";
       const all = [...new Set(teams.map(ddOf))], whole = all.length === 1 ? all[0] : "";
@@ -289,7 +289,7 @@ const TEAM_INFO = {
 const ROLE_INFO = {
   admin: "Runs the system: accounts, bureaus, settings and permissions. Has every permission and can override locks.",
   director: "Management. Signs the RQA05 and other papers; the PM records the Director's decisions. Sets the teams each Deputy Director covers. Can view everything.",
-  deputy: "Management, like the Director. Leads some bureaus, or some teams of a bureau (Administration → Bureaus & Deputies). The one covering Development approves requests (DBR001, FQA03, FQA04) in the system; the one covering QA signs the RQA05 on paper; the PM records their other decisions.",
+  deputy: "Management, like the Director. Leads some bureaus, or some teams of a bureau (Administration → Bureaus & Deputies). The one covering Development approves FQA03 and FQA04 requests in the system; the one covering QA signs the RQA05 on paper; the PM records their other decisions.",
   pm: "Plans the work: tickets, projects and versions, charters, documents; records management's decisions; approves timesheets.",
   coord: "Helps the PM keep tickets, projects, versions and documents up to date.",
   depchief: "Deputy chief who does not lead a team. Approves the requests (DBR001, FQA03, FQA04) of the projects their chief assigns (Administration → Bureaus & Deputies), before the chief. A deputy chief who also leads projects has their team's leader role and approves the same way.",
@@ -373,20 +373,20 @@ const teamMenus = (r) => (ROLE_TEAMS[r] || []).map((t) => TEAM_MENU[t]);
 function menuDefaults() {
   const all = [...document.querySelectorAll(".nav button[data-page]")].map((b) => b.dataset.page);
   const adminOnly = ["officers", "bureaus", "systemsettings"];
-  const management = [...MENU_COMMON, "projectinit", "charter", "signoff", "documents", "managementreport"];
+  const management = [...MENU_COMMON, "assign", "projectinit", "charter", "signoff", "documents", "managementreport"];
   const byRole = {
     pm: [...all.filter((p) => !adminOnly.includes(p)), "bureaus"], // Bureaus & Deputies: sets the Deputy Directors' bureaus; sees the deputy chiefs
     coord: all.filter((p) => !adminOnly.includes(p)),
     director: [...management, "qa", "bureaus"], // QA: follow releases; Bureaus & Deputies: sets the Deputy Directors' bureaus
-    deputy: [...management, "dev", "db", "qa"], // approves requests (DBR001, FQA03, FQA04) in the system
-    rdchief: [...MENU_COMMON, ...teamMenus("rdchief"), "projectinit", "charter", "bureaus"],
-    depchief: [...MENU_COMMON, ...TEAM_PAGES], // narrowed to their own bureau's teams (canSeeMenu)
+    deputy: [...management, "dev", "db", "qa"], // approves FQA03 and FQA04 requests in the system
+    rdchief: [...MENU_COMMON, ...teamMenus("rdchief"), "assign", "projectinit", "charter", "bureaus"],
+    depchief: [...MENU_COMMON, ...TEAM_PAGES, "assign"], // narrowed to their own bureau's teams (canSeeMenu)
 
     devlead: [...MENU_COMMON, "dev", "qa", "projectinit"], // QA: the leader's steps on QA requests (submit, fix and retest)
     deplead: [...MENU_COMMON, "deployment", "qa"], // production deployment is a step of the QA request
     deploy: [...MENU_COMMON, "deployment", "qa"],
   };
-  for (const r of [...CHIEF_ROLES, ...LEADER_ROLES, ...MEMBER_ROLES]) byRole[r] ||= [...MENU_COMMON, ...teamMenus(r), ...(isChief(r) ? ["bureaus"] : [])]; // chiefs assign their bureau's deputy chiefs (Bureaus & Deputies)
+  for (const r of [...CHIEF_ROLES, ...LEADER_ROLES, ...MEMBER_ROLES]) byRole[r] ||= [...MENU_COMMON, ...teamMenus(r), ...(isChief(r) ? ["assign", "bureaus"] : [])]; // chiefs assign their bureau's deputy chiefs (Bureaus & Deputies)
   return byRole;
 }
 db.menuAccess ||= {}; // filled from menuDefaults() once every script has loaded (app.js)
