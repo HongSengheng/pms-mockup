@@ -84,18 +84,48 @@ const taskSpan = (list) => { const s = list.map((k) => k.start).filter(Boolean).
 // The tasks of a feature item, as they stand now.
 const itemTasks = (i) => (i.tasks || []).map((id) => db.tasks.find((k) => k.id === id)).filter(Boolean);
 const itemSub = (i) => (i.feature ? `<small class="en">${esc(i.feature.type || "Feature")}${i.feature.ref ? ` · ${esc(i.feature.ref)}` : ""} · tasks: ${itemTasks(i).map((k) => esc(k.title)).join("; ") || "—"}</small>` : "");
+// Only finished work can be sent to QA (user, 19 Dec 2026): a feature or update when every one of its tasks is Done,
+// a task when it is Done. The rest is shown greyed out, and a beta lists it under "Not in this build yet".
+const groupDone = (g) => g.tasks.length > 0 && g.tasks.every((k) => k.status === "Done");
+const notDoneNote = (list) => (list.length ? `Not done yet · ${list.filter((k) => k.status === "Done").length} of ${list.length} task${list.length > 1 ? "s" : ""} done` : "No task yet");
+// A task's status in the dialog: a select for whoever may move it on the board (user, 19 Dec 2026), else plain text.
+const reqTaskStatusCell = (k) => (k.status !== "Done" && canMoveTask(k)
+  ? `<select class="rqstatus" aria-label="Status of ${esc(k.title)}" onchange="reqTaskStatus(this,'${k.id}')">${TASK_COLS.map(([v, l]) => `<option value="${v}" ${v === k.status ? "selected" : ""}>${l}</option>`).join("")}</select>`
+  : esc(k.status));
+// Changes a task's status from the request dialog, as dragging it on the board would, then unlocks what is now done.
+function reqTaskStatus(sel, id) {
+  const k = db.tasks.find((x) => x.id === id), f = sel.closest("form");
+  if (!k || !canMoveTask(k)) { sel.value = k?.status || ""; return alert(TASK_LOCKED); }
+  const old = k.status;
+  k.status = sel.value;
+  if (taskStatusChanged(k, old) === false) { sel.value = k.status; return; }
+  logAdmin(`${k.id} moved to ${k.status} (from the ${f.querySelector("[name=build]") ? "QA request" : "request"} dialog)`, currentPage);
+  const { groups } = featureGroups(findTicket(k.ticket));
+  f.querySelectorAll(".scopetable tbody:not(.extra) tr[data-tasks]").forEach((tr) => {
+    const ids = tr.dataset.tasks.split(" "), list = ids.map((x) => db.tasks.find((y) => y.id === x)).filter(Boolean);
+    if (!ids.includes(id)) return;
+    const g = tr.classList.contains("ftrow") && groups.find((x) => x.id === tr.querySelector("input").value);
+    const ok = g ? groupDone(g) : list.every((x) => x.status === "Done"), box = tr.querySelector("input[type=checkbox]"), was = !box.disabled;
+    tr.classList.toggle("notdone", !ok); box.disabled = !ok; if (ok && !was) box.checked = true; if (!ok) box.checked = false;
+    const note = tr.querySelector(".ndnote"); if (note) { note.hidden = ok; note.textContent = g ? notDoneNote(g.tasks) : "Not done yet"; }
+    const d = tr.querySelector(".qadesc"); if (d) d.hidden = !ok;
+    if (k.status === "Done") { const c = sel.closest(".rqst"); if (c) c.textContent = "Done"; }
+  });
+  if (f.missing && f.missing.value === (f.missing.dataset.auto || "")) f.missing.value = f.missing.dataset.auto = [...f.querySelectorAll(".scopetable tr.notdone")].map((tr) => tr.dataset.name).join(", ");
+  toast(`${k.id} is now ${k.status}${k.status === "Done" ? "; it can be tested" : ""}.`);
+}
 function taskTable(form, t, r) {
   const { groups, tasks } = featureGroups(t), saved = (id) => (r.items || []).find((i) => i.id === id);
   const extra = (r.items || []).filter((i) => !tasks.some((k) => k.id === i.id) && !groups.some((g) => g.id === i.id));
   const ph = form === "FQA04" ? "e.g. Check the KH spelling of the filter labels" : "e.g. Add, edit and search staff records";
-  const desc = (id) => `<textarea name="desc-${esc(id)}" rows="2" oninput="if(this.value.trim())this.closest('tr').querySelector('[name=task],[name=feature]').checked=true" placeholder="${ph}">${esc(saved(id)?.desc || "")}</textarea>`;
+  const desc = (id, ok = true) => `<textarea class="qadesc" ${ok ? "" : "hidden"} name="desc-${esc(id)}" rows="2" oninput="if(this.value.trim())this.closest('tr').querySelector('[name=task],[name=feature]').checked=true" placeholder="${ph}">${esc(saved(id)?.desc || "")}</textarea>`;
   const span = (list) => taskSpan(list).map((d) => (d ? shortDate(d) : "—")).join(" · ");
-  const featRows = groups.map((g) => `<tr class="ftrow"><td><input type="checkbox" name="feature" value="${esc(g.id)}" aria-label="Include ${esc(g.f.title)}" ${(r.items ? !!saved(g.id) : g.tasks.every((k) => k.status === "Done")) ? "checked" : ""}></td>
-      <td><code>${esc(g.id)}</code> ${pill(g.f.type || "Feature", g.f.type === "Update" ? "amber" : "blue")} ${esc(g.f.title)}${commitHistory(g.id)}<ul class="fttasks">${g.tasks.map((k) => `<li>${esc(k.title)} <small class="muted">${esc(k.id)} · ${esc(k.owner || "No developer")} · ${esc(k.status)}</small></li>`).join("")}</ul></td>
-      <td class="nowrap">${span(g.tasks)}</td><td>${desc(g.id)}</td></tr>`).join("");
-  const taskRows = tasks.map((k) => `<tr><td><input type="checkbox" name="task" value="${k.id}" aria-label="Include ${esc(k.title)}" ${(r.items ? !!saved(k.id) : k.status === "Done") ? "checked" : ""}></td>
-      <td><b>${esc(k.id)}</b> ${esc(k.title)}<small class="en">${esc(k.owner || "No developer")} · ${esc(k.status)}</small></td><td class="nowrap">${span([k])}</td><td>${desc(k.id)}</td></tr>`).join("");
-  return `<p class="muted small">${groups.length ? "The features and updates from the project initialization, each with its git history and its tasks below; then the ticket's other Development tasks." : "The ticket's Development tasks, with their dates and developer."} Tick what is in this build and say what QA should check. Add anything else below.</p>
+  const featRows = groups.map((g) => { const ok = groupDone(g); return `<tr class="ftrow ${ok ? "" : "notdone"}" data-name="${esc(g.f.title)}" data-tasks="${g.tasks.map((k) => k.id).join(" ")}"><td><input type="checkbox" name="feature" value="${esc(g.id)}" aria-label="Include ${esc(g.f.title)}" ${ok ? "" : "disabled"} ${ok && (r.items ? !!saved(g.id) : true) ? "checked" : ""}></td>
+      <td><span class="pill gray ndnote" ${ok ? "hidden" : ""}>${notDoneNote(g.tasks)}</span> <code>${esc(g.id)}</code> ${pill(g.f.type || "Feature", g.f.type === "Update" ? "amber" : "blue")} ${esc(g.f.title)}${commitHistory(g.id)}<ul class="fttasks">${g.tasks.map((k) => `<li>${esc(k.title)} <small class="muted">${esc(k.id)} · ${esc(k.owner || "No developer")} · <span class="rqst">${reqTaskStatusCell(k)}</span></small></li>`).join("")}</ul></td>
+      <td class="nowrap">${span(g.tasks)}</td><td>${desc(g.id, ok)}</td></tr>`; }).join("");
+  const taskRows = tasks.map((k) => { const ok = k.status === "Done"; return `<tr class="${ok ? "" : "notdone"}" data-name="${esc(k.title)}" data-tasks="${k.id}"><td><input type="checkbox" name="task" value="${k.id}" aria-label="Include ${esc(k.title)}" ${ok ? "" : "disabled"} ${ok && (r.items ? !!saved(k.id) : true) ? "checked" : ""}></td>
+      <td><span class="pill gray ndnote" ${ok ? "hidden" : ""}>Not done yet</span> <b>${esc(k.id)}</b> ${esc(k.title)}<small class="en">${esc(k.owner || "No developer")} · <span class="rqst">${reqTaskStatusCell(k)}</span></small></td><td class="nowrap">${span([k])}</td><td>${desc(k.id, ok)}</td></tr>`; }).join("");
+  return `<p class="muted small">${groups.length ? "The features and updates from the project initialization, each with its git history and its tasks below; then the ticket's other Development tasks." : "The ticket's Development tasks, with their dates and developer."} Only finished work can be tested: a feature or update when all its tasks are Done, a task when it is Done. A task's status can be changed here, or on the <a class="link" onclick="reqGoBoard('${t.id}')">Development board</a>. Tick what is in this build and say what QA should check.</p>
     <table class="scopetable fntable"><thead><tr><th></th><th>${form === "FQA04" ? "Update or task" : "Feature or function"}</th><th>Start · End</th><th>What QA should check <em>optional</em></th></tr></thead><tbody>
     ${featRows + taskRows || `<tr><td colspan="4" class="muted">No Development task on this ticket yet. Add the items to test below.</td></tr>`}
     </tbody><tbody class="extra">${extra.map((i) => `<tr><td><button type="button" class="link danger" aria-label="Remove this item" onclick="this.closest('tr').remove()">✕</button></td><td><input name="xname" value="${esc(i.name)}" aria-label="Item to test"></td><td></td><td><textarea name="xdesc" rows="2" aria-label="What QA should check">${esc(i.desc || "")}</textarea></td></tr>`).join("")}</tbody></table>
@@ -165,6 +195,7 @@ function requestDialog(form, id = "", ticketId = "", pickVersion = "") {
   initDialog(`${id ? "Revise" : "New"} ${form} · ${FORMS[form]}`, `Signed in turn by ${chain}.`, wizard(steps), `saveRequest(this,'${form}','${id}')`, id ? "Resubmit" : "Send");
   const f = document.querySelector("#dialog form");
   if (f.querySelector(".betahint")) { betaHint(f); f.version.addEventListener("change", () => betaHint(f)); }
+  if (f.missing && !f.missing.value.trim()) f.missing.value = f.missing.dataset.auto = [...f.querySelectorAll(".scopetable tr.notdone")].map((tr) => tr.dataset.name).join(", ");
 }
 
 // What the requester typed on the paper sections.
@@ -201,6 +232,8 @@ function saveRequest(f, form, id) {
   const lines = [...f.querySelectorAll(".scopetable .extra tr")].map((tr) => ({ name: tr.querySelector("[name=xname]").value.trim(), desc: tr.querySelector("[name=xdesc]").value.trim() })).filter((x) => x.name);
   if (!f.ref.value.trim()) return alert("Step 1: enter the UAT deployment reference.");
   const { groups } = featureGroups(t), feats = [...f.querySelectorAll("input[name=feature]:checked")].map((x) => groups.find((g) => g.id === x.value)).filter(Boolean);
+  const unfinished = [...feats.filter((g) => !groupDone(g)).map((g) => g.f.title), ...picked.filter((k) => k && k.status !== "Done").map((k) => k.title)];
+  if (unfinished.length) return alert(`Only finished work can go to QA. Not done yet: ${unfinished.join(", ")}. Untick it, or finish its tasks first.`);
   if (!picked.length && !feats.length && !lines.length) return alert(`Step ${form === "FQA04" ? 2 : 3}: list at least one thing to test.`);
   if (!Object.keys(paper.parts).length) return alert("Technical step: tick at least one part to deploy.");
   if (!paper.reason) return alert(`Technical step: give the ${form === "FQA04" ? "reason or reference" : 'reason for the change, or write "None"'}.`);
@@ -512,3 +545,11 @@ pages.documents = () => {
   const [tab, bar] = tabs("docs", ["Documents", "Required for FQA"]);
   return head("Document Tracking", "Documents each team produces, where they are on the share drive, and their review status.") + bar + (tab === "Documents" ? register("documents", { merge: DOC_MERGE }) : fqaDocsPanel());
 };
+// "Development board" in the request dialog: close it (nothing is saved) and open the board's task view on that ticket.
+function reqGoBoard(ticketId) {
+  if (!confirm("Leave this request to update the tasks on the Development board? What you typed here is not saved.")) return;
+  document.getElementById("dialog").close();
+  ui.tab.Development = "Board";
+  go("dev");
+  toast(`Update ${ticketId}'s tasks on the board, then raise the request again.`);
+}

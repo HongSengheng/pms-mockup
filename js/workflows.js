@@ -314,7 +314,7 @@ function qaActions() {
         only(["devlead", "devmember"], button("Revise the form and resubmit", `requestDialog('${qa.form}','${qa.id}')`, true));
     case "confirm": {
       const s = stepOf(qa);
-      return `<p>${confirmChain(qa)}</p>` + (canSignStep(s) ? `${button(s.key === "recv" && !s.approve ? "Receive" : s.key === "pm" ? (qa.qaRejected ? "Decide" : "Review") : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${s.key === "pm" && qa.qaRejected ? "" : button(s.key === "recv" ? "Return to the PM" : "Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
+      return `${confirmChain(qa)}` + (canSignStep(s) ? `${button(s.key === "recv" && !s.approve ? "Receive" : s.key === "pm" ? (qa.qaRejected ? "Decide" : "Review") : s.agree || s.approve ? "Decide" : `Confirm as ${s.label}`, `reqSignDialog('${qa.id}')`, true)} ${s.key === "pm" && qa.qaRejected ? "" : button(s.key === "recv" ? "Return to the PM" : "Return to Development", `reqReturnDialog('${qa.id}')`)}` : `<span class="muted">Waiting for the ${esc(s.label)}${s.deputy ? ` (a deputy chief who manages ${esc(s.deputy)})` : ""}.</span>`);
     }
     case "forwarded":
       return only(["qalead", "qachief"],

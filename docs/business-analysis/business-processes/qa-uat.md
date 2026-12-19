@@ -96,7 +96,7 @@ Decided on 18 Dec 2026: the QA Leader's approval turns the request's items into 
 
 ### Raise a QA request
 
-The Dev Leader or a Dev Member opens *QA request (FQA03)* or *Small update (FQA04)* from Development → Requests, or with *＋ FQA03* / *＋ FQA04* on a Development card that is In Progress, In Review or Done. From a card, the ticket and the card's project version come chosen (`qaRequestButtons`, [tickets.js:891](../../../js/tickets.js#L891); `requestDialog`, [requestforms.js:100](../../../js/requestforms.js#L100)). The dialog is a wizard with the paper's sections (`requestDialog`, `saveRequest`, [requestforms.js:99-216](../../../js/requestforms.js#L99-L216)):
+The Dev Leader or a Dev Member opens *＋ FQA03 release or beta* or *＋ FQA04 small update* in Development → Requests ([development-integration.md](development-integration.md#development--requests)), or with *＋ FQA03* / *＋ FQA04* on a Development card that is In Progress, In Review or Done. From a card, the ticket and the card's project version come chosen (`qaRequestButtons`, [tickets.js:891](../../../js/tickets.js#L891); `requestDialog`, [requestforms.js:100](../../../js/requestforms.js#L100)). The dialog is a wizard with the paper's sections (`requestDialog`, `saveRequest`, [requestforms.js:99-216](../../../js/requestforms.js#L99-L216)):
 
 | Step | Field | Rule |
 |---|---|---|
@@ -104,16 +104,20 @@ The Dev Leader or a Dev Member opens *QA request (FQA03)* or *Small update (FQA0
 | | Project / Version | From the ticket's projects |
 | | Build (FQA03) | *Release* (the version's whole scope) or *Beta* (part of the scope, tested early); the dialog says which beta number it will be |
 | | UAT deployment reference | Required, e.g. IDS-UAT-0412 (Infrastructure Deployment System) |
-| | Needed by, not in this build yet (beta), note | Needed-by not in the past |
+| | Needed by, not in this build yet (beta), note | Needed-by not in the past. *Not in this build yet* starts with the functions that are not done |
 | System (I) | Code, abbreviation, version, KH and EN names | From the project record, read-only |
 | | Type, scope, user types (FQA03) | Required |
-| Functions to test (II) | **Features and updates** from the project initialization, each with its reference, commit history and tasks below; then the ticket's other Development tasks one by one; *＋ Add another item* for anything else | At least one. A feature is ticked when all its tasks are Done; a task when it is Done. Each line has *What QA should check*. See below. |
+| Functions to test (II) | **Features and updates** from the project initialization, each with its reference, commit history and tasks below; then the ticket's other Development tasks one by one; *＋ Add another item* for anything else | At least one. Only finished work: a feature or update when all its tasks are Done, a task when it is Done. The rest is greyed out with its progress and cannot be ticked. Each ticked line has *What QA should check*. See below. |
 | Technical (III) | Parts to deploy (UI, Mobile, Desktop, API, Microservice, Cron Job) with service name and version; App Store / Play Store review tick; reason | At least one part and a reason |
 | Risk assessment (IV), FQA03 | Who assessed it; technical impact low / medium / high; legal impact | Ticks |
 | Documents (V), FQA03 | 11 document types, soft and hard copy, comment | Pre-ticked from Document Tracking |
 | Changes, FQA04 | Tasks; *change from → to* lines; supporting teams; environment (IWP, EWP, OWP) | At least one change and one environment |
 
 **Features and updates as test items.** Development tasks planned under a feature or update in the project initialization (or put under one in a breakdown) are grouped by it (`featureGroups`, `taskTable`, [requestforms.js:56-87](../../../js/requestforms.js#L56-L87)). The feature is the item QA tests; its reference (e.g. `DICT-WEB-TCM-F1`) is the item ID. The item keeps the feature's type, reference and task IDs. The QA request page and the RQA05 show the tasks under the item, and the printed FQA03 section II lists the feature with its tasks below, the earliest start, the latest end and the developers (`psFunctions`, [requestforms.js:255](../../../js/requestforms.js#L255)). Tasks under no feature stay separate items.
+
+**Only finished functions go to QA** (decided 19 Dec 2026; `groupDone`, `taskTable`, [requestforms.js:89-140](../../../js/requestforms.js#L89-L140)). For a beta, an FQA04 and the final release alike, a feature or update can be ticked only when every one of its tasks is Done, and a task only when it is Done. Unfinished ones show *Not done yet · n of m tasks done* and have no box for QA. Saving checks again and refuses unfinished work: *Only finished work can go to QA. Not done yet: … Untick it, or finish its tasks first.* Items typed with *＋ Add another item* are not checked. The final release still also needs every Development task on the ticket Done.
+
+**Updating a task from the dialog.** Each unfinished task has a status select for whoever may move it on the board: its owner, the Dev Leader or the chief (`reqTaskStatus`, [requestforms.js:96](../../../js/requestforms.js#L96)). A change counts as a move on the board (ticket history, audit log). When the last task of a feature becomes Done, its box unlocks and is ticked, *What QA should check* appears and it leaves *Not in this build yet*. A *Development board* link in the dialog closes it, after a warning that nothing typed is saved, and opens the board (`reqGoBoard`).
 
 **Print.** Every request prints as its paper form, with the signatures recorded in the system on the paper's boxes (`printRequest`, [requestforms.js:267](../../../js/requestforms.js#L267)).
 

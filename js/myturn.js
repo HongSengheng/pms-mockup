@@ -100,7 +100,7 @@ function myTurnItems() {
   }
   for (const r of db.dbRequests) {
     signTurn(r, `DB request: ${esc(r.type.toLowerCase())} on ${esc(r.env)}, ${esc(r.details)}`);
-    if (r.status === "Assigned" && canDbWork()) add("Requests", ["dbmember", "dblead", "dbchief"], r.id, `${esc(r.details)} (${esc(r.officer)})`, `Due ${shortDate(r.due)}`, r.assignedOn, "Record result", `dbDoneDialog('${r.id}')`);
+    if (r.status === "Assigned" && canDbWork() && (role !== "dbmember" || actingAs() === r.officer)) add("Requests", ["dbmember", "dblead", "dbchief"], r.id, `${esc(r.details)} (${esc(r.officer)})`, `Due ${shortDate(r.due)}`, r.assignedOn, "Record result", `dbDoneDialog('${r.id}')`);
     if (r.status === "Returned" && canRequest() && isRequester()) add("Requests", ["devlead", "devmember"], r.id, `Revise returned DB request: ${esc(r.reason)}`, pill("Returned", "amber"), r.returnedOn, "Revise", `requestDialog('DBR001','${r.id}')`);
   }
 

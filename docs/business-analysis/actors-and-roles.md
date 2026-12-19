@@ -10,12 +10,12 @@
 | **Deputy chief** | `depchief`, [js/workflows.js:11](../../js/workflows.js#L11) | A deputy chief who does not lead projects. One who leads works as their team's leader (see below). |
 | **Account roles** (9) | `ACCOUNT_ROLES`, [js/admin.js:8](../../js/admin.js#L8) | Stored on each officer account on the Officer List. |
 | **No bureau** | `NO_BUREAU`, [js/admin.js:7](../../js/admin.js#L7) | The administrator, the Director, Deputy Directors, PMs and Coordinators belong to no bureau. |
-| **Account role → PMS role** | `ROLE_MAP_DEFAULT`, `pmsRoleOf`, [js/admin.js:304-314](../../js/admin.js#L304-L314) | Fixed, not editable. A Bureau Chief becomes the chief of their own bureau; a Team Leader or Team Member the leader or member of their own team. A Deputy Bureau Chief becomes `depchief`, or their team's leader when *Also leads projects* is ticked (`leadsTeam`, [js/admin.js:383](../../js/admin.js#L383)). |
-| **Permissions** (22) | `PERMISSIONS`, [js/pages.js:568-593](../../js/pages.js#L568-L593) | Each permission has default roles. The administrator can tick or untick any role in Administration → Officers & Roles → *Roles & Permissions*. |
+| **Account role → PMS role** | `ROLE_MAP_DEFAULT`, `pmsRoleOf`, [js/admin.js:304-314](../../js/admin.js#L304-L314) | Fixed, not editable. A Bureau Chief becomes the chief of their own bureau; a Team Leader or Team Member the leader or member of their own team. A Deputy Bureau Chief becomes `depchief`, or their team's leader when *Also leads projects* is ticked (`leadsTeam`, [js/admin.js:63](../../js/admin.js#L63)). |
+| **Permissions** (24) | `PERMISSIONS`, [js/pages.js:627-652](../../js/pages.js#L627-L652) | Each permission has default roles. The administrator can tick or untick any role in Administration → Officers & Roles → *Roles & Permissions*. |
 | **Menu access** | `menuDefaults`, `canSeeMenu`, [js/admin.js:373-397](../../js/admin.js#L373-L397) | Which menu items each role sees; editable by the administrator. A deputy chief sees only their own bureau's team menus. |
 | **Acting as** | `actAsNames`, `actingAs`, [js/tickets.js:196-197](../../js/tickets.js#L196-L197) | Beside the role picker: which officer the role is acting as. Lists the Deputy Directors for `deputy`, the officers holding the role for deputy chiefs and leaders, and the team's people for members. A signature step that names an officer is signed only by that officer. |
 
-The PMS Administrator passes every check (`allowed`, [js/pages.js:597](../../js/pages.js#L597); `only`, [js/workflows.js:32](../../js/workflows.js#L32)) and can override rule-based locks, such as a plan locked while its charter is being signed. Overrides are written to the audit log.
+The PMS Administrator passes every check (`allowed`, [js/pages.js:656](../../js/pages.js#L656); `only`, [js/workflows.js:32](../../js/workflows.js#L32)) and can override rule-based locks, such as a plan locked while its charter is being signed. Overrides are written to the audit log.
 
 ## Business actors and their roles
 
@@ -25,7 +25,7 @@ The PMS Administrator passes every check (`allowed`, [js/pages.js:597](../../js/
 | **Deputy Director** | `deputy` | Deputy Director | **Implemented** | Leads several bureaus, or some teams of a bureau (Administration → Bureaus & Deputies). **Approves or rejects FQA03 and FQA04 in the system** for the teams they cover; the approval sends the request to the QA board (19 Dec 2026: no longer signs DBR001 or production approval). Signs charters and sign-offs on paper; the PM records those. |
 | **Project Manager** | `pm` | Project Manager | **Implemented** | Registers and assigns tickets, records management decisions, finalizes project initialization, plans the SDLC, signs charters and sign-offs first, approves or rejects every DBR001 (sending it to the DB team) and every FQA03 and FQA04 after the R&D deputy chief, decides what happens when the QA Leader rejects an FQA (send it back to the QA Leader or return it to Development), records the UAT decision, the PM's own approval and the Director's approval for production, collects the documents an FQA03 must provide, approves timesheets, sets which teams each Deputy Director covers. |
 | **Project Coordinator** | `coord` | Project Coordinator | **Implemented** | Same default permissions as the PM for tickets, projects, documents and the SDLC plan. Cannot finalize initialization, record decisions, sign or approve timesheets. |
-| **Chief** | `rdchief`, `dbchief`, `qachief`, `itibchief`, `trnchief`, `mmchief`, `itschief` | Bureau Chief | **Implemented** | One per bureau. Picks up their bureau's tickets on *Assign Teams* and chooses the crew per project, creates tasks and chooses their owners, completes team reviews, reviews their bureau's timesheets, **assigns their deputy chiefs to projects**, and signs requests on their side (R&D Chief confirms a DBR001 after the developer and an FQA after the PM, and ticks an FQA03's required documents when the project has no R&D deputy chief; DB Chief approves or rejects DBR001). The QA Chief does not sign FQA03 or FQA04 in the system (decided 18 Dec 2026): they pick up the ticket on the QA board once an FQA arrives, can assign testers and issue the RQA05, and sign the RQA05 on paper. |
+| **Chief** | `rdchief`, `dbchief`, `qachief`, `itibchief`, `trnchief`, `mmchief`, `itschief` | Bureau Chief | **Implemented** | One per bureau. Picks up their bureau's tickets on *Assign Teams* and chooses the crew per project, creates tasks and chooses their owners, completes team reviews, reviews their bureau's timesheets, **assigns their deputy chiefs to projects**, and signs requests on their side (R&D Chief confirms a DBR001 after the developer and an FQA after the PM, and ticks an FQA03's required documents when the project has no R&D deputy chief; DB Chief approves or rejects DBR001; the approval also picks up the Database team on the ticket and creates the officer's task). The QA Chief does not sign FQA03 or FQA04 in the system (decided 18 Dec 2026): they pick up the ticket on the QA board once an FQA arrives, can assign testers and issue the RQA05, and sign the RQA05 on paper. |
 | **Deputy Chief** | `depchief`, or their team's leader role | Deputy Bureau Chief | **Implemented** | Below the chief. Covers the projects their chief assigns, and signs requests for those projects: on the requesting side the R&D deputy chief confirms FQA03 and FQA04 first and ticks the documents an FQA03 must provide (the R&D side of a DBR001 is the R&D Chief alone); on the receiving side the DB deputy chief agrees or disagrees on a DBR001 (a disagreement goes on to the chief). The QA side has no deputy chief step. Most deputy chiefs also lead projects: *Also leads projects* gives them their team's leader role, and they still sign their deputy steps. |
 | **Team Leader** | `balead`, `devlead`, `dblead`, `qalead`, `seclead`, `trnlead`, `mmlead`, `inslead`, `deplead` | Team Leader | **Implemented** | Works and reviews their team's tickets, creates tasks and chooses their owners, moves any task of the team. The Development leader also drafts project initialization (with its features and updates) and raises DBR001, FQA03 and FQA04. A DB officer (member or leader) reviews and receives a DBR001 after the PM approves it. The QA leader alone receives, reviews and approves or rejects FQA03 and FQA04 (the approval creates a QA task per item; a rejection goes back to the PM), assigns testers, verifies results and issues the RQA05. |
 | **Team Member** | `bamember`, `devmember`, `dbmember`, `tester`, `secmember`, `trnmember`, `mmmember`, `insmember`, `deploy` | Team Member | **Implemented** | Moves and updates only the tasks they own (chosen with *Acting as*) and fills in weekly timesheets. Dev Members also raise DBR001, FQA03 and FQA04. QA testers own the QA task of each item they test and record Pass/Fail. Deployment members release to production. |
@@ -114,7 +114,7 @@ flowchart LR
 
 ## Default permissions
 
-From `PERMISSIONS` ([js/pages.js:568-593](../../js/pages.js#L568-L593)). ✅ means the role has the permission by default. *Own team* means the check also requires the team to be in the role's scope (`inScope`). The administrator has every permission.
+From `PERMISSIONS` ([js/pages.js:627-652](../../js/pages.js#L627-L652)). ✅ means the role has the permission by default. *Own team* means the check also requires the team to be in the role's scope (`inScope`). The administrator has every permission.
 
 | Permission | Director, Deputy | PM | Coordinator | Chiefs | Leaders | Members |
 |---|---|---|---|---|---|---|
@@ -151,17 +151,17 @@ Some workflow steps check the role or the named officer directly instead of a pe
 
 | Step | Who | Evidence |
 |---|---|---|
-| Sign a request step (confirm, approve or reject, receive, agree or disagree) | The step's role, or the officer the step names (deputy chief, Deputy Director) | `chainOf`, `canSignStep` [requests.js:31-69](../../js/requests.js#L31-L69) |
+| Sign a request step (confirm, approve or reject, receive, agree or disagree) | The step's role, or the officer the step names (deputy chief, Deputy Director) | `chainOf`, `canSignStep` [requests.js:31-76](../../js/requests.js#L31-L76) |
 | Assign testers, verify QA results, issue the RQA05 (from the request or the QA card) | QA Leader, QA Chief | `qaActions` [workflows.js](../../js/workflows.js), `canIssueRqa05` [rqa05.js](../../js/rqa05.js) |
 | Record Pass / Fail, send for verification | QA Member (tester), QA Leader | `qaActions` |
 | Record a fix and request a retest | Dev Leader | `qaActions` |
 | Start, complete, fail, retry production deployment | Deployment Member, Deployment Leader | `qaActions` |
 | Run Jenkins Build & Deploy | Dev Leader | `jenkinsPage` [workflows.js](../../js/workflows.js) |
-| Record a DB request's result | DB Chief, Leader, Member | `canDbWork` [requests.js](../../js/requests.js) |
+| Record a DB request's result (closes its Database task) | DB Chief, Leader; a DB Member only for a request assigned to them in Work Package | `canDbWork`, `dbDone` [requests.js](../../js/requests.js) |
 
 ## Default menus
 
-From `menuDefaults` ([js/admin.js:373-391](../../js/admin.js#L373-L391)). *Initiation & Planning → Assign Teams* (19 Dec 2026) is on for the PM, the Coordinator, the Director, the Deputy Directors, every chief and the deputy chiefs; a browser with saved menus gets it once (`db.assignTeamsMenu`, [js/app.js:349](../../js/app.js#L349)). Everyone sees Dashboard, Work Package, Action Plan, Unplanned Requests, Projects & Versions, SDLC Overview and Timesheet.
+From `menuDefaults` ([js/admin.js:373-391](../../js/admin.js#L373-L391)). *Initiation & Planning → Assign Teams* (19 Dec 2026) is on for the PM, the Coordinator, the Director, the Deputy Directors, every chief and the deputy chiefs; a browser with saved menus gets it once (`db.assignTeamsMenu`, [js/app.js:347](../../js/app.js#L347)). Everyone sees Dashboard, Work Package, Action Plan, Unplanned Requests, Projects & Versions, SDLC Overview and Timesheet.
 
 | Role | Extra menus |
 |---|---|
@@ -184,5 +184,5 @@ A menu group disappears when all its items are hidden (`applyMenuAccess`, [js/ad
 | # | Gap | Evidence |
 |---|---|---|
 | R1 | There is no sign-in. The role and the acting officer are chosen freely in the top bar, so the account → role mapping is not enforced. | role picker in [app.js](../../js/app.js), `actingAs` |
-| R2 | The audit log and ticket history record the acting **role**; only request signatures record the named officer. | `logAdmin` [admin.js:97](../../js/admin.js#L97), `addHistory` [pages.js:888](../../js/pages.js#L888) |
+| R2 | The audit log and ticket history record the acting **role**; only request signatures record the named officer. | `logAdmin` [admin.js:97](../../js/admin.js#L97), `addHistory` [pages.js:975](../../js/pages.js#L975) |
 | R3 | Several QA, deployment and Jenkins steps check fixed roles rather than a permission, so the administrator cannot reassign them in Roles & Permissions. | see *Step owners* above |

@@ -11,9 +11,9 @@ const b = (id, col, y, t, d, k) => ({ id, x: c[col], y, w: 188, t, d, k });
 var SPECS = {
   life: {
     boxes: [
-      b("q", 0, 0, "Ticket queue", "PM registers; management decides"), b("as", 1, 0, "Teams assigned", "PM assigns; chiefs pick up"), b("ba", 2, 0, "BA analysis", "Flow, UI/UX, demo, printed"),
+      b("q", 0, 0, "Ticket queue", "PM registers; management decides"), b("as", 1, 0, "Assign Teams", "PM assigns; chiefs pick up"), b("ba", 2, 0, "BA analysis", "Flow, UI/UX, demo, printed"),
       b("in", 2, 120, "Project initialization", "Dev Leader drafts; PM finalizes"), b("dv", 1, 120, "Development", "Tasks under features and updates"), b("qa", 0, 120, "QA and UAT", "FQA, testing, RQA05"),
-      b("pa", 0, 240, "Production approval", "Paper RQA05; PM records it"), b("dp", 1, 240, "Deployment", "Released, or failed and retried"), b("so", 2, 240, "Sign-off", "PM, Deputy Director, Director"),
+      b("pa", 0, 240, "Production approval", "UAT decision, PM, Director"), b("dp", 1, 240, "Deployment", "Released, or failed and retried"), b("so", 2, 240, "Sign-off", "PM, Deputy Director, Director"),
       b("vc", 2, 360, "Version closed", "Release history kept"),
     ],
     arrows: [["q", "as", "right", "left"], ["as", "ba", "right", "left"], ["ba", "in", "bottom", "top"], ["in", "dv", "left", "right"], ["dv", "qa", "left", "right"],
@@ -23,7 +23,7 @@ var SPECS = {
     boxes: [
       b("up", 0, 0, "Unplanned request", "PM registers the source"), b("ap", 1, 0, "Approved Action Plan item", "PM enters the item"),
       b("md", 0, 110, "Management decision", "PM records the outcome", "accent"), b("rj", 0, 230, "Rejected or deferred", "Reason kept; deferred comes back"),
-      b("aw", 1, 110, "Approved work", "PM assigns teams; QA waits for an FQA"), b("pk", 1, 220, "Chief picks up", "A crew and a card per project"),
+      b("aw", 1, 110, "Approved work", "PM assigns on Assign Teams"), b("pk", 1, 220, "Chief picks up", "On Assign Teams; a crew per project"),
       b("ba", 2, 220, "BA cards", "Flow, UI/UX, demo, printed"),
       b("dr", 1, 330, "Project initialization", "Dev Leader drafts features and timeline"), b("fn", 1, 440, "PM finalizes or returns", "Creates the version and tasks", "accent"),
       b("ch", 2, 330, "Charter when required", "PM, Deputy Director, Director"), b("ds", 2, 440, "Development starts", "Per project; break down under features"),
@@ -34,21 +34,22 @@ var SPECS = {
   },
   dbr: {
     boxes: [
-      b("dr", 0, 0, "Development drafts DBR001", "Ticket, version, request, script"), b("rd", 0, 110, "R&D deputy chief confirms", "Skipped if the project has none"),
-      b("rc", 0, 220, "R&D Chief confirms", "On the requesting side"), b("dd", 0, 330, "Deputy Director", "Approves or rejects in the PMS", "accent"),
-      b("pm", 1, 330, "PM final review", "Approves or rejects", "accent"), b("dl", 1, 220, "DB Leader receives", "On the DB side"),
+      b("dr", 0, 0, "Development drafts DBR001", "Ticket, version, request, script"),
+      b("rc", 0, 110, "R&D Chief confirms", "On the requesting side"), b("pm", 0, 220, "PM approves", "Or rejects to Development", "accent"),
+      b("dl", 1, 220, "DB officer receives", "Reviews it on the DB side"),
       b("dp", 1, 110, "DB deputy chief", "Agrees or disagrees; goes on either way"), b("ch", 2, 110, "DB Chief decides", "Priority; approve and assign, or reject", "accent"),
-      b("of", 2, 220, "DB officer does the work", "Records the result by the due date"), b("dn", 2, 330, "Done", "Outcome and history kept"),
+      b("tk", 2, 220, "Database team picked up", "Officer's task created on the ticket", "accent"),
+      b("of", 2, 330, "Officer does the work", "Records the result; the task closes"), b("dn", 1, 330, "Done", "Request and task, history kept"),
       b("rv", 1, 0, "Development revises", "Resubmits; the route starts again"),
     ],
-    arrows: [["dr", "rd", "bottom", "top"], ["rd", "rc", "bottom", "top"], ["rc", "dd", "bottom", "top"], ["dd", "pm", "right", "left", { label: "Approve" }], ["pm", "dl", "top", "bottom", { label: "Approve" }],
-      ["dl", "dp", "top", "bottom"], ["dp", "ch", "right", "left"], ["ch", "of", "bottom", "top", { label: "Approve" }], ["of", "dn", "bottom", "top"],
+    arrows: [["dr", "rc", "bottom", "top"], ["rc", "pm", "bottom", "top"], ["pm", "dl", "right", "left", { label: "Approve" }],
+      ["dl", "dp", "top", "bottom"], ["dp", "ch", "right", "left"], ["ch", "tk", "bottom", "top", { label: "Approve" }], ["tk", "of", "bottom", "top"], ["of", "dn", "left", "right"],
       ["ch", "rv", "top", "right", { label: "Reject" }], ["rv", "dr", "left", "right", { label: "Resubmit" }]],
   },
   qa: {
     boxes: [
-      b("rq", 0, 0, "Development raises", "FQA03 (beta or release) or FQA04"), b("rs", 0, 100, "Requesting side signs", "R&D deputy, R&D Chief, Deputy Director"),
-      b("pm", 0, 200, "PM final review", "Approval puts it on the QA board", "accent"), b("ql", 0, 300, "QA Leader reviews", "Approve: UAT opens, a QA task per item", "accent"),
+      b("rq", 0, 0, "Development raises", "FQA03 (beta or release) or FQA04"), b("rs", 0, 100, "Requesting side signs", "R&D deputy (ticks documents), PM, R&D Chief"),
+      b("pm", 0, 200, "Deputy Director approves", "Approval puts it on the QA board", "accent"), b("ql", 0, 300, "QA Leader reviews", "Approve: UAT opens; reject: to the PM", "accent"),
       b("ts", 0, 400, "Testers assigned", "Each owns the item's QA task"), b("te", 1, 400, "Testing", "Pass or Fail per item"),
       b("vf", 1, 300, "QA Leader verifies", "Checks every result", "accent"), b("fx", 2, 300, "Development fixes", "New UAT rollout reference"),
       b("r5", 1, 200, "RQA05 issued", "UAT closes; one RQA05 per FQA"), b("pr", 2, 100, "Production approval", "Continued on the next page"),
@@ -61,8 +62,8 @@ var SPECS = {
   },
   prod: {
     boxes: [
-      b("r5", 0, 0, "RQA05 issued", "UAT closed"), b("ps", 1, 0, "Signed on paper", "QA Chief, Deputy Director, Director"),
-      b("pm", 2, 0, "PM records the decision", "Each decision and its date", "accent"), b("dp", 2, 115, "Deployment team deploys", "Starts and records the result"),
+      b("r5", 0, 0, "RQA05 issued", "UAT closed"), b("ps", 1, 0, "UAT decision", "Business owner; recorded by the PM"),
+      b("pm", 2, 0, "PM, then Director approve", "PM records each with its date", "accent"), b("dp", 2, 115, "Deployment team deploys", "Starts and records the result"),
       b("fl", 1, 115, "Failed", "Reason recorded; retry"), b("na", 0, 115, "Not approved", "UAT closed, not deployed"),
       b("rl", 2, 230, "Released", "QA / UAT and production completed"), b("tc", 2, 345, "Tickets completed", "PM completes each when every team is Done"),
       b("so", 1, 345, "PM signs the sign-off", "Planned vs actual, weights, comments"), b("mg", 0, 345, "Deputy Director, Director", "Signatures recorded by the PM", "accent"),
@@ -86,11 +87,11 @@ var SPECS = {
   <div class="panel"><h3>PMS behavior</h3>
     <p><b>Where teams work.</b> Each SDLC team has its own board: one card per ticket, or one per project when a ticket has several. Tasks have an owner, due date, % and a Blocked status. Work Package lists every step waiting for the selected role.</p>
     <p><b>Charter.</b> When the project initialization says one is required, the PM signs it, then records the Deputy Director's and the Director's signatures; the plan becomes the baseline.</p>
-    <p><b>Signed in the PMS.</b> The routes of DBR001, FQA03 and FQA04, including the Deputy Director's approval. Management does not otherwise log in.</p>
-    <p><b>Signed on paper, recorded by the PM.</b> Management decisions, charter signatures, the RQA05 and the sign-off.</p>
+    <p><b>Signed in the PMS.</b> The routes of DBR001, FQA03 and FQA04, including the Deputy Director's approval of an FQA, which sends it to QA. Management does not otherwise log in.</p>
+    <p><b>Recorded by the PM.</b> Management decisions, charter signatures, the UAT decision and the Director's production approval, and the sign-off.</p>
     <p><b>Trace.</b> Every step goes into the ticket's history; Trace shows a ticket's whole journey.</p>
   </div>
-  <div class="foot"><div class="l"><span>Project management · Requests · QA and UAT · Sign-off</span><span>Current PMS mockup as of 18 Dec 2026. Client-side mockup with sample data.</span></div><span>1 / 5</span></div>
+  <div class="foot"><div class="l"><span>Project management · Requests · QA and UAT · Sign-off</span><span>Current PMS mockup as of 19 Dec 2026. Client-side mockup with sample data.</span></div><span>1 / 5</span></div>
 </section>
 
 <section class="page band">
@@ -101,11 +102,11 @@ var SPECS = {
   <div class="diagram" data-spec="intake" style="left:55px;top:190px;width:712px;height:510px"></div>
   <div class="panel"><h3>PMS behavior</h3>
     <p><b>Queue.</b> Each item keeps its DT or plan reference and gets a PMS reference never reused. A deferred request returns for a new decision.</p>
-    <p><b>Teams.</b> Any of the nine teams, started now or later. A team stays in Waiting for pick-up until its chief picks it up. QA cannot be started by hand.</p>
+    <p><b>Assign Teams.</b> Any of the nine teams, started now or later. The chief picks up on the Assign Teams page, which links the ticket's initialization or charter; boards show only picked-up work. QA cannot be started by hand.</p>
     <p><b>Project initialization.</b> New versions only; at least one feature or update, each with a reference (e.g. DICT-WEB-TCM-F1) used in commit messages. Timeline in working days, skipping public holidays; every task under a feature.</p>
     <p><b>Development gate.</b> Per project: a card waits for the initialization that covers its project. Break down opens after the finalize; a task with no feature is Other.</p>
   </div>
-  <div class="foot"><div class="l"><span>Backlog · Project initialization · Project charter</span><span>Current PMS mockup as of 18 Dec 2026. Client-side mockup with sample data.</span></div><span>2 / 5</span></div>
+  <div class="foot"><div class="l"><span>Backlog · Project initialization · Project charter</span><span>Current PMS mockup as of 19 Dec 2026. Client-side mockup with sample data.</span></div><span>2 / 5</span></div>
 </section>
 
 <section class="page band">
@@ -116,11 +117,12 @@ var SPECS = {
   <div class="diagram" data-spec="dbr" style="left:55px;top:200px;width:712px;height:400px"></div>
   <div class="panel"><h3>PMS behavior</h3>
     <p><b>Requests.</b> Create or update a structure, run a script, fix data, or create a database or user, with the environment, subject, reason, references and script.</p>
-    <p><b>Deputy chiefs.</b> Each project's deputy chief signs their step; a project without one skips it. A DB deputy chief's disagreement needs a comment and goes on to the chief, who sees it.</p>
-    <p><b>Decisions.</b> The Deputy Director, the PM and the DB Chief can reject with a comment; anyone on the route can return it. Resubmitting starts the route again. The request can be cancelled.</p>
+    <p><b>Deputy chiefs.</b> The project's DB deputy chief signs their step; a project without one skips it. A DB deputy chief's disagreement needs a comment and goes on to the chief, who sees it.</p>
+    <p><b>Decisions.</b> The PM and the DB Chief can reject with a comment; anyone on the route can return it. Resubmitting starts the route again. The request can be cancelled.</p>
+    <p><b>Database team.</b> The DB Chief's approval is also the team's pick-up: it adds, picks up or reopens the Database team with the officer, and creates the officer's task. Finishing the task asks for the result.</p>
     <p><b>Print.</b> Each request prints as the paper DBR001 with the recorded signatures.</p>
   </div>
-  <div class="foot"><div class="l"><span>Development → Requests · Database → DB Requests</span><span>Current PMS mockup as of 18 Dec 2026. Client-side mockup with sample data.</span></div><span>3 / 5</span></div>
+  <div class="foot"><div class="l"><span>Development → Requests · Database → DB Requests</span><span>Current PMS mockup as of 19 Dec 2026. Client-side mockup with sample data.</span></div><span>3 / 5</span></div>
 </section>
 
 <section class="page band">
@@ -131,26 +133,27 @@ var SPECS = {
   <div class="diagram" data-spec="qa" style="left:55px;top:190px;width:712px;height:470px"></div>
   <div class="panel"><h3>PMS behavior</h3>
     <p><b>Builds.</b> Betas are numbered per version; the final release covers the whole scope and is refused while Development tasks are open. FQA04 is for spelling, wording or numbers.</p>
-    <p><b>QA board.</b> The ticket arrives only from an FQA the PM approved. The card lists its FQAs with their review status. Done means testing is finished and the RQA05 is ready to issue.</p>
+    <p><b>QA board.</b> The ticket arrives only from an FQA the Deputy Director approved. A QA Leader rejection goes to the PM: send it back to QA or return it to Development. The card lists its FQAs with their review status. Done means testing is finished and the RQA05 is ready to issue.</p>
     <p><b>Test items.</b> The version's features and updates, with their tasks. The QA Leader's approval makes one QA task per item; QA can add others under an item or Other.</p>
-    <p><b>RQA05.</b> One per FQA. Dates and hours come from the QA tasks and timesheets. Issued from the request or the QA card.</p>
+    <p><b>Documents.</b> The R&amp;D deputy chief ticks what the FQA03 must provide; after the QA Leader approves, Document Tracking → Required for FQA shows what is missing.</p>
+    <p><b>RQA05.</b> One per FQA, from the QA tasks and timesheets.</p>
   </div>
-  <div class="foot"><div class="l"><span>Quality Assurance · QA Requests &amp; UAT · RQA05</span><span>Current PMS mockup as of 18 Dec 2026. Client-side mockup with sample data.</span></div><span>4 / 5</span></div>
+  <div class="foot"><div class="l"><span>Quality Assurance · QA Requests &amp; UAT · RQA05</span><span>Current PMS mockup as of 19 Dec 2026. Client-side mockup with sample data.</span></div><span>4 / 5</span></div>
 </section>
 
 <section class="page band">
   <div class="eyebrow"><span>DICT / PMS SYSTEM FLOW</span><span>CURRENT DESIGN</span></div>
   <h1>Production, sign-off and closure</h1>
-  <p class="sub">Production approval is signed on paper; the PM records it, and the sign-off closes the version.</p>
+  <p class="sub">The PM records the UAT decision and the production approval, and the sign-off closes the version.</p>
   <hr>
   <div class="diagram" data-spec="prod" style="left:55px;top:190px;width:712px;height:520px"></div>
   <div class="panel"><h3>PMS behavior</h3>
-    <p><b>Production approval.</b> The PM records the Deputy Director's and the Director's decisions with the dates they signed. A Deputy Director who does not approve stops it before the Director. Not approved needs the reason on the RQA05.</p>
+    <p><b>Production approval.</b> Three steps the PM records in order, each with its date: the UAT decision, the PM's approval, the Director's approval. A no at any step needs the reason and ends it as Not approved.</p>
     <p><b>Betas.</b> A tested beta is deployed only if approved; otherwise the PM keeps it as a test build.</p>
     <p><b>Deployment.</b> The Deployment team starts it and records released, or failed with a reason; retries stay in history. The PM attaches the approval document.</p>
     <p><b>Sign-off.</b> Opens when every ticket of the version is completed. It can be returned for revision. Signing off closes the version.</p>
   </div>
-  <div class="foot"><div class="l"><span>QA Requests &amp; UAT · Deployment · Project Sign-off</span><span>Current PMS mockup as of 18 Dec 2026. Client-side mockup with sample data.</span></div><span>5 / 5</span></div>
+  <div class="foot"><div class="l"><span>QA Requests &amp; UAT · Deployment · Project Sign-off</span><span>Current PMS mockup as of 19 Dec 2026. Client-side mockup with sample data.</span></div><span>5 / 5</span></div>
 </section>
 
 </body>

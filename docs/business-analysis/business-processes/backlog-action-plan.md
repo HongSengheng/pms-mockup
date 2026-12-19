@@ -120,6 +120,8 @@ Added 19 Dec 2026. *Initiation & Planning → Assign Teams* is the one place whe
 
 Each row has the ticket (id, priority, *Unplanned* for an unplanned request, and for the PM *Assign teams* or *Change teams*), the title with links to the ticket's project initialization (*View init*), replaced by its charter once it has one, and one column per team. A team cell shows the team's status, with *Pick up* for the chief while it is Open and *Edit* while the chief can still change the crew (`canEditPick`, [tickets.js:523](../../../js/tickets.js#L523)). Both open the pick-up dialog in section 4.
 
+The Database team is also picked up by the DB Chief's approval of a DBR001: the approval adds, picks up or reopens it with the assigned officer, so it shows under *Working* without a separate pick-up ([development-integration.md](development-integration.md#the-db-chiefs-approval-is-the-database-teams-pick-up)).
+
 The team boards show only teams that have been picked up. When tickets wait for pick-up, the board shows a notice with the count and a link to *Pick up on Assign Teams* ([tickets.js:954](../../../js/tickets.js#L954)). Work Package and Trace still offer the pick-up.
 
 **Status: Implemented.**
@@ -229,7 +231,7 @@ Each team page opens on **Board**, with two views (`teamBoard`, [tickets.js:912]
 |---|---|
 | Business Analyst | The document is printed |
 | Development | The project is ready to request QA. UAT opens when the QA Leader receives and approves the request. |
-| Database Management | The ERD is finalized and handed to the Development team |
+| Database Management | The ERD is finalized and handed to the Development team, or every DB request (DBR001) on the ticket is done |
 | Quality Assurance | Testing is finished: the RQA05 is ready to issue. UAT closes once the RQA05 is issued. |
 | Training | The training was given to the users |
 | Media | The video is finalized with Training and management |

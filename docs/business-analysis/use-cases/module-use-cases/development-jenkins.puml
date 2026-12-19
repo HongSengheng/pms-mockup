@@ -31,6 +31,8 @@ rectangle "Development and Database" {
   usecase "View GitLab activity" as GREP <<sample data>>
   usecase "UC-81 See a feature's commits\n(by its reference)" as UC81 <<sample data>>
   usecase "UC-80 Put a task under a feature\n(breakdown, edit tasks)" as UC80
+  usecase "UC-89 Pick up the Database team\nand create the officer's task\n(on DB Chief approval)" as UC89
+  usecase "UC-90 Choose QA or DB requests;\nfilter Needs you / Open / Finished" as UC90
   usecase "Link repository and branches" as GIT <<not implemented>>
 }
 
@@ -43,6 +45,8 @@ DBC --> UC40
 TL --> UC80
 ANY --> UC81
 DBC --> UC41
+UC89 .> UC40 : <<include>>\nDB Chief approves
+TL --> UC90
 DBM --> UC41
 ANY --> JREP
 ANY --> GREP

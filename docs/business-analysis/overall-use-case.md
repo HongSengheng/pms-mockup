@@ -36,8 +36,8 @@ The PlantUML source is [use-cases/overall-use-cases.puml](use-cases/overall-use-
 | [initiation-planning.puml](use-cases/module-use-cases/initiation-planning.puml) | Project initialization (features and updates), charter, signatures | UC-16 to UC-24, UC-71, UC-75, UC-79, UC-80 |
 | [project-version.puml](use-cases/module-use-cases/project-version.puml) | Projects, pause, versions, documents, risks | UC-25 to UC-31, UC-86 |
 | [sdlc-workflow.puml](use-cases/module-use-cases/sdlc-workflow.puml) | SDLC plan and progress, SDLC Overview, sign-off and its paper form | UC-32 to UC-38, UC-73 |
-| [development-jenkins.puml](use-cases/module-use-cases/development-jenkins.puml) | DB requests and their signing, Jenkins, GitLab, feature commits | UC-39 to UC-42, UC-80, UC-81 |
-| [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA requests and their signing, the ticket on the QA board, QA tasks, betas, UAT, RQA05, production | UC-43 to UC-51, UC-82, UC-83, UC-85, UC-87 |
+| [development-jenkins.puml](use-cases/module-use-cases/development-jenkins.puml) | DB requests and their signing, Jenkins, GitLab, feature commits | UC-39 to UC-42, UC-80, UC-81, UC-89, UC-90 |
+| [qa-uat-release.puml](use-cases/module-use-cases/qa-uat-release.puml) | QA requests and their signing, the ticket on the QA board, QA tasks, betas, UAT, RQA05, production | UC-43 to UC-51, UC-82, UC-83, UC-85, UC-87, UC-91 |
 | [reporting-timesheet.puml](use-cases/module-use-cases/reporting-timesheet.puml) | Dashboard, reports, weekly timesheets, export | UC-52 to UC-58 |
 | [administration.puml](use-cases/module-use-cases/administration.puml) | Officers & Roles, Bureaus & Deputies, permissions, menus, settings, public holidays, audit, style | UC-59 to UC-65, UC-72, UC-76, UC-77 |
 

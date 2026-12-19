@@ -402,6 +402,8 @@ if (!db.samplesAllCases) { db.samplesAllCases = true; }
 // The "no R&D deputy chief" case lives on an active project (Receiving Payment System), not a paused one.
 if (!db.deputySamplesActive) { db.deputySamplesActive = true; const rd = db.deputyProjects?.["R&DB"]; if (rd) Object.assign(rd, { "Receiving Payment System": "", "GDT HomeTax / Cambodia Tax Administration System (Web)": "Deputy Chief D", "Tax Certificate Management System for Officer": "Deputy Chief A" }); }
 upgradeRequests();
+// DBR001s already assigned or done get their Database task and count as the team's pick-up (user, 19 Dec 2026).
+if (!db.dbrLinked) { db.dbrLinked = true; for (const r of db.dbRequests) if (["Assigned", "Done"].includes(r.status) && r.officer && !dbrTaskOf(r)) dbrLink(r, true); }
 // Every request the QA Leader already approved gets its QA tasks, one per item under test (syncQaTasks, workflows.js).
 if (!db.qaItemTasks) { db.qaItemTasks = true; db.qaRequests.forEach(syncQaTasks); }
 qa = db.qaRequests[0]; // the saved requests replace the samples

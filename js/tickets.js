@@ -907,7 +907,7 @@ function cardRequests(t, c) {
   return list.length ? `<li class="fqalist">${list.map((r) => { const v = fqaReview(r); return `<a class="fqarow ${v.tone}" onclick="openQaRequest('${r.id}')" title="Open ${esc(r.id)}"><span class="fqaid">${esc(r.id)} <small>${esc(buildName(r))}</small></span>${pill(esc(v.text), v.tone)}</a>`; }).join("")}</li>` : "";
 }
 // What Done means on a team's board, under its Done column.
-const DONE_MEANS = { "Business Analyst": "Done means the document is printed.", Development: "Done means the project is ready to request QA. UAT opens when the QA Leader receives and approves the request.", "Database Management": "Done means the ERD is finalized and handed to the Development team.",
+const DONE_MEANS = { "Business Analyst": "Done means the document is printed.", Development: "Done means the project is ready to request QA. UAT opens when the QA Leader receives and approves the request.", "Database Management": "Done means the ERD is finalized and handed to the Development team, or every DB request (DBR001) on the ticket is done.",
   Training: "Done means the training was given to the users.", Media: "Done means the video is finalized with Training and management.", Instruction: "Done means the instruction is finalized with management.", Deployment: "Done means it is rolled out to production.", [QA_TEAM]: "Done means testing is finished: the RQA05 is ready to issue. UAT closes once the RQA05 is issued." };
 function teamBoard(unit) {
   if (ui.boardView === "Tasks") return taskBoard(unit);
@@ -980,6 +980,7 @@ function belongChip(k) {
     const f = featureOfTask(k);
     return f ? `<small class="belong ${f.type === "Update" ? "upd" : "feat"}" title="${esc(f.type)} ${esc(featRef(f))}: ${esc(f.title)}"><b>${esc(featRef(f))}</b> ${esc(f.title)}</small>` : '<small class="belong none" title="Not one feature or update: support work such as set-up or review">Other (not a feature or update)</small>';
   }
+  if (k.dbRequest) { const r = db.dbRequests.find((x) => x.id === k.dbRequest); return `<small class="belong db" title="Database work requested by Development${r ? ": " + esc(r.details) : ""}"><b>${esc(k.dbRequest)}</b> ${esc(r ? r.type + " on " + r.env : "DB request")}</small>`; }
   if (k.unit === QA_TEAM) {
     const x = testItemOf(k);
     return x?.i ? `<small class="belong test" title="Tests ${esc(x.i.id)} of ${esc(x.r.id)}: ${esc(x.i.name)}"><b>${esc(x.r.id)} · ${esc(x.i.id)}</b> ${esc(x.i.name)}</small>` : '<small class="belong none">Other (not a requested item)</small>';
@@ -1164,6 +1165,7 @@ function stampTask(k) {
 // Runs after any status change, from the board, the list, Edit or the ticket's task window.
 // The first task started also starts the team's work on its ticket.
 function taskStatusChanged(k, old) {
+  if (typeof dbrTaskDone === "function" && dbrTaskDone(k, old)) return false; // a DBR001 task closes with its request's result
   stampTask(k);
   const t = k.ticket && findTicket(k.ticket), a = t && (t.assign || []).find((x) => x.team === k.unit);
   if (!t || old === k.status) return;
@@ -1193,7 +1195,7 @@ function dropTask(event, status) {
   if (!canMoveTask(k)) return alert(TASK_LOCKED);
   const old = k.status;
   k.status = status;
-  taskStatusChanged(k, old);
+  if (taskStatusChanged(k, old) === false) return go(currentPage);
   logAdmin(`${k.id} moved to ${status}`, currentPage);
 }
 // A drop runs the same step as the card's button, so drag and click follow the same rules.

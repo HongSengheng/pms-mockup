@@ -14,21 +14,21 @@ var SPECS = {
     boxes: [
       step(1, "PM registers the work", "An Action Plan item or an Unplanned Request, with its DT or plan reference. Each gets a PMS reference that is never reused."),
       step(2, "Management decides", "Management decides outside the PMS. The PM records the outcome, who decided, the date and the DT or MoM reference."),
-      step(3, "Teams assigned and picked up", "The PM assigns any of the nine SDLC teams. Each bureau chief picks up and chooses a crew for each project."),
+      step(3, "Teams assigned and picked up", "On Assign Teams, the PM assigns any of the nine SDLC teams; each bureau chief picks up and chooses a crew for each project."),
       step(4, "BA analysis", "One card per BA code: Flow, then UI/UX, a demo to users, then printed. Done means the document is printed."),
       step(5, "Project initialization", "The Dev Leader drafts the projects, versions, features, updates and timeline. The PM finalizes it, creating the version and tasks."),
       step(6, "Development", "Tasks sit under the features and updates. Done means the project is ready to request QA."),
-      step(7, "QA and UAT", "FQA03 or FQA04, signed in the PMS. The QA Leader approves (UAT opens), QA tests, then issues the RQA05 (UAT closes)."),
-      step(8, "Production approval and deployment", "The RQA05 is signed on paper: QA Chief, Deputy Director, Director; the PM records it. Deployment rolls it out."),
+      step(7, "QA and UAT", "FQA03 or FQA04, signed in the PMS; the Deputy Director sends it to QA. QA Leader approval opens UAT; the RQA05 closes it."),
+      step(8, "Production approval and deployment", "The PM records the UAT decision, then the PM's approval, then the Director's. Deployment rolls it out."),
       step(9, "Sign-off and closure", "Once every ticket of the version is completed: sign-off by the PM, the Deputy Director, then the Director. Version closed."),
       side("unpl", L, 0, "Unplanned request", "A request from inside DICT or from another department or party."),
       side("ap", R, 0, "Approved Action Plan item", "The PM enters the item from the approved Action Plan."),
       side("rej", L, 1, "Rejected or deferred", "The PM records the reason. A deferred request comes back for a new decision."),
       side("teams", R, 2, "The other SDLC teams", "Database, Security, Training, Media, Instruction and Deployment work their own boards."),
       side("ch", R, 4, "Project charter when required", "Signed by the PM, the Deputy Director, then the Director. It freezes the plan as baseline."),
-      side("dbr", L, 5, "DBR001 if database work is needed", "Development requests the change; the DB Chief approves and assigns an officer."),
+      side("dbr", L, 5, "DBR001 if database work is needed", "R&D Chief and PM sign; a DB officer receives; the DB Chief approves and assigns."),
       side("rw", L, 6, "QA rework", "A failed item goes back to Development. The fix is retested on the same request."),
-      side("na", L, 7, "Not approved or kept as test build", "Not approved needs the reason on the RQA05. A tested beta can be kept without deploying."),
+      side("na", L, 7, "Not approved or kept as test build", "A no at any step needs the reason and stops it. A tested beta can be kept without deploying."),
       side("fail", R, 7, "Failed deployment", "The Deployment team records the reason, then retries."),
     ],
     arrows: [
@@ -53,7 +53,7 @@ var SPECS = {
   <p class="sub">From an approved Action Plan item or an incoming request to production and version sign-off, as the PMS works today</p>
   <hr>
   <div class="diagram tight" data-spec="business" style="left:55px;top:158px;width:1013px;height:584px"></div>
-  <div class="foot"><span>DICT PMS workflow reference · current design as of 18 Dec 2026</span><span>1 / 2</span></div>
+  <div class="foot"><span>DICT PMS workflow reference · current design as of 19 Dec 2026</span><span>1 / 2</span></div>
 </section>
 
 <section class="page">
@@ -66,8 +66,8 @@ var SPECS = {
       <h2>Intake and planning</h2>
       <ul>
         <li>The PM registers Action Plan items and Unplanned Requests. Management decides outside the PMS; the PM records the outcome, who decided, the date and the reference. Anything but an approval needs a reason.</li>
-        <li>The PM assigns any of the nine SDLC teams, to start now or later. QA waits until the PM approves an FQA03 or FQA04.</li>
-        <li>Each bureau chief picks up their team's work and chooses a crew for each project. A ticket with several projects has one card per project.</li>
+        <li>The PM assigns any of the nine SDLC teams, to start now or later. QA waits until the Deputy Director approves an FQA03 or FQA04.</li>
+        <li>Both happen on <b>Initiation &amp; Planning → Assign Teams</b>: each bureau chief picks up their team's work there and chooses a crew for each project. A ticket with several projects has one card per project.</li>
       </ul>
       <h2>Project initialization and charter</h2>
       <ul>
@@ -77,20 +77,20 @@ var SPECS = {
       </ul>
       <h2>DBR001 database request</h2>
       <ul>
-        <li>Signed in the PMS: the project's R&amp;D deputy chief, the R&amp;D Chief, the Deputy Director, the PM's final review, the DB Leader, the project's DB deputy chief (agree or disagree; it goes on to the chief either way), then the DB Chief, who sets the priority and assigns the officer.</li>
+        <li>Signed in the PMS: the developer raises it, the R&amp;D Chief confirms and the PM approves; then a DB officer reviews and receives it, the project's DB deputy chief agrees or disagrees (it goes on to the chief either way), and the DB Chief sets the priority and assigns the officer. That approval also picks up the Database team on the ticket and gives the officer a task; recording the result closes both.</li>
         <li>A rejection returns it to Development; resubmitting starts the route again.</li>
       </ul>
     </div>
     <div>
       <h2>QA forms and UAT</h2>
       <ul>
-        <li>Development raises FQA03 (a numbered beta or the final release) or FQA04 (a small update). It is signed by the R&amp;D deputy chief, the R&amp;D Chief, the Deputy Director and the PM. The PM's approval puts the ticket on the QA board.</li>
-        <li>The QA Leader alone reviews it. Approving opens UAT and makes one QA task per item. Testers record Pass or Fail; the QA Leader verifies. A failure is fixed and retested on the same request.</li>
+        <li>Development raises FQA03 (a numbered beta or the final release) or FQA04 (a small update). It is signed by the R&amp;D deputy chief, who ticks the documents an FQA03 must provide, then the PM, the R&amp;D Chief and the Deputy Director. The Deputy Director's approval puts the ticket on the QA board.</li>
+        <li>The QA Leader alone reviews it. A rejection goes back to the PM, who sends it back to QA or returns it to Development. Approving opens UAT, makes one QA task per item and lists the missing required documents for the PM to collect. Testers record Pass or Fail; the QA Leader verifies. A failure is fixed and retested on the same request.</li>
         <li>When every item passes, QA issues the RQA05, one per FQA. Issuing it closes UAT.</li>
       </ul>
       <h2>Production approval and deployment</h2>
       <ul>
-        <li>The RQA05 is signed on paper by the QA Chief, the Deputy Director covering QA and the Director. The PM records both decisions and the dates they signed. Not approved needs the reason.</li>
+        <li>After the RQA05, the PM records three steps in order, each with its date: the UAT decision, the PM's approval and the Director's approval. A no at any step needs the reason and ends it as Not approved.</li>
         <li>A tested beta is deployed only if approved; otherwise the PM keeps it as a test build.</li>
         <li>The Deployment team starts the deployment and records it released, or failed with a reason, then retries.</li>
       </ul>
@@ -101,7 +101,7 @@ var SPECS = {
       </ul>
     </div>
   </div>
-  <div class="foot"><span>DICT PMS workflow reference · current design as of 18 Dec 2026</span><span>2 / 2</span></div>
+  <div class="foot"><span>DICT PMS workflow reference · current design as of 19 Dec 2026</span><span>2 / 2</span></div>
 </section>
 
 </body>

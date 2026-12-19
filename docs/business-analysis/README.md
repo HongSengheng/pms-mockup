@@ -73,6 +73,10 @@ See [overall-business-lifecycle.md](overall-business-lifecycle.md#requirement-co
 | Document Tracking | Documents are uploaded into the version's or ticket's share-drive folder. New status *Not required* ([project-management.md](business-processes/project-management.md#document-tracking)) |
 | Required for FQA | When the R&D deputy chief signs an FQA03 (the R&D Chief when the project has no deputy) they tick the documents the release must provide. After the QA Leader approves, *Document Tracking → Required for FQA* lists each one as Missing, Soft copy only, Collected or Not required, with search and filters, and the PM gets a Work Package item to collect what is missing ([qa-uat.md](business-processes/qa-uat.md#documents-the-release-must-provide-fqa03)) |
 | FQA03 print | Section V (soft and hard copy) is filled from the same document states, the charter included |
+| Only finished work to QA | An FQA03 (beta or release) or FQA04 can include only features and updates whose tasks are all Done, and Done tasks. Unfinished ones are greyed out and listed under *Not in this build yet*; their status can be changed in the dialog, or on the board ([qa-uat.md](business-processes/qa-uat.md#raise-a-qa-request)) |
+| DBR001 and the Database team | The DB Chief's approval also picks up the Database team on the ticket (added, picked up or reopened) and creates one Database task for the officer. *Record result* closes both; finishing the task asks for the result. The officer list puts the project's crew first; *Record result* in Work Package goes to the officer, not every DB member ([development-integration.md](business-processes/development-integration.md#the-db-chiefs-approval-is-the-database-teams-pick-up)) |
+| Development → Requests | Choose QA requests or DB requests first, each with its colour and counts (open, need you); the list has its own buttons, Needs you / Open / Finished / All and a search. Signing routes are drawn as steps: signed, rejected, waiting now, to come |
+| Presentation and flow PDFs | The deck and the two flow PDFs in [docs/output](../output/) follow the 19 Dec routes |
 
 ## What changed on 18 Dec 2026
 
